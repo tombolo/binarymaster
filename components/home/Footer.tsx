@@ -27,10 +27,12 @@ export function Footer() {
 
           <nav className="footer-nav" aria-label="Site links">
             <p className="footer-nav-label">Explore</p>
-            <ul className="footer-link-grid">
+            <ul className="footer-tabs">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.label}>
-                  <ScrollLink href={link.href}>{link.label}</ScrollLink>
+                  <ScrollLink href={link.href} className="footer-tab">
+                    {link.label}
+                  </ScrollLink>
                 </li>
               ))}
             </ul>
@@ -41,12 +43,11 @@ export function Footer() {
 
         <div className="footer-bottom">
           <p className="footer-copy">© {year} Pass Trades. All rights reserved.</p>
-          <div className="footer-legal-links">
-            {FOOTER_LEGAL_LINKS.map((link, i) => (
-              <span key={link.label} className="footer-legal-item">
-                {i > 0 ? <span className="footer-legal-dot" aria-hidden>·</span> : null}
-                <ScrollLink href={link.href}>{link.label}</ScrollLink>
-              </span>
+          <div className="footer-legal-tabs" role="list">
+            {FOOTER_LEGAL_LINKS.map((link) => (
+              <ScrollLink key={link.label} href={link.href} className="footer-legal-tab" role="listitem">
+                {link.label}
+              </ScrollLink>
             ))}
           </div>
         </div>

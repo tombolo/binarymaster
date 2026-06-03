@@ -2143,11 +2143,11 @@
 }
 
 .footer-nav {
-  padding: 8px 0 0;
+  padding: 4px 0 0;
 }
 
 .footer-nav-label {
-  margin: 0 0 22px;
+  margin: 0 0 18px;
   font-family: var(--font-hd);
   font-size: 11px;
   font-weight: 700;
@@ -2156,30 +2156,56 @@
   color: var(--gold);
 }
 
-.footer-link-grid {
+.footer-tabs {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.footer-link-grid a {
-  display: block;
-  padding: 10px 0;
+.footer-tabs li {
+  margin: 0;
+}
+
+.footer-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 197, 66, 0.18);
+  background: linear-gradient(165deg, rgba(13, 21, 40, 0.9) 0%, rgba(8, 14, 30, 0.75) 100%);
   color: var(--muted);
   text-decoration: none;
-  font-size: 15px;
-  letter-spacing: 0.02em;
-  border-bottom: 1px solid transparent;
-  transition: color 0.2s ease, border-color 0.2s ease, padding-left 0.2s ease;
+  font-family: var(--font-hd);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.footer-link-grid a:hover {
+.footer-tab:hover {
   color: var(--text);
-  padding-left: 6px;
-  border-bottom-color: rgba(245, 197, 66, 0.2);
+  border-color: rgba(245, 197, 66, 0.45);
+  background: linear-gradient(165deg, rgba(245, 197, 66, 0.12) 0%, rgba(13, 21, 40, 0.9) 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3), 0 0 24px rgba(245, 197, 66, 0.08);
+}
+
+.footer-tab:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .footer-divider {
@@ -2210,37 +2236,44 @@
   letter-spacing: 0.03em;
 }
 
-.footer-legal-links {
-  display: flex;
-  align-items: center;
+.footer-legal-tabs {
+  display: inline-flex;
+  align-items: stretch;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.25);
 }
 
-.footer-legal-item {
+.footer-legal-tab {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-}
-
-.footer-legal-dot {
-  color: rgba(255, 255, 255, 0.2);
-  font-size: 14px;
-  user-select: none;
-}
-
-.footer-legal-links a {
+  justify-content: center;
+  padding: 10px 18px;
+  border-radius: 7px;
   color: var(--muted);
   text-decoration: none;
-  font-size: 13px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: color 0.2s ease, background 0.2s ease;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
-.footer-legal-links a:hover {
-  color: var(--gold);
-  background: rgba(245, 197, 66, 0.06);
+.footer-legal-tab + .footer-legal-tab {
+  margin-left: 2px;
+}
+
+.footer-legal-tab:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.footer-legal-tab:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
 }
 
 @media (max-width: 900px) {
@@ -2253,15 +2286,39 @@
     border-top: 1px solid rgba(255, 255, 255, 0.06);
     padding-top: 32px;
   }
+  .footer-tabs {
+    gap: 8px;
+  }
 }
 
 @media (max-width: 720px) {
   .footer-inner {
     padding: 48px 4% 28px;
   }
-  .footer-link-grid {
-    grid-template-columns: 1fr;
-    gap: 0;
+  .footer-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .footer-tab {
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 14px;
+    font-size: 11px;
+  }
+  .footer-legal-tabs {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .footer-legal-tab {
+    width: 100%;
+    justify-content: center;
+    padding: 12px 16px;
+  }
+  .footer-legal-tab + .footer-legal-tab {
+    margin-left: 0;
+    margin-top: 2px;
   }
   .footer-bottom {
     flex-direction: column;
