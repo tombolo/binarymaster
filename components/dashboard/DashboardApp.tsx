@@ -4,18 +4,19 @@ import Link from "next/link";
 import { useState } from "react";
 import { LogoMark } from "@/components/home/Logo";
 import { DashboardChart } from "./DashboardChart";
+import { DigitStats, type DigitStat } from "./DigitStats";
 
-const DIGIT_STATS = [
-  { n: 0, pct: "10.4%", hot: false },
-  { n: 1, pct: "7.4%", hot: true },
-  { n: 2, pct: "9.8%", hot: false },
-  { n: 3, pct: "10.8%", hot: false },
-  { n: 4, pct: "11.5%", hot: false },
-  { n: 5, pct: "8.9%", hot: false },
-  { n: 6, pct: "11.5%", hot: false },
-  { n: 7, pct: "9.9%", hot: false },
-  { n: 8, pct: "10.1%", hot: false },
-  { n: 9, pct: "9.8%", hot: false },
+const DIGIT_STATS: DigitStat[] = [
+  { n: 0, pct: 12.5, tone: "high" },
+  { n: 1, pct: 9.5, tone: "neutral" },
+  { n: 2, pct: 9.8, tone: "neutral" },
+  { n: 3, pct: 9.6, tone: "neutral", active: true },
+  { n: 4, pct: 11.5, tone: "neutral" },
+  { n: 5, pct: 8.9, tone: "neutral" },
+  { n: 6, pct: 11.5, tone: "neutral" },
+  { n: 7, pct: 9.9, tone: "neutral" },
+  { n: 8, pct: 9.2, tone: "low" },
+  { n: 9, pct: 9.8, tone: "neutral" },
 ];
 
 const STAKE_PRESETS = [1, 5, 10, 25, 50, 100];
@@ -225,14 +226,7 @@ export function DashboardApp() {
             </div>
             <div className="dash-chart-wrap">
               <DashboardChart onPriceUpdate={handlePriceUpdate} />
-              <div className="dash-digits" aria-label="Digit statistics">
-                {DIGIT_STATS.map((d) => (
-                  <div key={d.n} className="dash-digit">
-                    <span className={`dash-digit-circle ${d.hot ? "is-hot" : ""}`}>{d.n}</span>
-                    <span className={`dash-digit-pct ${d.hot ? "is-down" : ""}`}>{d.pct}</span>
-                  </div>
-                ))}
-              </div>
+              <DigitStats stats={DIGIT_STATS} />
             </div>
           </div>
         </main>
