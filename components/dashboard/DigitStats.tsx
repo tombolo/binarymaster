@@ -1,10 +1,13 @@
+"use client";
+
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+
 type DigitTone = "high" | "low" | "neutral";
 
 export type DigitStat = {
   n: number;
   pct: number;
   tone: DigitTone;
-  active?: boolean;
 };
 
 const ARC_COLORS: Record<DigitTone, string> = {
@@ -13,13 +16,19 @@ const ARC_COLORS: Record<DigitTone, string> = {
   neutral: "#64748b",
 };
 
+export function getLastDigit(price: number): number {
+  const text = Math.abs(price).toFixed(2);
+  return parseInt(text[text.length - 1] ?? "0", 10);
+}
+
 type DigitRingProps = {
   stat: DigitStat;
+  active: boolean;
 };
 
-function DigitRing({ stat }: DigitRingProps) {
-  const { n, pct, tone, active } = stat;
-  const size = active ? 50 : 44;
+function DigitRing({ stat, active }: DigitRingProps) {
+  const { n, pct, tone } = stat;
+  const size = 50;
   const stroke = 3;
   const r = (size - stroke) / 2 - 0.5;
   const cx = size / 2;
@@ -29,14 +38,8 @@ function DigitRing({ stat }: DigitRingProps) {
 
   return (
     <div className={`dash-digit${active ? " is-active" : ""}`}>
-      <div className="dash-digit-ring" style={{ width: size, height: size }}>
-        <svg
-          className="dash-digit-svg"
-          viewBox={`0 0 ${size} ${size}`}
-          width={size}
-          height={size}
-          aria-hidden
-        >
+      <div className="dash-digit-ring">
+        <svg className="dash-digit-svg" viewBox={`0 0 ${size} ${size}`} aria-hidden>
           <circle
             cx={cx}
             cy={cy}
@@ -60,22 +63,65 @@ function DigitRing({ stat }: DigitRingProps) {
         <span className="dash-digit-num">{n}</span>
         <span className="dash-digit-pct">{pct.toFixed(1)}%</span>
       </div>
-      {active && <span className="dash-digit-marker" aria-hidden />}
     </div>
   );
 }
 
 type DigitStatsProps = {
   stats: DigitStat[];
+  lastDigit: number;
 };
 
-export function DigitStats({ stats }: DigitStatsProps) {
+export function DigitStats({ stats, lastDigit }: DigitStatsProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [cursorX, setCursorX] = useState(0);
+
+  const updateCursor = useCallback(() => {
+    const track = trackRef.current;
+    const slot = slotRefs.current[lastDigit];
+    if (!track || !slot) return;
+    const trackRect = track.getBoundingClientRect();
+    const slotRect = slot.getBoundingClientRect();
+    setCursorX(slotRect.left + slotRect.width / 2 - trackRect.left);
+  }, [lastDigit]);
+
+  useLayoutEffect(() => {
+    updateCursor();
+  }, [updateCursor, stats]);
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const observer = new ResizeObserver(updateCursor);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [updateCursor]);
+
   return (
     <div className="dash-digits" aria-label="Digit statistics">
-      <div className="dash-digits-row">
-        {stats.map((stat) => (
-          <DigitRing key={stat.n} stat={stat} />
-        ))}
+      <div className="dash-digits-track" ref={trackRef}>
+        <div className="dash-digits-row">
+          {stats.map((stat, index) => (
+            <div
+              key={stat.n}
+              ref={(el) => {
+                slotRefs.current[index] = el;
+              }}
+              className="dash-digit-slot"
+            >
+              <DigitRing stat={stat} active={stat.n === lastDigit} />
+            </div>
+          ))}
+        </div>
+        <div className="dash-digit-cursor-lane" aria-hidden>
+          {stats.map((stat) => (
+            <div key={stat.n} className="dash-digit-slot dash-digit-slot--tick">
+              <span className="dash-digit-tick" />
+            </div>
+          ))}
+          <span className="dash-digit-cursor" style={{ left: cursorX }} />
+        </div>
       </div>
       <button type="button" className="dash-digits-info" aria-label="About digit statistics">
         i

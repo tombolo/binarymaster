@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { LogoMark } from "@/components/home/Logo";
 import { DashboardChart } from "./DashboardChart";
-import { DigitStats, type DigitStat } from "./DigitStats";
+import { DigitStats, type DigitStat, getLastDigit } from "./DigitStats";
 
 const DIGIT_STATS: DigitStat[] = [
   { n: 0, pct: 12.5, tone: "high" },
   { n: 1, pct: 9.5, tone: "neutral" },
   { n: 2, pct: 9.8, tone: "neutral" },
-  { n: 3, pct: 9.6, tone: "neutral", active: true },
+  { n: 3, pct: 9.6, tone: "neutral" },
   { n: 4, pct: 11.5, tone: "neutral" },
   { n: 5, pct: 8.9, tone: "neutral" },
   { n: 6, pct: 11.5, tone: "neutral" },
@@ -226,7 +226,7 @@ export function DashboardApp() {
             </div>
             <div className="dash-chart-wrap">
               <DashboardChart onPriceUpdate={handlePriceUpdate} />
-              <DigitStats stats={DIGIT_STATS} />
+              <DigitStats stats={DIGIT_STATS} lastDigit={getLastDigit(price)} />
             </div>
           </div>
         </main>
@@ -346,6 +346,7 @@ export function DashboardApp() {
               <strong>x2</strong>
             </div>
           </div>
+          </div>
 
           <div className="dash-trade-actions">
             <button type="button" className="dash-trade-btn dash-trade-btn--even">
@@ -360,7 +361,6 @@ export function DashboardApp() {
               <span className="dash-trade-btn-amt">19.52 USD</span>
               <span className="dash-trade-btn-pct">95.22%</span>
             </button>
-          </div>
           </div>
         </aside>
       </div>

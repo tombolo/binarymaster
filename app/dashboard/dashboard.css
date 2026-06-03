@@ -589,15 +589,22 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 22px;
   z-index: 2;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: 8px;
-  padding: 6px 40px 8px 12px;
+  padding: 6px 40px 0 12px;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(8, 13, 20, 0.88) 0%, rgba(8, 13, 20, 0.45) 50%, transparent 100%);
+  background: linear-gradient(to top, rgba(8, 13, 20, 0.88) 0%, rgba(8, 13, 20, 0.45) 55%, transparent 100%);
+}
+
+.dash-digits-track {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
 }
 
 .dash-digits-row {
@@ -606,7 +613,14 @@
   justify-content: center;
   gap: 2px;
   flex-wrap: nowrap;
-  pointer-events: auto;
+}
+
+.dash-digit-slot {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: 50px;
 }
 
 .dash-digit {
@@ -618,15 +632,25 @@
 
 .dash-digit-ring {
   position: relative;
+  width: 44px;
+  height: 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dash-digit.is-active .dash-digit-ring {
+  width: 50px;
+  height: 50px;
 }
 
 .dash-digit-svg {
   display: block;
+  width: 100%;
+  height: 100%;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25));
 }
 
@@ -640,6 +664,7 @@
   line-height: 1;
   color: #0f172a;
   pointer-events: none;
+  transition: font-size 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dash-digit.is-active .dash-digit-num {
@@ -662,19 +687,43 @@
   font-size: 8.5px;
 }
 
-.dash-digit-marker {
+.dash-digit-cursor-lane {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 12px;
+}
+
+.dash-digit-slot--tick {
+  align-items: center;
+}
+
+.dash-digit-tick {
+  width: 1px;
+  height: 5px;
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 1px;
+}
+
+.dash-digit-cursor {
+  position: absolute;
+  bottom: 0;
   width: 0;
   height: 0;
-  margin-top: 1px;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-bottom: 5px solid #94a3b8;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 7px solid #cbd5e1;
+  transform: translateX(-50%);
+  transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
 }
 
 .dash-digits-info {
   position: absolute;
   right: 10px;
-  bottom: 18px;
+  bottom: 4px;
   width: 18px;
   height: 18px;
   padding: 0;
@@ -707,7 +756,7 @@
   flex-direction: column;
   width: var(--dash-trade-open-w);
   flex-shrink: 0;
-  padding: 14px;
+  padding: 14px 14px 0;
   background: var(--dash-panel);
   overflow: hidden;
   min-height: 0;
@@ -736,11 +785,13 @@
   overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  padding-bottom: 14px;
   opacity: 1;
   transition: opacity calc(var(--dash-panel-duration) * 0.55) var(--dash-panel-ease) 0.08s;
 }
 
-.dash-trade.is-collapsed .dash-trade-inner {
+.dash-trade.is-collapsed .dash-trade-inner,
+.dash-trade.is-collapsed .dash-trade-actions {
   opacity: 0;
   transition: opacity calc(var(--dash-panel-duration) * 0.35) var(--dash-panel-ease);
   pointer-events: none;
@@ -749,8 +800,7 @@
 .dash-mode-toggle,
 .dash-type-tabs,
 .dash-stake-section,
-.dash-risk-row,
-.dash-trade-actions {
+.dash-risk-row {
   flex-shrink: 0;
   min-width: 0;
   width: 100%;
@@ -939,11 +989,18 @@
 }
 
 .dash-trade-actions {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0 14px;
   margin-top: auto;
-  padding-bottom: 2px;
+  border-top: 1px solid var(--dash-border);
+  background: var(--dash-panel);
+  opacity: 1;
+  transition: opacity calc(var(--dash-panel-duration) * 0.55) var(--dash-panel-ease) 0.08s;
 }
 
 .dash-trade-btn {
@@ -1057,7 +1114,8 @@
     will-change: auto;
   }
   .dash-side.is-collapsed .dash-side-inner,
-  .dash-trade.is-collapsed .dash-trade-inner {
+  .dash-trade.is-collapsed .dash-trade-inner,
+  .dash-trade.is-collapsed .dash-trade-actions {
     opacity: 1;
     pointer-events: auto;
   }
