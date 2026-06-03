@@ -1,0 +1,82 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { NAV_LINKS } from "./data";
+import { LogoMark, LogoText } from "./Logo";
+import { ScrollLink } from "./ScrollLink";
+
+export function Nav() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth > 900) setOpen(false);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const closeMenu = () => setOpen(false);
+
+  return (
+    <>
+      <nav className={open ? "nav-is-open" : ""}>
+        <ScrollLink href="#top" className="logo" onClick={closeMenu}>
+          <LogoMark />
+          <div>
+            <LogoText />
+          </div>
+        </ScrollLink>
+
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-expanded={open}
+          aria-controls="nav-menu"
+          aria-label={open ? "Close menu" : "Open menu"}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <span className="nav-toggle-bar" />
+          <span className="nav-toggle-bar" />
+          <span className="nav-toggle-bar" />
+        </button>
+
+        <div id="nav-menu" className="nav-menu">
+          <ul className="nav-links">
+            {NAV_LINKS.map((link) => (
+              <li key={link.label}>
+                <ScrollLink href={link.href} onClick={closeMenu}>
+                  {link.label}
+                </ScrollLink>
+              </li>
+            ))}
+          </ul>
+
+          <div className="nav-cta">
+            <ScrollLink href="#contact" className="btn-outline" onClick={closeMenu}>
+              Login
+            </ScrollLink>
+            <ScrollLink href="#cta" className="btn-primary" onClick={closeMenu}>
+              Start Trading
+            </ScrollLink>
+          </div>
+        </div>
+      </nav>
+
+      <button
+        type="button"
+        className={`nav-backdrop ${open ? "is-visible" : ""}`}
+        aria-hidden={!open}
+        tabIndex={open ? 0 : -1}
+        onClick={closeMenu}
+      />
+    </>
+  );
+}
