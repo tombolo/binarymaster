@@ -990,8 +990,18 @@
         .social-btn:hover { border-color: var(--gold); color: var(--gold); }
 
         @media (max-width: 900px) {
-          .hero { grid-template-columns: 1fr; padding: 60px 5% 40px; overflow-x: clip; }
+          .hero {
+            grid-template-columns: 1fr;
+            padding: 60px 5% 48px;
+            overflow: visible;
+            z-index: 2;
+            isolation: isolate;
+          }
           .hero > * { min-width: 0; }
+          .stats-band {
+            position: relative;
+            z-index: 1;
+          }
           .stats-band, .assets-grid, .steps-grid, .features-grid { grid-template-columns: repeat(2, 1fr); }
           .testimonials-grid, .contact-grid { grid-template-columns: 1fr; }
           .stat-block { border-right: none; border-bottom: 1px solid var(--border); }
@@ -1520,17 +1530,28 @@
     margin: 24px auto 0;
     padding: 0;
     gap: 12px;
+    position: relative;
+    z-index: 8;
+  }
+  .hero-live-bar {
+    position: relative;
+    z-index: 4;
   }
   .hero-live-stage-wrap .hero-visual-stack--overlap {
     min-height: clamp(200px, 54vw, 280px);
     max-width: 100%;
+    position: relative;
+    z-index: 10;
+    margin-bottom: 20px;
   }
   .hero-live-stage-wrap .hero-visual-image {
     width: 58%;
+    z-index: 6;
   }
   .hero-live-stage-wrap .hero-trade-wrap {
     width: min(62%, 240px);
     transform: translateY(-40%);
+    z-index: 15;
   }
   .hero-live-stage-wrap .trade-stream-footer {
     display: none;
@@ -2422,20 +2443,26 @@
     letter-spacing: 0.06em;
   }
   .hero {
-    overflow-x: clip;
+    overflow: visible;
+    padding-bottom: 56px;
   }
   .hero-live-stage-wrap {
     width: 100%;
     max-width: 100%;
+    z-index: 8;
   }
   .hero-live-stage-wrap .hero-visual-stack--overlap {
     min-height: clamp(190px, 50vw, 260px);
+    z-index: 10;
+    margin-bottom: 24px;
   }
   .hero-live-stage-wrap .hero-visual-image {
     width: 56%;
+    z-index: 6;
   }
   .hero-live-stage-wrap .hero-trade-wrap {
     width: min(64%, 220px);
+    z-index: 15;
   }
   .hero-live-stage-wrap .trade-card {
     padding: 16px 14px;
@@ -2612,12 +2639,16 @@
   }
   .hero-live-stage-wrap .hero-visual-stack--overlap {
     min-height: clamp(175px, 48vw, 230px);
+    z-index: 10;
+    margin-bottom: 28px;
   }
   .hero-live-stage-wrap .hero-visual-image {
     width: 52%;
+    z-index: 6;
   }
   .hero-live-stage-wrap .hero-trade-wrap {
     width: min(66%, 200px);
+    z-index: 15;
   }
   .hero-live-stage-wrap .trade-card {
     padding: 12px 10px;
