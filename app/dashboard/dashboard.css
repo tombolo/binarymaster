@@ -1,3 +1,10 @@
+/* Lock page scroll — dashboard fills viewport */
+.dash-route {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
 /* Pass Trades — trading dashboard (TagOption-style layout) */
 .dash {
   --dash-bg: #0a0f16;
@@ -12,14 +19,36 @@
   --dash-text: #e8edf8;
   --dash-muted: #6b7a99;
   --dash-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --dash-header-h: 52px;
 
-  min-height: 100vh;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
   background: var(--dash-bg);
   color: var(--dash-text);
   font-family: var(--dash-font);
   font-size: 13px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.dash-side-content::-webkit-scrollbar,
+.dash-trade::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dash-side-content::-webkit-scrollbar-thumb,
+.dash-trade::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+}
+
+.dash-side-content::-webkit-scrollbar-track,
+.dash-trade::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 /* ── Header ── */
@@ -211,10 +240,10 @@
 /* ── Body: 3 columns ── */
 .dash-body {
   display: grid;
-  grid-template-columns: 280px 1fr 300px;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(260px, 300px);
   flex: 1;
   min-height: 0;
-  height: calc(100vh - 52px);
+  overflow: hidden;
 }
 
 /* Left panel */
@@ -224,6 +253,8 @@
   background: var(--dash-panel);
   border-right: 1px solid var(--dash-border);
   min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .dash-side-tabs {
@@ -259,8 +290,11 @@
 .dash-side-content {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 24px 16px;
   min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .dash-empty {
@@ -269,8 +303,8 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  min-height: 200px;
-  padding: 32px 12px;
+  min-height: min(200px, 100%);
+  padding: 24px 12px;
 }
 
 .dash-empty-icon {
@@ -331,6 +365,8 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  height: 100%;
+  overflow: hidden;
   background: var(--dash-bg);
   border-right: 1px solid var(--dash-border);
 }
@@ -338,8 +374,9 @@
 .dash-chart-head {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--dash-border);
   flex-shrink: 0;
 }
@@ -417,6 +454,7 @@
   flex: 1;
   position: relative;
   min-height: 0;
+  overflow: hidden;
   background:
     linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
@@ -425,6 +463,8 @@
 }
 
 .dash-chart-svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
@@ -434,10 +474,13 @@
   display: flex;
   justify-content: space-between;
   gap: 4px;
-  padding: 12px 16px;
+  padding: 10px 12px;
   border-top: 1px solid var(--dash-border);
   background: var(--dash-panel);
   flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
 }
 
 .dash-digit {
@@ -446,6 +489,8 @@
   align-items: center;
   gap: 6px;
   flex: 1;
+  min-width: 36px;
+  flex-shrink: 0;
 }
 
 .dash-digit-circle {
@@ -484,7 +529,18 @@
   padding: 16px;
   background: var(--dash-panel);
   overflow-y: auto;
+  overflow-x: hidden;
   min-height: 0;
+  height: 100%;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dash-mode-toggle,
+.dash-type-tabs,
+.dash-stake-section,
+.dash-risk-row {
+  flex-shrink: 0;
 }
 
 .dash-mode-toggle {
@@ -670,6 +726,8 @@
   flex-direction: column;
   gap: 10px;
   margin-top: auto;
+  flex-shrink: 0;
+  padding-bottom: 4px;
 }
 
 .dash-trade-btn {
@@ -738,7 +796,7 @@
 /* Responsive */
 @media (max-width: 1100px) {
   .dash-body {
-    grid-template-columns: 240px 1fr 280px;
+    grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) minmax(240px, 280px);
   }
   .dash-nav-item:not(.dash-nav-item--active) {
     padding: 8px;
@@ -749,31 +807,51 @@
 }
 
 @media (max-width: 900px) {
+  .dash {
+    --dash-header-h: auto;
+  }
   .dash-header {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     height: auto;
-    padding: 10px 12px;
-    gap: 10px;
+    min-height: 48px;
+    padding: 8px 12px;
+    gap: 8px;
+    flex-shrink: 0;
   }
   .dash-nav {
     display: none;
   }
   .dash-body {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto;
-    height: auto;
-    min-height: calc(100vh - 80px);
+    grid-template-rows: minmax(0, 24%) minmax(0, 1fr) minmax(0, 34%);
+    overflow: hidden;
   }
   .dash-side {
-    max-height: 220px;
+    max-height: none;
+    height: auto;
+    min-height: 0;
     border-right: none;
     border-bottom: 1px solid var(--dash-border);
+    overflow: hidden;
   }
   .dash-center {
-    min-height: 360px;
+    min-height: 0;
+    height: auto;
     border-right: none;
+    overflow: hidden;
   }
   .dash-trade {
+    height: auto;
+    min-height: 0;
     border-top: 1px solid var(--dash-border);
+    overflow-y: auto;
+  }
+  .dash-digit-circle {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+  .dash-digit-pct {
+    font-size: 9px;
   }
 }
