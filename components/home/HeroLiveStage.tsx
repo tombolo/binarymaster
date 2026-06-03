@@ -15,7 +15,7 @@ export function HeroLiveStage() {
 
   return (
     <ScrollReveal variant="right" delay={100} className="hero-live-stage-wrap">
-      <div className="hero-live-stage">
+      <div className="hero-live-bar">
         <div className="hero-live-header">
           <span className="hero-live-tag">
             <span className="live-dot" />
@@ -23,7 +23,6 @@ export function HeroLiveStage() {
           </span>
           <span className="hero-live-sync">● Connected · Real-time</span>
         </div>
-
         <div className="hero-live-ticker" aria-hidden>
           <div className="hero-live-ticker-track">
             {tickerItems.map((t, i) => (
@@ -37,25 +36,24 @@ export function HeroLiveStage() {
             ))}
           </div>
         </div>
+      </div>
 
-        <div className="hero-visual-stack">
-          <div className="hero-live-glow" aria-hidden />
-          <div className="hero-live-scan" aria-hidden />
-          <div className="hero-live-ring" aria-hidden />
+      <div className="hero-visual-stack hero-visual-stack--overlap">
+        <div className="hero-live-glow" aria-hidden />
+        <div className="hero-live-scan" aria-hidden />
 
-          <div className="hero-visual-image">
-            <MediaFrame
-              src="/forextrading.png"
-              alt="Forex trading — global markets at your fingertips"
-              variant="hero"
-              priority
-              className="media-frame--forex"
-            />
-          </div>
+        <div className="hero-visual-image">
+          <MediaFrame
+            src="/forextrading.png"
+            alt="Forex trading — global markets at your fingertips"
+            variant="hero"
+            priority
+            className="media-frame--forex"
+          />
+        </div>
 
-          <div className="hero-trade-wrap">
-            <LiveTradeCard />
-          </div>
+        <div className="hero-trade-wrap">
+          <LiveTradeCard />
         </div>
       </div>
     </ScrollReveal>
