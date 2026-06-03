@@ -8,9 +8,9 @@ export function TradeCard() {
         <span className="asset-name">BTC / USD</span>
         <span className="asset-change">▲ +2.34%</span>
       </div>
-      <div className="trade-card-header" style={{ marginBottom: "8px" }}>
-        <span style={{ fontFamily: "var(--font-hd)", fontSize: "28px", fontWeight: 900, color: "#fff" }}>$67,841.00</span>
-        <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", letterSpacing: ".1em" }}>60s Expiry</span>
+      <div className="trade-card-header trade-card-price-row">
+        <span className="trade-price">$67,841.00</span>
+        <span className="trade-expiry">60s Expiry</span>
       </div>
       <div className="chart-wrap">
         <CandleChart />
