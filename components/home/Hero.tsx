@@ -1,7 +1,6 @@
 import { HERO_STATS } from "./data";
 import { Counter } from "./Counter";
-import { TradeCard } from "./TradeCard";
-import { MediaFrame } from "./MediaFrame";
+import { HeroLiveStage } from "./HeroLiveStage";
 import { ScrollReveal } from "./ScrollReveal";
 import { ScrollLink } from "./ScrollLink";
 
@@ -54,22 +53,7 @@ export function Hero() {
         </div>
       </ScrollReveal>
 
-      <div className="hero-visual-stack">
-        <div className="hero-visual-image">
-          <ScrollReveal variant="zoom" delay={120} duration={1}>
-            <MediaFrame
-              src="/forextrading.png"
-              alt="Forex trading — global markets at your fingertips"
-              variant="hero"
-              priority
-              className="media-frame--forex"
-            />
-          </ScrollReveal>
-        </div>
-        <ScrollReveal variant="up" delay={260} className="hero-trade-wrap">
-          <TradeCard />
-        </ScrollReveal>
-      </div>
+      <HeroLiveStage />
     </section>
   );
 }

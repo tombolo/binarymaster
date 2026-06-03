@@ -24,7 +24,7 @@ export function TradeCard() {
         </button>
       </div>
       <div className="payout-row">
-        <span style={{ color: "var(--muted)", fontSize: "12px", textTransform: "uppercase", letterSpacing: ".1em" }}>Payout on win</span>
+        <span className="payout-label">Payout on win</span>
         <span className="payout-val">95%</span>
       </div>
     </div>
