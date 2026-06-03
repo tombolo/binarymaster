@@ -2,24 +2,17 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
-type DigitTone = "high" | "low" | "neutral";
+import type { DigitStat } from "@/lib/deriv/digits";
+import { getLastDigit } from "@/lib/deriv/digits";
 
-export type DigitStat = {
-  n: number;
-  pct: number;
-  tone: DigitTone;
-};
+export type { DigitStat } from "@/lib/deriv/digits";
+export { getLastDigit };
 
-const ARC_COLORS: Record<DigitTone, string> = {
+const ARC_COLORS = {
   high: "#22c55e",
   low: "#ef4444",
   neutral: "#64748b",
-};
-
-export function getLastDigit(price: number): number {
-  const text = Math.abs(price).toFixed(2);
-  return parseInt(text[text.length - 1] ?? "0", 10);
-}
+} as const;
 
 type DigitRingProps = {
   stat: DigitStat;

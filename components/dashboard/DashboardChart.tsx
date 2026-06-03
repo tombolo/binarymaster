@@ -11,30 +11,24 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { useEffect, useRef } from "react";
-
-const BASE_PRICE = 9492.15;
-const TICK_MS = 1000;
-const HISTORY_POINTS = 240;
+import type { ChartPoint } from "@/lib/deriv/types";
 
 type DashboardChartProps = {
-  onPriceUpdate?: (price: number, change: number, changePct: number) => void;
+  points: ChartPoint[];
+  loading?: boolean;
 };
 
-function randomWalkStep() {
-  return (Math.random() - 0.48) * 1.8;
-}
-
-export function DashboardChart({ onPriceUpdate }: DashboardChartProps) {
+export function DashboardChart({ points, loading }: DashboardChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const onPriceUpdateRef = useRef(onPriceUpdate);
-
-  onPriceUpdateRef.current = onPriceUpdate;
+  const chartRef = useRef<IChartApi | null>(null);
+  const seriesRef = useRef<ISeriesApi<"Area"> | null>(null);
+  const pointsLengthRef = useRef(0);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const chart: IChartApi = createChart(container, {
+    const chart = createChart(container, {
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: "#080d14" },
@@ -47,14 +41,14 @@ export function DashboardChart({ onPriceUpdate }: DashboardChartProps) {
       },
       rightPriceScale: {
         borderColor: "rgba(255, 255, 255, 0.07)",
-        scaleMargins: { top: 0.12, bottom: 0.08 },
+        scaleMargins: { top: 0.12, bottom: 0.12 },
       },
       timeScale: {
         borderColor: "rgba(255, 255, 255, 0.07)",
         timeVisible: true,
         secondsVisible: true,
         rightOffset: 8,
-        barSpacing: 6,
+        barSpacing: 3,
         fixLeftEdge: false,
         fixRightEdge: false,
       },
@@ -67,7 +61,7 @@ export function DashboardChart({ onPriceUpdate }: DashboardChartProps) {
       handleScale: { mouseWheel: true, pinch: true },
     });
 
-    const series: ISeriesApi<"Area"> = chart.addSeries(AreaSeries, {
+    const series = chart.addSeries(AreaSeries, {
       lineColor: "#f0f4fc",
       topColor: "rgba(255, 255, 255, 0.1)",
       bottomColor: "rgba(255, 255, 255, 0)",
@@ -82,29 +76,9 @@ export function DashboardChart({ onPriceUpdate }: DashboardChartProps) {
       lastPriceAnimation: LastPriceAnimationMode.Continuous,
     });
 
-    const startSec = Math.floor(Date.now() / 1000) - HISTORY_POINTS;
-    let price = BASE_PRICE;
-    const openPrice = BASE_PRICE;
-    const history: { time: UTCTimestamp; value: number }[] = [];
-
-    for (let i = 0; i < HISTORY_POINTS; i++) {
-      price += randomWalkStep();
-      history.push({ time: (startSec + i) as UTCTimestamp, value: price });
-    }
-
-    series.setData(history);
-    chart.timeScale().scrollToRealTime();
-
-    onPriceUpdateRef.current?.(price, price - openPrice, ((price - openPrice) / openPrice) * 100);
-
-    let tick = startSec + HISTORY_POINTS;
-    const interval = window.setInterval(() => {
-      price += randomWalkStep();
-      tick += 1;
-      series.update({ time: tick as UTCTimestamp, value: price });
-      chart.timeScale().scrollToRealTime();
-      onPriceUpdateRef.current?.(price, price - openPrice, ((price - openPrice) / openPrice) * 100);
-    }, TICK_MS);
+    chartRef.current = chart;
+    seriesRef.current = series;
+    pointsLengthRef.current = 0;
 
     const resizeObserver = new ResizeObserver(() => {
       chart.timeScale().scrollToRealTime();
@@ -112,11 +86,40 @@ export function DashboardChart({ onPriceUpdate }: DashboardChartProps) {
     resizeObserver.observe(container);
 
     return () => {
-      window.clearInterval(interval);
       resizeObserver.disconnect();
       chart.remove();
+      chartRef.current = null;
+      seriesRef.current = null;
+      pointsLengthRef.current = 0;
     };
   }, []);
 
-  return <div ref={containerRef} className="dash-chart-live" aria-label="Live price chart" />;
+  useEffect(() => {
+    const series = seriesRef.current;
+    const chart = chartRef.current;
+    if (!series || !chart || points.length === 0) return;
+
+    const formatted = points.map((point) => ({
+      time: point.time as UTCTimestamp,
+      value: point.value,
+    }));
+
+    if (points.length < pointsLengthRef.current) {
+      series.setData(formatted);
+    } else if (points.length === pointsLengthRef.current + 1) {
+      series.update(formatted[formatted.length - 1]);
+    } else {
+      series.setData(formatted);
+    }
+
+    pointsLengthRef.current = points.length;
+    chart.timeScale().scrollToRealTime();
+  }, [points]);
+
+  return (
+    <div className="dash-chart-live-wrap">
+      <div ref={containerRef} className="dash-chart-live" aria-label="Live price chart" />
+      {loading && <div className="dash-chart-loading">Loading market data…</div>}
+    </div>
+  );
 }

@@ -1,23 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/home/Logo";
 import { DashboardChart } from "./DashboardChart";
-import { DigitStats, type DigitStat, getLastDigit } from "./DigitStats";
-
-const DIGIT_STATS: DigitStat[] = [
-  { n: 0, pct: 12.5, tone: "high" },
-  { n: 1, pct: 9.5, tone: "neutral" },
-  { n: 2, pct: 9.8, tone: "neutral" },
-  { n: 3, pct: 9.6, tone: "neutral" },
-  { n: 4, pct: 11.5, tone: "neutral" },
-  { n: 5, pct: 8.9, tone: "neutral" },
-  { n: 6, pct: 11.5, tone: "neutral" },
-  { n: 7, pct: 9.9, tone: "neutral" },
-  { n: 8, pct: 9.2, tone: "low" },
-  { n: 9, pct: 9.8, tone: "neutral" },
-];
+import { DigitStats } from "./DigitStats";
+import { useDerivMarket } from "@/hooks/useDerivMarket";
 
 const STAKE_PRESETS = [1, 5, 10, 25, 50, 100];
 
@@ -33,18 +21,40 @@ export function DashboardApp() {
   const [amountMode, setAmountMode] = useState<"stake" | "payout">("stake");
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
-  const [price, setPrice] = useState(9492.15);
-  const [priceChange, setPriceChange] = useState(-7.85);
-  const [priceChangePct, setPriceChangePct] = useState(-0.08);
+  const [marketOpen, setMarketOpen] = useState(false);
+  const marketRef = useRef<HTMLDivElement>(null);
+
+  const {
+    markets,
+    symbol,
+    displayName,
+    status,
+    error,
+    loadingHistory,
+    price,
+    priceChange,
+    priceChangePct,
+    chartPoints,
+    digitStats,
+    lastDigit,
+    selectMarket,
+  } = useDerivMarket();
 
   const openCount = 0;
   const closedCount = 0;
 
-  const handlePriceUpdate = (nextPrice: number, change: number, changePct: number) => {
-    setPrice(nextPrice);
-    setPriceChange(change);
-    setPriceChangePct(changePct);
-  };
+  useEffect(() => {
+    if (!marketOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!marketRef.current?.contains(event.target as Node)) {
+        setMarketOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [marketOpen]);
 
   const formatPrice = (value: number) =>
     value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -192,16 +202,52 @@ export function DashboardApp() {
         {/* Center — chart */}
         <main className="dash-center">
           <div className="dash-chart-head">
-            <button type="button" className="dash-asset-pill">
-              Volatility 10 (1s) Index
-              <span className="dash-chevron">▾</span>
-            </button>
+            <div className="dash-market-picker" ref={marketRef}>
+              <button
+                type="button"
+                className="dash-asset-pill"
+                onClick={() => setMarketOpen((open) => !open)}
+                aria-expanded={marketOpen}
+                aria-haspopup="listbox"
+              >
+                {displayName}
+                <span className="dash-chevron">▾</span>
+              </button>
+              {marketOpen && (
+                <ul className="dash-market-menu" role="listbox" aria-label="Volatility markets">
+                  {markets.map((market) => (
+                    <li key={market.symbol} role="option" aria-selected={market.symbol === symbol}>
+                      <button
+                        type="button"
+                        className={`dash-market-option${market.symbol === symbol ? " is-active" : ""}`}
+                        onClick={() => {
+                          selectMarket(market.symbol);
+                          setMarketOpen(false);
+                        }}
+                      >
+                        {market.displayName}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <div className="dash-price-block">
-              <span className="dash-price">{formatPrice(price)}</span>
+              <span className="dash-price">
+                {status === "connected" ? formatPrice(price) : status === "connecting" ? "…" : "—"}
+              </span>
               <span className={`dash-price-change ${changeColorClass}`}>
-                {changeSign}
-                {formatPrice(Math.abs(priceChange))} ({changeSign}
-                {Math.abs(priceChangePct).toFixed(2)}%)
+                {status === "connected" ? (
+                  <>
+                    {changeSign}
+                    {formatPrice(Math.abs(priceChange))} ({changeSign}
+                    {Math.abs(priceChangePct).toFixed(2)}%)
+                  </>
+                ) : error ? (
+                  error
+                ) : (
+                  "Connecting…"
+                )}
               </span>
             </div>
           </div>
@@ -225,8 +271,8 @@ export function DashboardApp() {
               </button>
             </div>
             <div className="dash-chart-wrap">
-              <DashboardChart onPriceUpdate={handlePriceUpdate} />
-              <DigitStats stats={DIGIT_STATS} lastDigit={getLastDigit(price)} />
+              <DashboardChart points={chartPoints} loading={loadingHistory} />
+              <DigitStats stats={digitStats} lastDigit={lastDigit} />
             </div>
           </div>
         </main>
