@@ -225,16 +225,15 @@ export function DashboardApp() {
             </div>
             <div className="dash-chart-wrap">
               <DashboardChart onPriceUpdate={handlePriceUpdate} />
-            </div>
-          </div>
-
-          <div className="dash-digits">
-            {DIGIT_STATS.map((d) => (
-              <div key={d.n} className="dash-digit">
-                <span className={`dash-digit-circle ${d.hot ? "is-hot" : ""}`}>{d.n}</span>
-                <span className={`dash-digit-pct ${d.hot ? "is-down" : ""}`}>{d.pct}</span>
+              <div className="dash-digits" aria-label="Digit statistics">
+                {DIGIT_STATS.map((d) => (
+                  <div key={d.n} className="dash-digit">
+                    <span className={`dash-digit-circle ${d.hot ? "is-hot" : ""}`}>{d.n}</span>
+                    <span className={`dash-digit-pct ${d.hot ? "is-down" : ""}`}>{d.pct}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
         </main>
 

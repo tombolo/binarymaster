@@ -21,7 +21,7 @@
   --dash-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --dash-header-h: 52px;
   --dash-side-open-w: 280px;
-  --dash-trade-open-w: 300px;
+  --dash-trade-open-w: 320px;
   --dash-collapsed-w: 28px;
   --dash-panel-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --dash-panel-duration: 0.5s;
@@ -586,13 +586,17 @@
 }
 
 .dash-digits {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   justify-content: space-between;
   gap: 4px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--dash-border);
-  background: var(--dash-panel);
-  flex-shrink: 0;
+  padding: 12px 16px 14px;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(8, 13, 20, 0.92) 0%, rgba(8, 13, 20, 0.55) 55%, transparent 100%);
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
@@ -602,24 +606,27 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex: 1;
   min-width: 36px;
   flex-shrink: 0;
+  pointer-events: auto;
 }
 
 .dash-digit-circle {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 1px solid var(--dash-border);
-  background: var(--dash-panel2);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 22, 32, 0.85);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 13px;
   font-weight: 700;
   color: var(--dash-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 .dash-digit-circle.is-hot {
@@ -630,6 +637,7 @@
   font-size: 10px;
   color: var(--dash-muted);
   font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
 .dash-digit-pct.is-down {
@@ -643,11 +651,12 @@
   flex-direction: column;
   width: var(--dash-trade-open-w);
   flex-shrink: 0;
-  padding: 16px;
+  padding: 14px;
   background: var(--dash-panel);
   overflow: hidden;
   min-height: 0;
   height: 100%;
+  box-sizing: border-box;
   transition: width var(--dash-panel-duration) var(--dash-panel-ease);
   will-change: width;
 }
@@ -661,10 +670,12 @@
 .dash-trade-inner {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   flex: 1;
+  min-width: 0;
   min-height: 0;
-  width: var(--dash-trade-open-w);
+  width: 100%;
+  box-sizing: border-box;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -682,8 +693,11 @@
 .dash-mode-toggle,
 .dash-type-tabs,
 .dash-stake-section,
-.dash-risk-row {
+.dash-risk-row,
+.dash-trade-actions {
   flex-shrink: 0;
+  min-width: 0;
+  width: 100%;
 }
 
 .dash-mode-toggle {
@@ -720,7 +734,8 @@
 }
 
 .dash-type-tabs button {
-  padding: 12px 14px;
+  width: 100%;
+  padding: 10px 12px;
   border: 1px solid var(--dash-border);
   border-radius: 8px;
   background: var(--dash-panel2);
@@ -834,29 +849,32 @@
 
 .dash-risk-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .dash-risk-box {
-  padding: 10px 8px;
+  padding: 8px 4px;
   border: 1px solid var(--dash-border);
   border-radius: 8px;
   background: var(--dash-panel2);
   text-align: center;
+  min-width: 0;
 }
 
 .dash-risk-box span {
   display: block;
-  font-size: 9px;
+  font-size: 8px;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--dash-muted);
-  margin-bottom: 4px;
+  margin-bottom: 3px;
+  line-height: 1.25;
+  word-break: break-word;
 }
 
 .dash-risk-box strong {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -867,19 +885,19 @@
 .dash-trade-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   margin-top: auto;
-  flex-shrink: 0;
-  padding-bottom: 4px;
+  padding-bottom: 2px;
 }
 
 .dash-trade-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 16px;
-  border-radius: 12px;
+  justify-content: center;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 8px;
   border: 2px solid;
   background: var(--dash-panel2);
   cursor: pointer;
@@ -900,7 +918,8 @@
 }
 
 .dash-trade-btn-icon {
-  font-size: 18px;
+  font-size: 14px;
+  line-height: 1;
 }
 
 .dash-trade-btn--even .dash-trade-btn-icon {
@@ -912,20 +931,23 @@
 }
 
 .dash-trade-btn-label {
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
+  line-height: 1.15;
   color: var(--dash-text);
 }
 
 .dash-trade-btn-amt {
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.15;
   color: var(--dash-text);
 }
 
 .dash-trade-btn-pct {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
+  line-height: 1.15;
 }
 
 .dash-trade-btn--even .dash-trade-btn-pct {
@@ -940,7 +962,7 @@
 @media (max-width: 1100px) {
   .dash {
     --dash-side-open-w: 240px;
-    --dash-trade-open-w: 280px;
+    --dash-trade-open-w: 300px;
   }
   .dash-nav-item:not(.dash-nav-item--active) {
     padding: 8px;
