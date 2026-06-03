@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DigitStat } from "@/lib/deriv/digits";
+import type { ChartTimeframe } from "@/lib/dashboard/chart-settings";
+import { timeframeToGranularity } from "@/lib/dashboard/chart-settings";
+import { parseDerivCandles, updateCandleWithTick } from "@/lib/deriv/candles";
 import { DEFAULT_SYMBOL, TICK_ANALYSIS_COUNT } from "@/lib/deriv/config";
 import { analyzeDigitStats, emptyDigitStats, getLastDigit } from "@/lib/deriv/digits";
 import { parseVolatilityMarkets } from "@/lib/deriv/symbols";
-import type { ChartPoint, DerivMarket } from "@/lib/deriv/types";
+import type { CandlePoint, ChartDisplayData, ChartPoint, DerivMarket } from "@/lib/deriv/types";
 import { DerivWsClient } from "@/lib/deriv/ws-client";
 
 function toChartPoints(prices: number[], times: number[]): ChartPoint[] {
@@ -13,35 +15,32 @@ function toChartPoints(prices: number[], times: number[]): ChartPoint[] {
   const points: ChartPoint[] = [];
 
   for (let i = 0; i < length; i++) {
-    points.push({
-      time: times[i],
-      value: prices[i],
-    });
+    points.push({ time: times[i], value: prices[i] });
   }
 
   return points;
 }
 
 function trimTickWindow(prices: number[], times: number[]) {
-  if (prices.length <= TICK_ANALYSIS_COUNT) {
-    return { prices, times };
-  }
-
+  if (prices.length <= TICK_ANALYSIS_COUNT) return { prices, times };
   return {
     prices: prices.slice(-TICK_ANALYSIS_COUNT),
     times: times.slice(-TICK_ANALYSIS_COUNT),
   };
 }
 
-export function useDerivMarket() {
+export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
   const clientRef = useRef<DerivWsClient | null>(null);
   const pricesRef = useRef<number[]>([]);
   const timesRef = useRef<number[]>([]);
+  const candlesRef = useRef<CandlePoint[]>([]);
+  const granularityRef = useRef<number | null>(timeframeToGranularity(initialTimeframe));
   const unsubscribeTicksRef = useRef<(() => void) | null>(null);
 
   const [markets, setMarkets] = useState<DerivMarket[]>([]);
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
   const [displayName, setDisplayName] = useState("Volatility 10 (1s) Index");
+  const [timeframe, setTimeframeState] = useState<ChartTimeframe>(initialTimeframe);
   const [status, setStatus] = useState<"connecting" | "connected" | "error">("connecting");
   const [error, setError] = useState<string | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(true);
@@ -49,8 +48,8 @@ export function useDerivMarket() {
   const [price, setPrice] = useState(0);
   const [priceChange, setPriceChange] = useState(0);
   const [priceChangePct, setPriceChangePct] = useState(0);
-  const [chartPoints, setChartPoints] = useState<ChartPoint[]>([]);
-  const [digitStats, setDigitStats] = useState<DigitStat[]>(emptyDigitStats());
+  const [chartData, setChartData] = useState<ChartDisplayData>({ mode: "line", points: [] });
+  const [digitStats, setDigitStats] = useState(emptyDigitStats());
   const [lastDigit, setLastDigit] = useState(0);
 
   const applyTickWindow = useCallback((prices: number[], times: number[]) => {
@@ -58,12 +57,29 @@ export function useDerivMarket() {
     pricesRef.current = trimmed.prices;
     timesRef.current = trimmed.times;
 
-    const points = toChartPoints(trimmed.prices, trimmed.times);
-    setChartPoints(points);
     setDigitStats(analyzeDigitStats(trimmed.prices));
 
     const latest = trimmed.prices[trimmed.prices.length - 1] ?? 0;
     const open = trimmed.prices[0] ?? latest;
+    setPrice(latest);
+    setLastDigit(getLastDigit(latest));
+    setPriceChange(latest - open);
+    setPriceChangePct(open ? ((latest - open) / open) * 100 : 0);
+
+    if (!granularityRef.current) {
+      setChartData({ mode: "line", points: toChartPoints(trimmed.prices, trimmed.times) });
+    }
+  }, []);
+
+  const applyCandles = useCallback((candles: CandlePoint[]) => {
+    candlesRef.current = candles;
+    setChartData({ mode: "candle", points: candles });
+
+    const closes = candles.map((c) => c.close);
+    if (closes.length === 0) return;
+
+    const latest = closes[closes.length - 1];
+    const open = closes[0];
     setPrice(latest);
     setLastDigit(getLastDigit(latest));
     setPriceChange(latest - open);
@@ -75,12 +91,18 @@ export function useDerivMarket() {
       const prices = [...pricesRef.current, quote];
       const times = [...timesRef.current, epoch];
       applyTickWindow(prices, times);
+
+      const granularity = granularityRef.current;
+      if (granularity) {
+        const updated = updateCandleWithTick(candlesRef.current, quote, epoch, granularity);
+        applyCandles(updated);
+      }
     },
-    [applyTickWindow],
+    [applyCandles, applyTickWindow],
   );
 
   const loadSymbol = useCallback(
-    async (nextSymbol: string, nextDisplayName: string) => {
+    async (nextSymbol: string, nextDisplayName: string, nextTimeframe: ChartTimeframe) => {
       const client = clientRef.current;
       if (!client) return;
 
@@ -90,9 +112,25 @@ export function useDerivMarket() {
       unsubscribeTicksRef.current?.();
       unsubscribeTicksRef.current = null;
 
+      const granularity = timeframeToGranularity(nextTimeframe);
+      granularityRef.current = granularity;
+
       try {
-        const { prices, times } = await client.getTickHistory(nextSymbol, TICK_ANALYSIS_COUNT);
-        applyTickWindow(prices, times);
+        await client.forgetAll();
+
+        if (granularity) {
+          const raw = await client.getCandleHistory(nextSymbol, granularity, 500, true);
+          const candles = parseDerivCandles(raw);
+          candlesRef.current = candles;
+          applyCandles(candles);
+
+          const tickHistory = await client.getTickHistory(nextSymbol, TICK_ANALYSIS_COUNT, true);
+          applyTickWindow(tickHistory.prices, tickHistory.times);
+        } else {
+          candlesRef.current = [];
+          const { prices, times } = await client.getTickHistory(nextSymbol, TICK_ANALYSIS_COUNT, true);
+          applyTickWindow(prices, times);
+        }
 
         const unsubscribe = await client.subscribeTicks(nextSymbol, (tick) => {
           appendTick(tick.quote, tick.epoch);
@@ -103,6 +141,7 @@ export function useDerivMarket() {
 
         setSymbol(nextSymbol);
         setDisplayName(nextDisplayName);
+        setTimeframeState(nextTimeframe);
         setStatus("connected");
       } catch (err) {
         setStatus("error");
@@ -111,7 +150,7 @@ export function useDerivMarket() {
         setLoadingHistory(false);
       }
     },
-    [appendTick, applyTickWindow],
+    [appendTick, applyCandles, applyTickWindow],
   );
 
   const loadSymbolRef = useRef(loadSymbol);
@@ -137,11 +176,9 @@ export function useDerivMarket() {
           volatilityMarkets.find((market) => market.symbol === DEFAULT_SYMBOL) ??
           volatilityMarkets[0];
 
-        if (!initial) {
-          throw new Error("No volatility markets available from Deriv");
-        }
+        if (!initial) throw new Error("No volatility markets available from Deriv");
 
-        await loadSymbolRef.current(initial.symbol, initial.displayName);
+        await loadSymbolRef.current(initial.symbol, initial.displayName, initialTimeframe);
       } catch (err) {
         if (cancelled) return;
         setStatus("error");
@@ -156,30 +193,40 @@ export function useDerivMarket() {
       client.disconnect();
       clientRef.current = null;
     };
-  }, []);
+  }, [initialTimeframe]);
 
   const selectMarket = useCallback(
     (nextSymbol: string) => {
       const market = markets.find((item) => item.symbol === nextSymbol);
       if (!market || market.symbol === symbol) return;
-      loadSymbol(market.symbol, market.displayName);
+      loadSymbol(market.symbol, market.displayName, timeframe);
     },
-    [loadSymbol, markets, symbol],
+    [loadSymbol, markets, symbol, timeframe],
+  );
+
+  const setTimeframe = useCallback(
+    (next: ChartTimeframe) => {
+      if (next === timeframe) return;
+      loadSymbol(symbol, displayName, next);
+    },
+    [displayName, loadSymbol, symbol, timeframe],
   );
 
   return {
     markets,
     symbol,
     displayName,
+    timeframe,
     status,
     error,
     loadingHistory,
     price,
     priceChange,
     priceChangePct,
-    chartPoints,
+    chartData,
     digitStats,
     lastDigit,
     selectMarket,
+    setTimeframe,
   };
 }

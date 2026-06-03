@@ -20,11 +20,24 @@ export type ChartPoint = {
   value: number;
 };
 
+export type CandlePoint = {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+};
+
+export type ChartDisplayData =
+  | { mode: "line"; points: ChartPoint[] }
+  | { mode: "candle"; points: CandlePoint[] };
+
 export type DerivWsMessage = {
   msg_type?: string;
   error?: { message: string };
   active_symbols?: DerivActiveSymbol[];
   history?: { prices?: number[]; times?: number[] };
+  candles?: Array<{ epoch?: number; open?: number; high?: number; low?: number; close?: number }>;
   tick?: DerivTick;
   subscription?: { id: string };
   echo_req?: { ticks?: string; ticks_history?: string };

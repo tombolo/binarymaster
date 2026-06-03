@@ -1,0 +1,40 @@
+export type Position = {
+  id: string;
+  symbol: string;
+  displayName: string;
+  direction: "even" | "odd" | "match" | "differ" | "over" | "under";
+  stake: number;
+  entryPrice: number;
+  openedAt: number;
+};
+
+export type ClosedPosition = Position & {
+  exitPrice: number;
+  profit: number;
+  closedAt: number;
+};
+
+export type Transaction = {
+  id: string;
+  type: "deposit" | "withdraw";
+  amount: number;
+  createdAt: number;
+};
+
+export type SessionStats = {
+  tradeCount: number;
+  wins: number;
+  losses: number;
+  profit: number;
+};
+
+export function emptySessionStats(): SessionStats {
+  return { tradeCount: 0, wins: 0, losses: 0, profit: 0 };
+}
+
+export function sessionStatsFromClosed(closed: ClosedPosition[]): SessionStats {
+  const wins = closed.filter((p) => p.profit > 0).length;
+  const losses = closed.filter((p) => p.profit <= 0).length;
+  const profit = closed.reduce((sum, p) => sum + p.profit, 0);
+  return { tradeCount: closed.length, wins, losses, profit };
+}

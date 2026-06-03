@@ -2,124 +2,272 @@
 
 import {
   AreaSeries,
+  CandlestickSeries,
   ColorType,
   CrosshairMode,
   LastPriceAnimationMode,
+  LineSeries,
+  LineStyle,
   createChart,
   type IChartApi,
   type ISeriesApi,
+  type SeriesType,
   type UTCTimestamp,
 } from "lightweight-charts";
-import { useEffect, useRef } from "react";
-import type { ChartPoint } from "@/lib/deriv/types";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import type { ChartSettings } from "@/lib/dashboard/chart-settings";
+import type { ChartDisplayData } from "@/lib/deriv/types";
+
+export type DashboardChartHandle = {
+  downloadPng: () => void;
+  downloadCsv: () => void;
+};
 
 type DashboardChartProps = {
-  points: ChartPoint[];
+  chartData: ChartDisplayData;
+  settings: ChartSettings;
+  symbol: string;
   loading?: boolean;
 };
 
-export function DashboardChart({ points, loading }: DashboardChartProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<IChartApi | null>(null);
-  const seriesRef = useRef<ISeriesApi<"Area"> | null>(null);
-  const pointsLengthRef = useRef(0);
+function downloadBlob(filename: string, content: string, type: string) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartProps>(
+  function DashboardChart({ chartData, settings, symbol, loading }, ref) {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const chartRef = useRef<IChartApi | null>(null);
+    const seriesRef = useRef<ISeriesApi<SeriesType> | null>(null);
+    const seriesKindRef = useRef<"area" | "line" | "candle" | null>(null);
+    const pointsLengthRef = useRef(0);
+    const chartDataRef = useRef(chartData);
+    const drawModeRef = useRef(settings.drawMode);
 
-    const chart = createChart(container, {
-      autoSize: true,
-      layout: {
-        background: { type: ColorType.Solid, color: "#080d14" },
-        textColor: "#6b7a99",
-        fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    chartDataRef.current = chartData;
+    drawModeRef.current = settings.drawMode;
+
+    useImperativeHandle(ref, () => ({
+      downloadPng: () => {
+        const canvas = containerRef.current?.querySelector("canvas");
+        if (!canvas) return;
+        const link = document.createElement("a");
+        link.download = `${symbol}-chart.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
       },
-      grid: {
-        vertLines: { color: "rgba(255, 255, 255, 0.03)" },
-        horzLines: { color: "rgba(255, 255, 255, 0.03)" },
+      downloadCsv: () => {
+        const data = chartDataRef.current;
+        if (data.mode === "line") {
+          const rows = ["time,price", ...data.points.map((p) => `${p.time},${p.value}`)];
+          downloadBlob(`${symbol}-ticks.csv`, rows.join("\n"), "text/csv");
+          return;
+        }
+        const rows = [
+          "time,open,high,low,close",
+          ...data.points.map((p) => `${p.time},${p.open},${p.high},${p.low},${p.close}`),
+        ];
+        downloadBlob(`${symbol}-candles.csv`, rows.join("\n"), "text/csv");
       },
-      rightPriceScale: {
-        borderColor: "rgba(255, 255, 255, 0.07)",
-        scaleMargins: { top: 0.12, bottom: 0.12 },
-      },
-      timeScale: {
-        borderColor: "rgba(255, 255, 255, 0.07)",
-        timeVisible: true,
-        secondsVisible: true,
-        rightOffset: 8,
-        barSpacing: 3,
-        fixLeftEdge: false,
-        fixRightEdge: false,
-      },
-      crosshair: {
-        mode: CrosshairMode.Normal,
-        vertLine: { color: "rgba(255, 255, 255, 0.2)", width: 1, style: 2 },
-        horzLine: { color: "rgba(59, 130, 246, 0.5)", width: 1, style: 2 },
-      },
-      handleScroll: { mouseWheel: true, pressedMouseMove: true },
-      handleScale: { mouseWheel: true, pinch: true },
-    });
-
-    const series = chart.addSeries(AreaSeries, {
-      lineColor: "#f0f4fc",
-      topColor: "rgba(255, 255, 255, 0.1)",
-      bottomColor: "rgba(255, 255, 255, 0)",
-      lineWidth: 2,
-      crosshairMarkerRadius: 4,
-      crosshairMarkerBorderColor: "#3b82f6",
-      crosshairMarkerBackgroundColor: "#080d14",
-      lastValueVisible: true,
-      priceLineVisible: true,
-      priceLineColor: "rgba(59, 130, 246, 0.45)",
-      priceLineStyle: 2,
-      lastPriceAnimation: LastPriceAnimationMode.Continuous,
-    });
-
-    chartRef.current = chart;
-    seriesRef.current = series;
-    pointsLengthRef.current = 0;
-
-    const resizeObserver = new ResizeObserver(() => {
-      chart.timeScale().scrollToRealTime();
-    });
-    resizeObserver.observe(container);
-
-    return () => {
-      resizeObserver.disconnect();
-      chart.remove();
-      chartRef.current = null;
-      seriesRef.current = null;
-      pointsLengthRef.current = 0;
-    };
-  }, []);
-
-  useEffect(() => {
-    const series = seriesRef.current;
-    const chart = chartRef.current;
-    if (!series || !chart || points.length === 0) return;
-
-    const formatted = points.map((point) => ({
-      time: point.time as UTCTimestamp,
-      value: point.value,
     }));
 
-    if (points.length < pointsLengthRef.current) {
-      series.setData(formatted);
-    } else if (points.length === pointsLengthRef.current + 1) {
-      series.update(formatted[formatted.length - 1]);
-    } else {
-      series.setData(formatted);
-    }
+    useEffect(() => {
+      const container = containerRef.current;
+      if (!container) return;
 
-    pointsLengthRef.current = points.length;
-    chart.timeScale().scrollToRealTime();
-  }, [points]);
+      const chart = createChart(container, {
+        autoSize: true,
+        layout: {
+          background: { type: ColorType.Solid, color: "transparent" },
+          textColor: "#8b9dc3",
+          fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+        },
+        grid: {
+          vertLines: { color: "rgba(255, 255, 255, 0.04)" },
+          horzLines: { color: "rgba(255, 255, 255, 0.04)" },
+        },
+        rightPriceScale: {
+          borderColor: "rgba(255, 255, 255, 0.08)",
+          scaleMargins: { top: 0.1, bottom: 0.14 },
+        },
+        timeScale: {
+          borderColor: "rgba(255, 255, 255, 0.08)",
+          timeVisible: true,
+          secondsVisible: true,
+          rightOffset: 12,
+          barSpacing: 5,
+          minBarSpacing: 2,
+          fixLeftEdge: false,
+          fixRightEdge: true,
+        },
+        crosshair: {
+          mode: CrosshairMode.Normal,
+          vertLine: { color: "rgba(59, 130, 246, 0.35)", width: 1, style: LineStyle.Dashed },
+          horzLine: { color: "rgba(59, 130, 246, 0.45)", width: 1, style: LineStyle.Dashed },
+        },
+        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true },
+        handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
+      });
 
-  return (
-    <div className="dash-chart-live-wrap">
-      <div ref={containerRef} className="dash-chart-live" aria-label="Live price chart" />
-      {loading && <div className="dash-chart-loading">Loading market data…</div>}
-    </div>
-  );
-}
+      chartRef.current = chart;
+
+      const resizeObserver = new ResizeObserver(() => {
+        chart.timeScale().scrollToRealTime();
+      });
+      resizeObserver.observe(container);
+
+      const clickHandler = (param: { point?: { x: number; y: number } }) => {
+        if (!drawModeRef.current || !param.point || !seriesRef.current) return;
+        const price = seriesRef.current.coordinateToPrice(param.point.y);
+        if (price == null) return;
+        seriesRef.current.createPriceLine({
+          price,
+          color: "#f59e0b",
+          lineWidth: 1,
+          lineStyle: LineStyle.Dashed,
+          axisLabelVisible: true,
+          title: "Line",
+        });
+      };
+
+      chart.subscribeClick(clickHandler);
+
+      return () => {
+        chart.unsubscribeClick(clickHandler);
+        resizeObserver.disconnect();
+        chart.remove();
+        chartRef.current = null;
+        seriesRef.current = null;
+        seriesKindRef.current = null;
+        pointsLengthRef.current = 0;
+      };
+    }, []);
+
+    useEffect(() => {
+      const chart = chartRef.current;
+      if (!chart) return;
+
+      chart.applyOptions({
+        crosshair: {
+          mode: settings.crosshairEnabled ? CrosshairMode.Normal : CrosshairMode.Hidden,
+        },
+      });
+    }, [settings.crosshairEnabled]);
+
+    useEffect(() => {
+      const chart = chartRef.current;
+      if (!chart) return;
+
+      const useCandles = chartData.mode === "candle" && settings.seriesType === "candle";
+      const kind: "area" | "line" | "candle" = useCandles
+        ? "candle"
+        : settings.seriesType === "line"
+          ? "line"
+          : "area";
+
+      if (seriesKindRef.current !== kind) {
+        if (seriesRef.current) {
+          chart.removeSeries(seriesRef.current);
+        }
+
+        if (kind === "candle") {
+          seriesRef.current = chart.addSeries(CandlestickSeries, {
+            upColor: "#22c55e",
+            downColor: "#ef4444",
+            borderUpColor: "#22c55e",
+            borderDownColor: "#ef4444",
+            wickUpColor: "#22c55e",
+            wickDownColor: "#ef4444",
+          });
+        } else if (kind === "line") {
+          seriesRef.current = chart.addSeries(LineSeries, {
+            color: "#60a5fa",
+            lineWidth: 2,
+            crosshairMarkerRadius: 5,
+            crosshairMarkerBorderColor: "#3b82f6",
+            crosshairMarkerBackgroundColor: "#0a0f16",
+            lastPriceAnimation: LastPriceAnimationMode.Continuous,
+          });
+        } else {
+          seriesRef.current = chart.addSeries(AreaSeries, {
+            lineColor: "#60a5fa",
+            topColor: "rgba(59, 130, 246, 0.28)",
+            bottomColor: "rgba(59, 130, 246, 0.02)",
+            lineWidth: 2,
+            crosshairMarkerRadius: 5,
+            crosshairMarkerBorderColor: "#3b82f6",
+            crosshairMarkerBackgroundColor: "#0a0f16",
+            lastValueVisible: true,
+            priceLineVisible: true,
+            priceLineColor: "rgba(59, 130, 246, 0.5)",
+            priceLineStyle: LineStyle.Dashed,
+            lastPriceAnimation: LastPriceAnimationMode.Continuous,
+          });
+        }
+
+        seriesKindRef.current = kind;
+        pointsLengthRef.current = 0;
+      }
+
+      const series = seriesRef.current;
+      if (!series || chartData.points.length === 0) return;
+
+      if (kind === "candle" && chartData.mode === "candle") {
+        const formatted = chartData.points.map((point) => ({
+          time: point.time as UTCTimestamp,
+          open: point.open,
+          high: point.high,
+          low: point.low,
+          close: point.close,
+        }));
+
+        if (formatted.length < pointsLengthRef.current) {
+          series.setData(formatted);
+        } else if (formatted.length === pointsLengthRef.current + 1) {
+          series.update(formatted[formatted.length - 1]);
+        } else {
+          series.setData(formatted);
+        }
+
+        pointsLengthRef.current = formatted.length;
+      } else {
+        const source =
+          chartData.mode === "line"
+            ? chartData.points.map((point) => ({ time: point.time, value: point.value }))
+            : chartData.points.map((point) => ({ time: point.time, value: point.close }));
+
+        const formatted = source.map((point) => ({
+          time: point.time as UTCTimestamp,
+          value: point.value,
+        }));
+
+        if (formatted.length === 0) return;
+
+        if (formatted.length < pointsLengthRef.current) {
+          series.setData(formatted);
+        } else if (formatted.length === pointsLengthRef.current + 1) {
+          series.update(formatted[formatted.length - 1]);
+        } else {
+          series.setData(formatted);
+        }
+
+        pointsLengthRef.current = formatted.length;
+      }
+
+      chart.timeScale().scrollToRealTime();
+    }, [chartData, settings.seriesType]);
+
+    return (
+      <div className="dash-chart-live-wrap">
+        <div ref={containerRef} className="dash-chart-live" aria-label="Live price chart" />
+        {loading && <div className="dash-chart-loading">Loading market data…</div>}
+      </div>
+    );
+  },
+);

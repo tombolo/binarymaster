@@ -140,9 +140,9 @@ export class DerivWsClient {
     return response.active_symbols ?? [];
   }
 
-  async getTickHistory(symbol: string, count = TICK_ANALYSIS_COUNT) {
+  async getTickHistory(symbol: string, count = TICK_ANALYSIS_COUNT, skipForget = false) {
     await this.connect();
-    await this.forgetAll();
+    if (!skipForget) await this.forgetAll();
 
     const response = await this.send(
       {
@@ -160,6 +160,26 @@ export class DerivWsClient {
     const times = response.history?.times ?? [];
 
     return { prices, times };
+  }
+
+  async getCandleHistory(symbol: string, granularity: number, count = 500, skipForget = false) {
+    await this.connect();
+    if (!skipForget) await this.forgetAll();
+
+    const response = await this.send(
+      {
+        ticks_history: symbol,
+        adjust_start_time: 1,
+        count,
+        end: "latest",
+        start: 1,
+        style: "candles",
+        granularity,
+      },
+      { expect: "candles" },
+    );
+
+    return response.candles ?? [];
   }
 
   async subscribeTicks(symbol: string, onTick: (tick: DerivTick) => void) {
