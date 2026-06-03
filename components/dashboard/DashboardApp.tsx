@@ -32,17 +32,24 @@ export function DashboardApp() {
   const [amountMode, setAmountMode] = useState<"stake" | "payout">("stake");
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
+  const [price, setPrice] = useState(9492.15);
+  const [priceChange, setPriceChange] = useState(-7.85);
+  const [priceChangePct, setPriceChangePct] = useState(-0.08);
 
   const openCount = 0;
   const closedCount = 0;
 
-  const bodyClass = [
-    "dash-body",
-    !leftOpen && "dash-body--left-collapsed",
-    !rightOpen && "dash-body--right-collapsed",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const handlePriceUpdate = (nextPrice: number, change: number, changePct: number) => {
+    setPrice(nextPrice);
+    setPriceChange(change);
+    setPriceChangePct(changePct);
+  };
+
+  const formatPrice = (value: number) =>
+    value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const changeSign = priceChange >= 0 ? "+" : "-";
+  const changeColorClass = priceChange >= 0 ? "dash-price-change--up" : "dash-price-change--down";
 
   return (
     <div className="dash">
@@ -104,7 +111,7 @@ export function DashboardApp() {
         </div>
       </header>
 
-      <div className={bodyClass}>
+      <div className="dash-body">
         {/* Left — positions */}
         <aside className={`dash-side${leftOpen ? "" : " is-collapsed"}`}>
           <button
@@ -189,8 +196,12 @@ export function DashboardApp() {
               <span className="dash-chevron">▾</span>
             </button>
             <div className="dash-price-block">
-              <span className="dash-price">9492.15</span>
-              <span className="dash-price-change">-7.85 (-0.08%)</span>
+              <span className="dash-price">{formatPrice(price)}</span>
+              <span className={`dash-price-change ${changeColorClass}`}>
+                {changeSign}
+                {formatPrice(Math.abs(priceChange))} ({changeSign}
+                {Math.abs(priceChangePct).toFixed(2)}%)
+              </span>
             </div>
           </div>
 
@@ -213,7 +224,7 @@ export function DashboardApp() {
               </button>
             </div>
             <div className="dash-chart-wrap">
-              <DashboardChart />
+              <DashboardChart onPriceUpdate={handlePriceUpdate} />
             </div>
           </div>
 
