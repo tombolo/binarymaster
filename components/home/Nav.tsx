@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { NAV_LINKS } from "./data";
 import { LogoMark, LogoText } from "./Logo";
@@ -60,9 +61,9 @@ export function Nav() {
           </ul>
 
           <div className="nav-cta">
-            <ScrollLink href="#contact" className="btn-outline" onClick={closeMenu}>
+            <Link href="/dashboard" className="btn-outline" onClick={closeMenu}>
               Login
-            </ScrollLink>
+            </Link>
             <ScrollLink href="#cta" className="btn-primary" onClick={closeMenu}>
               Start Trading
             </ScrollLink>

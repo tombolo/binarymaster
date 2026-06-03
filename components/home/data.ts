@@ -107,10 +107,17 @@ export const NAV_LINKS: NavItem[] = [
   { label: "About", href: "#about" },
 ];
 
+export const FOOTER_LINKS: NavItem[] = [
+  { label: "Markets", href: "#markets" },
+  { label: "Platform", href: "#platform" },
+  { label: "How It Works", href: "#education" },
+  { label: "FAQ", href: "#faq" },
+  { label: "Contact", href: "#contact" },
+];
+
 export const FOOTER_LEGAL_LINKS: NavItem[] = [
-  { label: "Privacy Policy", href: "#legal" },
-  { label: "Terms of Service", href: "#legal" },
-  { label: "Cookie Policy", href: "#legal" },
+  { label: "Privacy Policy", href: "#contact" },
+  { label: "Terms of Service", href: "#contact" },
 ];
 
 export const HERO_STATS = [
@@ -142,32 +149,3 @@ export const CONTACT_METHODS = [
   { icon: "📍", label: "Headquarters", val: "123 Finance St, Limassol, Cyprus" },
 ];
 
-export const FOOTER_COLUMNS: { title: string; links: NavItem[] }[] = [
-  {
-    title: "Platform",
-    links: [
-      { label: "Trading Dashboard", href: "#platform" },
-      { label: "Demo Account", href: "#cta" },
-      { label: "Mobile App", href: "#education" },
-      { label: "Pricing & Payouts", href: "#stats" },
-    ],
-  },
-  {
-    title: "Markets",
-    links: [
-      { label: "Forex", href: "#markets" },
-      { label: "Crypto", href: "#markets" },
-      { label: "Stocks", href: "#markets" },
-      { label: "Commodities", href: "#markets" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { label: "About Us", href: "#about" },
-      { label: "Careers", href: "#contact" },
-      { label: "Press", href: "#contact" },
-      { label: "Legal & Compliance", href: "#legal" },
-    ],
-  },
-];

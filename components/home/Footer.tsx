@@ -1,63 +1,52 @@
-import { FOOTER_COLUMNS, FOOTER_LEGAL_LINKS, NAV_LINKS } from "./data";
+import { FOOTER_LEGAL_LINKS, FOOTER_LINKS } from "./data";
 import { LogoMark, LogoWordmark } from "./Logo";
 import { ScrollLink } from "./ScrollLink";
 
 export function Footer() {
+  const year = new Date().getFullYear();
+
   return (
     <footer className="site-footer">
+      <div className="footer-glow" aria-hidden />
       <div className="footer-accent-bar" aria-hidden />
 
       <div className="footer-inner">
-        <div id="legal" className="risk-warning">
-          <span className="risk-warning-icon" aria-hidden>
-            ⚠
-          </span>
-          <p>
-            <strong>Risk Warning:</strong> Binary options trading involves significant risk of loss and is not suitable for all investors. Past performance is not indicative of future results. Only trade with capital you can afford to lose. Please ensure you fully understand the risks before trading.
-          </p>
-        </div>
-
-        <div className="footer-main">
+        <div className="footer-grid">
           <div className="footer-brand">
             <ScrollLink href="#top" className="footer-logo-link">
-              <LogoMark size={40} className="footer-logo-mark" />
+              <LogoMark size={44} className="footer-logo-mark" />
               <LogoWordmark className="logo-wordmark footer-wordmark" />
             </ScrollLink>
             <p className="footer-tagline">
-              Trade smarter with Pass Trades — fast execution, global markets, and payouts up to 95%.
+              Fast execution, global markets, and payouts up to 95% — built for traders who move with the market.
             </p>
-            <nav className="footer-quick-nav" aria-label="Quick links">
-              {NAV_LINKS.map((link) => (
-                <ScrollLink key={link.label} href={link.href} className="footer-pill">
-                  {link.label}
-                </ScrollLink>
-              ))}
-            </nav>
+            <ScrollLink href="#cta" className="footer-cta-btn">
+              Start Trading Free →
+            </ScrollLink>
           </div>
 
-          <div className="footer-columns">
-            {FOOTER_COLUMNS.map((col) => (
-              <div className="footer-col" key={col.title}>
-                <h4>{col.title}</h4>
-                <ul className="footer-link-list">
-                  {col.links.map((link) => (
-                    <li key={`${col.title}-${link.label}`}>
-                      <ScrollLink href={link.href}>{link.label}</ScrollLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          <nav className="footer-nav" aria-label="Site links">
+            <p className="footer-nav-label">Explore</p>
+            <ul className="footer-link-grid">
+              {FOOTER_LINKS.map((link) => (
+                <li key={link.label}>
+                  <ScrollLink href={link.href}>{link.label}</ScrollLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
+        <div className="footer-divider" aria-hidden />
+
         <div className="footer-bottom">
-          <p className="footer-copy">© {new Date().getFullYear()} Pass Trades Ltd. All rights reserved.</p>
+          <p className="footer-copy">© {year} Pass Trades. All rights reserved.</p>
           <div className="footer-legal-links">
-            {FOOTER_LEGAL_LINKS.map((link) => (
-              <ScrollLink key={link.label} href={link.href}>
-                {link.label}
-              </ScrollLink>
+            {FOOTER_LEGAL_LINKS.map((link, i) => (
+              <span key={link.label} className="footer-legal-item">
+                {i > 0 ? <span className="footer-legal-dot" aria-hidden>·</span> : null}
+                <ScrollLink href={link.href}>{link.label}</ScrollLink>
+              </span>
             ))}
           </div>
         </div>
