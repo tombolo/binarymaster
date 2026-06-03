@@ -32,23 +32,25 @@ export function Hero() {
             Try Demo $10,000
           </ScrollLink>
         </div>
-        <div className="hero-stats">
-          {HERO_STATS.map((s, i) => (
-            <div key={s.label} className="hero-stat-item" style={{ animationDelay: `${i * 0.12}s` }}>
-              <div className="hero-stat-val">
-                <Counter
-                  target={s.val}
-                  suffix={s.suf}
-                  format={s.compact ? "compact" : "full"}
-                  duration={s.val >= 1000000 ? 2800 : 2000}
-                  delay={i * 180}
-                />
+        <div className="hero-stats-panel">
+          <div className="hero-stats">
+            {HERO_STATS.map((s, i) => (
+              <div key={s.label} className="hero-stat-item" style={{ animationDelay: `${i * 0.12}s` }}>
+                <div className="hero-stat-val">
+                  <Counter
+                    target={s.val}
+                    suffix={s.suf}
+                    format={s.compact ? "compact" : "full"}
+                    duration={s.val >= 1000000 ? 2800 : 2000}
+                    delay={i * 180}
+                  />
+                </div>
+                <div className="hero-stat-label" style={{ animationDelay: `${0.35 + i * 0.12}s` }}>
+                  {s.label}
+                </div>
               </div>
-              <div className="hero-stat-label" style={{ animationDelay: `${0.35 + i * 0.12}s` }}>
-                {s.label}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </ScrollReveal>
 

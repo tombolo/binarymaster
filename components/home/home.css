@@ -181,10 +181,12 @@
           z-index: 1;
           display: flex;
           flex-direction: column;
+          align-items: center;
           gap: 0;
           max-width: 420px;
           width: 88%;
           margin-left: auto;
+          padding-bottom: 56px;
         }
         .hero-visual-stack .media-frame--hero {
           animation: heroImageFloat 7s ease-in-out infinite;
@@ -316,10 +318,13 @@
           transition: all .25s;
         }
         .btn-demo:hover { border-color: var(--gold); color: var(--gold); }
+        .hero-stats-panel {
+          margin-top: 48px;
+          width: 100%;
+        }
         .hero-stats {
           display: flex;
           gap: 40px;
-          margin-top: 48px;
           flex-wrap: wrap;
         }
         .hero-stat-item {
@@ -353,12 +358,18 @@
           font-weight: 800;
           color: var(--gold);
           line-height: 1.15;
+          display: flex;
+          align-items: baseline;
         }
         .hero-stat-val .counter {
           background: linear-gradient(135deg, #f5c542 0%, #fff4c4 45%, #e0a800 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
+        }
+        .hero-stat-item:hover {
+          border-color: rgba(245, 197, 66, 0.35);
+          box-shadow: 0 12px 32px rgba(245, 197, 66, 0.08);
         }
         .hero-stat-label {
           font-size: 12px;
@@ -1473,16 +1484,66 @@
     grid-template-columns: 1fr;
   }
   .hero-visual-stack {
-    max-width: none;
+    max-width: min(420px, 100%);
     width: 100%;
-    margin-left: 0;
+    margin: 28px auto 0;
+    padding-bottom: 72px;
   }
   .hero-trade-wrap {
-    margin-top: 20px;
-    margin-left: 0;
-    max-width: none;
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: calc(100% - 20px);
+    max-width: 360px;
+    margin: 0;
   }
   .hero-visual-stack .media-frame--hero { animation: none; }
+  .hero-stats-panel {
+    margin-top: 36px;
+  }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+  }
+  .hero-stat-item {
+    padding: 18px 10px 16px;
+    padding-left: 10px;
+    text-align: center;
+    background: linear-gradient(165deg, rgba(13, 21, 40, 0.95) 0%, rgba(8, 14, 30, 0.88) 100%);
+    border: 1px solid rgba(245, 197, 66, 0.18);
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  }
+  .hero-trade-wrap .trade-card {
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55), 0 0 40px rgba(245, 197, 66, 0.1);
+  }
+  .hero-stat-item::before {
+    left: 12%;
+    right: 12%;
+    top: 0;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .hero-stat-val {
+    font-size: clamp(18px, 4.5vw, 24px);
+    justify-content: center;
+  }
+  .hero-stat-val .counter {
+    justify-content: center;
+    width: 100%;
+  }
+  .hero-stat-label {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    margin-top: 8px;
+    line-height: 1.3;
+  }
   .footer-main { grid-template-columns: 1fr; }
   .footer-columns { grid-template-columns: 1fr 1fr; }
   .footer-quick-nav { max-width: 100%; }
@@ -1964,15 +2025,35 @@
     padding: 14px 24px !important;
     font-size: 12px !important;
   }
+  .hero-stats-panel {
+    margin-top: 28px;
+    padding: 4px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(245, 197, 66, 0.08), rgba(0, 229, 160, 0.04));
+    border: 1px solid rgba(245, 197, 66, 0.12);
+  }
   .hero-stats {
-    gap: 16px 24px;
+    gap: 10px;
   }
   .hero-stat-item {
-    flex: 1 1 calc(50% - 12px);
-    min-width: 120px;
+    padding: 16px 8px 14px;
+    border-radius: 12px;
   }
   .hero-stat-val {
-    font-size: 22px;
+    font-size: clamp(17px, 5vw, 22px);
+  }
+  .hero-stat-label {
+    font-size: 8px;
+    letter-spacing: 0.06em;
+  }
+  .hero-visual-stack {
+    margin-top: 24px;
+    padding-bottom: 64px;
+    max-width: 100%;
+  }
+  .hero-trade-wrap {
+    width: calc(100% - 16px);
+    max-width: none;
   }
 
   .section-title {
@@ -2130,9 +2211,17 @@
     width: 100vw;
     border-left: none;
   }
+  .hero-stats {
+    gap: 8px;
+  }
   .hero-stat-item {
-    flex: 1 1 100%;
-    padding-left: 12px;
+    padding: 14px 6px 12px;
+  }
+  .hero-stat-val {
+    font-size: 16px;
+  }
+  .hero-visual-stack {
+    padding-bottom: 56px;
   }
 }
       
