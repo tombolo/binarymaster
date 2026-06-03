@@ -30,9 +30,19 @@ export function DashboardApp() {
   const [tradeType, setTradeType] = useState<TradeType>("even-odd");
   const [stake, setStake] = useState(10);
   const [amountMode, setAmountMode] = useState<"stake" | "payout">("stake");
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
 
   const openCount = 0;
   const closedCount = 0;
+
+  const bodyClass = [
+    "dash-body",
+    !leftOpen && "dash-body--left-collapsed",
+    !rightOpen && "dash-body--right-collapsed",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className="dash">
@@ -94,9 +104,22 @@ export function DashboardApp() {
         </div>
       </header>
 
-      <div className="dash-body">
+      <div className={bodyClass}>
         {/* Left — positions */}
-        <aside className="dash-side">
+        <aside className={`dash-side${leftOpen ? "" : " is-collapsed"}`}>
+          <button
+            type="button"
+            className="dash-panel-toggle dash-panel-toggle--left"
+            onClick={() => setLeftOpen((o) => !o)}
+            aria-label={leftOpen ? "Collapse positions panel" : "Expand positions panel"}
+            aria-expanded={leftOpen}
+          >
+            <span className="dash-panel-toggle-icon" aria-hidden>
+              {leftOpen ? "<<" : ">>"}
+            </span>
+          </button>
+
+          <div className="dash-side-inner">
           <div className="dash-side-tabs">
             <button
               type="button"
@@ -155,6 +178,7 @@ export function DashboardApp() {
               <span className="dash-session-pl">+18.56 USD</span>
             </div>
           </div>
+          </div>
         </aside>
 
         {/* Center — chart */}
@@ -204,7 +228,20 @@ export function DashboardApp() {
         </main>
 
         {/* Right — controls */}
-        <aside className="dash-trade">
+        <aside className={`dash-trade${rightOpen ? "" : " is-collapsed"}`}>
+          <button
+            type="button"
+            className="dash-panel-toggle dash-panel-toggle--right"
+            onClick={() => setRightOpen((o) => !o)}
+            aria-label={rightOpen ? "Collapse trade panel" : "Expand trade panel"}
+            aria-expanded={rightOpen}
+          >
+            <span className="dash-panel-toggle-icon" aria-hidden>
+              {rightOpen ? ">>" : "<<"}
+            </span>
+          </button>
+
+          <div className="dash-trade-inner">
           <div className="dash-mode-toggle">
             <button
               type="button"
@@ -319,6 +356,7 @@ export function DashboardApp() {
               <span className="dash-trade-btn-amt">19.52 USD</span>
               <span className="dash-trade-btn-pct">95.22%</span>
             </button>
+          </div>
           </div>
         </aside>
       </div>
