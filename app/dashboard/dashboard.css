@@ -1213,16 +1213,20 @@
 }
 
 .dash-chart-wrap {
+  --chart-grid-cell: 44px;
+  --chart-grid-line: rgba(255, 255, 255, 0.05);
+  --chart-grid-bg: #080d14;
   position: relative;
   width: 100%;
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-color: #080d14;
+  background-color: var(--chart-grid-bg);
+  background-image:
+    linear-gradient(to right, var(--chart-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--chart-grid-line) 1px, transparent 1px);
+  background-size: var(--chart-grid-cell) var(--chart-grid-cell);
+  background-position: center center;
 }
 
 .dash-chart-live-wrap {
@@ -2504,13 +2508,24 @@
   }
 
   .dash--dark .dash-digit-bg {
-    fill: #0a0f16;
-    stroke: rgba(255, 255, 255, 0.1);
+    fill: #050810;
+    stroke: rgba(255, 255, 255, 0.08);
   }
 
   .dash--light .dash-digit-bg {
-    fill: #cbd5e1;
-    stroke: rgba(15, 23, 42, 0.14);
+    fill: #94a3b8;
+    stroke: rgba(15, 23, 42, 0.18);
+  }
+
+  .dash-chart-wrap {
+    --chart-grid-cell: 36px;
+    --chart-grid-line: rgba(255, 255, 255, 0.055);
+    --chart-grid-bg: #070b12;
+  }
+
+  .dash--light .dash-chart-wrap {
+    --chart-grid-line: rgba(15, 23, 42, 0.08);
+    --chart-grid-bg: #e8edf4;
   }
 
   .dash-digits-track {
@@ -3360,11 +3375,8 @@
 }
 
 .dash--light .dash-chart-wrap {
-  background-color: #f8fafc;
-  background-image:
-    linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
-  background-size: 48px 48px;
+  --chart-grid-line: rgba(15, 23, 42, 0.07);
+  --chart-grid-bg: #f1f5f9;
 }
 
 .dash--light .dash-chart-toolbar {

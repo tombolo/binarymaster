@@ -5,8 +5,8 @@ export function getChartAppearance(theme: ChartThemeMode) {
     return {
       layout: { textColor: "#64748b" },
       grid: {
-        vertLines: { color: "rgba(15, 23, 42, 0.07)" },
-        horzLines: { color: "rgba(15, 23, 42, 0.07)" },
+        vertLines: { color: "rgba(15, 23, 42, 0.07)", visible: false },
+        horzLines: { color: "rgba(15, 23, 42, 0.07)", visible: false },
       },
       rightPriceScale: { borderColor: "rgba(15, 23, 42, 0.1)" },
       timeScale: { borderColor: "rgba(15, 23, 42, 0.1)" },
@@ -28,8 +28,8 @@ export function getChartAppearance(theme: ChartThemeMode) {
   return {
     layout: { textColor: "#8b9dc3" },
     grid: {
-      vertLines: { color: "rgba(255, 255, 255, 0.04)" },
-      horzLines: { color: "rgba(255, 255, 255, 0.04)" },
+      vertLines: { color: "rgba(255, 255, 255, 0.04)", visible: false },
+      horzLines: { color: "rgba(255, 255, 255, 0.04)", visible: false },
     },
     rightPriceScale: { borderColor: "rgba(255, 255, 255, 0.08)" },
     timeScale: { borderColor: "rgba(255, 255, 255, 0.08)" },
