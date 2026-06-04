@@ -208,13 +208,241 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--dash-blue);
+  background: linear-gradient(135deg, var(--dash-blue), #6366f1);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Profile trigger & menu */
+.dash-header-dropdown--profile {
+  position: relative;
+}
+
+.dash-profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--dash-border);
+  border-radius: 100px;
+  background: linear-gradient(145deg, rgba(59, 130, 246, 0.12), rgba(15, 22, 32, 0.9));
+  color: var(--dash-text);
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.dash-profile-trigger:hover,
+.dash-profile-trigger.is-open {
+  border-color: rgba(59, 130, 246, 0.45);
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.15), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.dash-profile-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--dash-blue) 0%, #6366f1 100%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.dash-profile-avatar--lg {
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
+}
+
+.dash-profile-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  max-width: 140px;
+  text-align: left;
+}
+
+.dash-profile-name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.dash-profile-role {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dash-muted);
+}
+
+.dash-profile-chevron {
+  font-size: 9px;
+  color: var(--dash-muted);
+  margin-left: 2px;
+  transition: transform 0.2s ease;
+}
+
+.dash-profile-trigger.is-open .dash-profile-chevron {
+  transform: rotate(180deg);
+  color: var(--dash-blue);
+}
+
+.dash-profile-menu {
+  min-width: 280px;
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 20px 50px rgba(0, 0, 0, 0.5);
+}
+
+.dash-profile-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: linear-gradient(160deg, rgba(59, 130, 246, 0.14) 0%, rgba(15, 22, 32, 0.6) 100%);
+  border-bottom: 1px solid var(--dash-border);
+}
+
+.dash-profile-menu-user {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-profile-menu-user strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-profile-menu-user > span:not(.dash-profile-menu-tag) {
+  font-size: 12px;
+  color: var(--dash-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-profile-menu-tag {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 100px;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: var(--dash-green);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dash-profile-menu-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.dash-profile-menu-balance span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dash-muted);
+}
+
+.dash-profile-menu-balance strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--dash-green);
+}
+
+.dash-profile-menu-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--dash-border);
+}
+
+.dash-profile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dash-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dash-profile-menu-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dash-profile-menu-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--dash-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.dash-profile-menu-item--danger {
+  color: #fca5a5;
+}
+
+.dash-profile-menu-item--danger:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #fecaca;
+}
+
+.dash-profile-menu-item--danger .dash-profile-menu-icon {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.08);
 }
 
 .dash-balance {
@@ -1574,13 +1802,51 @@
     text-align: center;
   }
 
-  .dash-header-menu {
+  .dash-profile-meta {
+    display: none;
+  }
+
+  .dash-profile-trigger {
+    padding: 3px;
+    border-radius: 50%;
+  }
+
+  .dash-profile-chevron {
+    display: none;
+  }
+
+  .dash-profile-menu {
     position: fixed;
-    top: auto;
-    bottom: 64px;
+    top: calc(var(--dash-header-h) + 8px);
     right: 8px;
     left: 8px;
+    bottom: auto;
+    width: auto;
+    min-width: 0;
     max-width: none;
+    z-index: 150;
+  }
+
+  .dash-notif-menu {
+    position: fixed;
+    top: calc(var(--dash-header-h) + 8px);
+    right: 8px;
+    left: 8px;
+    bottom: auto;
+    width: auto;
+    max-width: none;
+    max-height: min(50vh, 360px);
+    overflow-y: auto;
+    z-index: 150;
+  }
+
+  .dash-header-dropdown--desktop .dash-header-menu {
+    position: fixed;
+    top: calc(var(--dash-header-h) + 8px);
+    right: 8px;
+    left: auto;
+    bottom: auto;
+    width: min(260px, calc(100vw - 16px));
     z-index: 150;
   }
 

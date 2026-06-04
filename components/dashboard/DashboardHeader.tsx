@@ -10,6 +10,8 @@ type DashboardHeaderProps = {
   theme: "dark" | "light";
   soundOn: boolean;
   balance: number;
+  userName: string;
+  userEmail: string;
   userInitial: string;
   notifications: DashNotification[];
   notifOpen: boolean;
@@ -39,6 +41,8 @@ export function DashboardHeader({
   theme,
   soundOn,
   balance,
+  userName,
+  userEmail,
   userInitial,
   notifications,
   notifOpen,
@@ -234,7 +238,6 @@ export function DashboardHeader({
             {theme === "dark" ? "☀" : "☾"}
           </button>
 
-          <span className="dash-user-badge dash-header-extra">{userInitial}</span>
           <span className="dash-balance dash-header-extra">$ {formatMoney(balance)}</span>
 
           <button
@@ -262,7 +265,7 @@ export function DashboardHeader({
               )}
             </button>
             {notifOpen && (
-              <div className="dash-header-menu dash-header-menu--wide">
+              <div className="dash-header-menu dash-header-menu--wide dash-notif-menu">
                 <div className="dash-header-menu-head">
                   <strong>Notifications</strong>
                   {notifications.length > 0 && (
@@ -285,25 +288,63 @@ export function DashboardHeader({
             )}
           </div>
 
-          <div className="dash-header-dropdown" ref={profileRef}>
+          <div className="dash-header-dropdown dash-header-dropdown--profile" ref={profileRef}>
             <button
               type="button"
-              className={`dash-icon-btn dash-icon-btn--avatar${profileOpen ? " is-active" : ""}`}
-              aria-label="Profile"
+              className={`dash-profile-trigger${profileOpen ? " is-open" : ""}`}
+              aria-label="Account menu"
               aria-expanded={profileOpen}
+              aria-haspopup="menu"
               onClick={onToggleProfile}
             >
-              👤
+              <span className="dash-profile-avatar" aria-hidden>
+                {userInitial}
+              </span>
+              <span className="dash-profile-meta">
+                <span className="dash-profile-name">{userName}</span>
+                <span className="dash-profile-role">Demo account</span>
+              </span>
+              <span className="dash-profile-chevron" aria-hidden>
+                ▾
+              </span>
             </button>
             {profileOpen && (
-              <div className="dash-header-menu">
-                <button type="button" className="dash-header-menu-item">
+              <div className="dash-header-menu dash-profile-menu" role="menu">
+                <div className="dash-profile-menu-head">
+                  <span className="dash-profile-avatar dash-profile-avatar--lg">{userInitial}</span>
+                  <div className="dash-profile-menu-user">
+                    <strong>{userName}</strong>
+                    <span>{userEmail}</span>
+                    <span className="dash-profile-menu-tag">Demo USD</span>
+                  </div>
+                </div>
+                <div className="dash-profile-menu-balance">
+                  <span>Balance</span>
+                  <strong>$ {formatMoney(balance)}</strong>
+                </div>
+                <div className="dash-profile-menu-divider" />
+                <button type="button" className="dash-profile-menu-item" role="menuitem">
+                  <span className="dash-profile-menu-icon" aria-hidden>
+                    ⚙
+                  </span>
                   Profile settings
                 </button>
-                <button type="button" className="dash-header-menu-item">
+                <button type="button" className="dash-profile-menu-item" role="menuitem">
+                  <span className="dash-profile-menu-icon" aria-hidden>
+                    🛡
+                  </span>
                   Security
                 </button>
-                <button type="button" className="dash-header-menu-item" onClick={handleSignOut}>
+                <div className="dash-profile-menu-divider" />
+                <button
+                  type="button"
+                  className="dash-profile-menu-item dash-profile-menu-item--danger"
+                  role="menuitem"
+                  onClick={handleSignOut}
+                >
+                  <span className="dash-profile-menu-icon" aria-hidden>
+                    ⎋
+                  </span>
                   Sign out
                 </button>
               </div>

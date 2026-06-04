@@ -202,6 +202,8 @@ export function DashboardApp({ user }: DashboardAppProps) {
         theme={ui.theme}
         soundOn={ui.soundOn}
         balance={portfolio.balance}
+        userName={user.name}
+        userEmail={user.email}
         userInitial={userInitial(user)}
         notifications={ui.notifications}
         notifOpen={ui.notifOpen}
