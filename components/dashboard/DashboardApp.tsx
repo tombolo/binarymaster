@@ -82,6 +82,28 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
 
   const ui = useDashboardUi(initialTheme);
   const portfolio = useTradingPortfolio();
+  const [mpesaConfigured, setMpesaConfigured] = useState(false);
+  const [mpesaKesPerUsd, setMpesaKesPerUsd] = useState(130);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/payments/mpesa/config");
+        const data = (await res.json()) as { configured?: boolean; kesPerUsd?: number };
+        if (cancelled) return;
+        setMpesaConfigured(Boolean(data.configured));
+        if (typeof data.kesPerUsd === "number" && data.kesPerUsd > 0) {
+          setMpesaKesPerUsd(data.kesPerUsd);
+        }
+      } catch {
+        if (!cancelled) setMpesaConfigured(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useMobileDashLayout(dashRef, {
     onMobile: () => {
@@ -621,26 +643,32 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
       {ui.modal && (
         <DashModal
           type={ui.modal}
+          mpesaConfigured={mpesaConfigured}
+          kesPerUsd={mpesaKesPerUsd}
           onClose={() => ui.setModal(null)}
-          onSubmit={async (amount) => {
-            const result =
-              ui.modal === "deposit"
-                ? await portfolio.depositReal(amount)
-                : await portfolio.withdrawReal(amount);
-
+          onMpesaDeposit={async (input) => {
+            const result = await portfolio.depositViaMpesa(input);
             if (result.ok) {
               ui.pushNotification(
-                ui.modal === "deposit" ? "Deposit recorded" : "Withdrawal recorded",
-                ui.modal === "deposit"
-                  ? `$${amount.toFixed(2)} added to your real USD balance.`
-                  : `$${amount.toFixed(2)} withdrawn from your real USD balance.`,
+                "Deposit successful",
+                result.customerMessage ||
+                  `$${result.amountUsd.toFixed(2)} added to your Real USD balance.`,
               );
               ui.setModal(null);
             } else {
+              ui.pushNotification("Deposit failed", result.error);
+            }
+          }}
+          onWithdraw={async (amount) => {
+            const result = await portfolio.withdrawReal(amount);
+            if (result.ok) {
               ui.pushNotification(
-                ui.modal === "deposit" ? "Deposit failed" : "Withdrawal failed",
-                result.error,
+                "Withdrawal recorded",
+                `$${amount.toFixed(2)} withdrawn from your Real USD balance.`,
               );
+              ui.setModal(null);
+            } else {
+              ui.pushNotification("Withdrawal failed", result.error);
             }
           }}
         />

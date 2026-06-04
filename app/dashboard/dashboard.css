@@ -4065,6 +4065,28 @@ a.dash-mobile-nav-item {
   line-height: 1.5;
 }
 
+.dash-modal-estimate {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dash-text);
+}
+
+.dash-modal-estimate-muted {
+  color: var(--dash-muted);
+  font-size: 11px;
+}
+
+.dash-modal-error {
+  margin: 0;
+  color: var(--dash-red);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.dash-modal-error code {
+  font-size: 11px;
+}
+
 .dash-modal-actions {
   display: flex;
   justify-content: flex-end;

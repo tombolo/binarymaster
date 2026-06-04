@@ -52,3 +52,20 @@ export async function setRealBalance(userId: string, balance: number): Promise<n
 
   return normalized;
 }
+
+/** Atomically add funds (e.g. after M-Pesa confirmation). */
+export async function addRealBalance(userId: string, amount: number): Promise<number> {
+  const delta = Math.round(amount * 100) / 100;
+  if (delta <= 0) {
+    throw new Error("Deposit amount must be greater than zero");
+  }
+
+  const db = await getDb();
+  const _id = parseUserId(userId);
+  const existing = await getRealBalance(userId);
+
+  const next = Math.round((existing + delta) * 100) / 100;
+  await db.collection(USERS_COLLECTION).updateOne({ _id }, { $set: { realBalance: next } });
+
+  return next;
+}

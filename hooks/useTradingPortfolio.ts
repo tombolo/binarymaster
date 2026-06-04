@@ -40,6 +40,10 @@ async function persistTransaction(transaction: Transaction) {
   }
 }
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export type PlaceTradeInput = {
   direction: Position["direction"];
   stake: number;
@@ -188,6 +192,107 @@ export function useTradingPortfolio() {
     localStorage.setItem(STORAGE_ACCOUNT, type);
     setOpenPositions([]);
   }, []);
+
+  const refreshRealBalance = useCallback(async () => {
+    try {
+      const response = await fetch("/api/account/real", { credentials: "include" });
+      const data = (await response.json()) as { balance?: number };
+      if (typeof data.balance === "number") {
+        skipRealSyncRef.current = true;
+        setRealBalance(data.balance);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const refreshTransactions = useCallback(async () => {
+    try {
+      const response = await fetch("/api/trading/history", { credentials: "include" });
+      const data = (await response.json()) as { transactions?: Transaction[] };
+      if (Array.isArray(data.transactions)) {
+        setTransactions(data.transactions);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const depositViaMpesa = useCallback(
+    async (input: {
+      phone: string;
+      amountKes: number;
+    }): Promise<
+      | { ok: true; amountUsd: number; customerMessage: string }
+      | { ok: false; error: string }
+    > => {
+      if (!balanceReady) return { ok: false, error: "Balance is still loading" };
+
+      try {
+        const response = await fetch("/api/payments/mpesa/stk-push", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(input),
+        });
+        const data = (await response.json()) as {
+          checkoutRequestId?: string;
+          customerMessage?: string;
+          amountUsd?: number;
+          error?: string;
+        };
+
+        if (!response.ok || !data.checkoutRequestId) {
+          return { ok: false, error: data.error ?? "STK push failed" };
+        }
+
+        const checkoutRequestId = data.checkoutRequestId;
+        const customerMessage = data.customerMessage ?? "Check your phone for the M-Pesa prompt.";
+
+        for (let attempt = 0; attempt < 45; attempt += 1) {
+          await sleep(2000);
+          const statusRes = await fetch(
+            `/api/payments/mpesa/status?checkoutRequestId=${encodeURIComponent(checkoutRequestId)}`,
+            { credentials: "include" },
+          );
+          const statusData = (await statusRes.json()) as {
+            status?: string;
+            amountUsd?: number;
+            resultDesc?: string | null;
+            error?: string;
+          };
+
+          if (!statusRes.ok) {
+            continue;
+          }
+
+          if (statusData.status === "completed") {
+            const amountUsd = statusData.amountUsd ?? data.amountUsd ?? 0;
+            skipRealSyncRef.current = true;
+            await refreshRealBalance();
+            await refreshTransactions();
+            return { ok: true, amountUsd, customerMessage };
+          }
+
+          if (statusData.status === "failed") {
+            return {
+              ok: false,
+              error: statusData.resultDesc ?? "Payment was declined or cancelled",
+            };
+          }
+        }
+
+        return {
+          ok: false,
+          error:
+            "Payment is still pending. If you completed M-Pesa, your balance will update shortly.",
+        };
+      } catch {
+        return { ok: false, error: "Unable to start M-Pesa payment" };
+      }
+    },
+    [balanceReady, refreshRealBalance, refreshTransactions],
+  );
 
   const depositReal = useCallback(
     async (amount: number): Promise<{ ok: true } | { ok: false; error: string }> => {
@@ -381,6 +486,7 @@ export function useTradingPortfolio() {
     demoStartingBalance: DEMO_STARTING_BALANCE,
     switchAccount,
     depositReal,
+    depositViaMpesa,
     withdrawReal,
     placeTrade,
     settleExpired,
