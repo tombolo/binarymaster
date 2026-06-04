@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { LogoMark } from "@/components/home/Logo";
 import type { DashModal, DashNotification } from "@/hooks/useDashboardUi";
@@ -27,7 +27,7 @@ type DashboardHeaderProps = {
   onToggleNotif: () => void;
   onClearNotifications: () => void;
   onToggleAccount: () => void;
-  onToggleProfile: () => void;
+  onProfileOpenChange: (open: boolean) => void;
   onToggleAi: () => void;
   onToggleMobileNav: () => void;
   onCloseMobileNav: () => void;
@@ -58,7 +58,7 @@ export function DashboardHeader({
   onToggleNotif,
   onClearNotifications,
   onToggleAccount,
-  onToggleProfile,
+  onProfileOpenChange,
   onToggleAi,
   onToggleMobileNav,
   onCloseMobileNav,
@@ -67,34 +67,87 @@ export function DashboardHeader({
   const router = useRouter();
   const accountRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
-  const profileRef = useRef<HTMLDivElement>(null);
+  const profileWrapRef = useRef<HTMLDivElement>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!accountOpen && !notifOpen && !profileOpen) return;
+  const positionProfileMenu = useCallback(() => {
+    const trigger = profileTriggerRef.current;
+    const menu = profileMenuRef.current;
+    if (!trigger || !menu) return;
 
-    const handleOutsideClick = (event: MouseEvent) => {
+    const rect = trigger.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const gap = 8;
+    const edge = 12;
+    const mobile = vw <= 900;
+    const menuWidth = mobile ? vw - edge * 2 : Math.min(280, vw - edge * 2);
+
+    let top = rect.bottom + gap;
+    let left = mobile ? edge : rect.right - menuWidth;
+    left = Math.max(edge, Math.min(left, vw - menuWidth - edge));
+
+    const maxHeight = Math.max(160, vh - top - edge);
+    menu.style.top = `${top}px`;
+    menu.style.left = `${left}px`;
+    menu.style.width = `${menuWidth}px`;
+    menu.style.right = "auto";
+    menu.style.maxHeight = `${maxHeight}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!profileOpen) return;
+    positionProfileMenu();
+    const raf = window.requestAnimationFrame(positionProfileMenu);
+    window.addEventListener("resize", positionProfileMenu);
+    window.addEventListener("scroll", positionProfileMenu, true);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", positionProfileMenu);
+      window.removeEventListener("scroll", positionProfileMenu, true);
+    };
+  }, [profileOpen, positionProfileMenu]);
+
+  useEffect(() => {
+    const handleClick = (event: MouseEvent) => {
       const target = event.target as Node;
       if (accountOpen && !accountRef.current?.contains(target)) onToggleAccount();
       if (notifOpen && !notifRef.current?.contains(target)) onToggleNotif();
-      if (
-        profileOpen &&
-        !profileRef.current?.contains(target) &&
-        !profileMenuRef.current?.contains(target)
-      ) {
-        onToggleProfile();
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [accountOpen, notifOpen, onToggleAccount, onToggleNotif]);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+
+    const handleOutside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (profileWrapRef.current?.contains(target) || profileMenuRef.current?.contains(target)) {
+        return;
       }
+      onProfileOpenChange(false);
     };
 
     const timer = window.setTimeout(() => {
-      document.addEventListener("click", handleOutsideClick, true);
+      document.addEventListener("pointerdown", handleOutside);
     }, 0);
 
     return () => {
       window.clearTimeout(timer);
-      document.removeEventListener("click", handleOutsideClick, true);
+      document.removeEventListener("pointerdown", handleOutside);
     };
-  }, [accountOpen, notifOpen, profileOpen, onToggleAccount, onToggleNotif, onToggleProfile]);
+  }, [profileOpen, onProfileOpenChange]);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onProfileOpenChange(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [profileOpen, onProfileOpenChange]);
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -110,7 +163,7 @@ export function DashboardHeader({
   }, [mobileNavOpen, onCloseMobileNav]);
 
   async function handleSignOut() {
-    onToggleProfile();
+    onProfileOpenChange(false);
     onCloseMobileNav();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
@@ -305,18 +358,18 @@ export function DashboardHeader({
             )}
           </div>
 
-          <div className="dash-header-dropdown dash-header-dropdown--profile" ref={profileRef}>
+          <div
+            className="dash-header-dropdown dash-header-dropdown--profile"
+            ref={profileWrapRef}
+          >
             <button
+              ref={profileTriggerRef}
               type="button"
               className={`dash-profile-trigger${profileOpen ? " is-open" : ""}`}
               aria-label="Account menu"
               aria-expanded={profileOpen}
               aria-haspopup="menu"
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleProfile();
-              }}
+              onClick={() => onProfileOpenChange(!profileOpen)}
             >
               <span className="dash-profile-avatar" aria-hidden>
                 {userInitial}
@@ -334,7 +387,7 @@ export function DashboardHeader({
               createPortal(
                 <div
                   ref={profileMenuRef}
-                  className="dash-header-menu dash-profile-menu dash-profile-menu--portal"
+                  className={`dash-profile-menu-surface dash--${theme} dash-profile-menu dash-profile-menu--portal`}
                   role="menu"
                 >
                   <div className="dash-profile-menu-head">

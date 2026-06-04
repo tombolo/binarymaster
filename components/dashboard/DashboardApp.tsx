@@ -224,7 +224,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
         onToggleNotif={() => ui.setNotifOpen((open) => !open)}
         onClearNotifications={ui.clearNotifications}
         onToggleAccount={() => ui.setAccountOpen((open) => !open)}
-        onToggleProfile={() => ui.setProfileOpen((open) => !open)}
+        onProfileOpenChange={ui.setProfileOpen}
         onToggleMobileNav={() => setMobileNavOpen((open) => !open)}
         onCloseMobileNav={() => setMobileNavOpen(false)}
         onToggleAi={() => {
@@ -314,7 +314,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
             </span>
           </button>
 
-          <div className="dash-trade-inner">
+          <div className="dash-trade-inner" tabIndex={-1}>
             <TradePanel
               tradeMode={tradeMode}
               tradeType={tradeType}
