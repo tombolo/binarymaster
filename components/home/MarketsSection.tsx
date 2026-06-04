@@ -1,7 +1,8 @@
+import Image from "next/image";
+import { MARKETS_ASSETS_IMAGE } from "@/lib/assets";
 import { ASSETS } from "./data";
 import { ScrollReveal } from "./ScrollReveal";
 import { StaggerItem, StaggerReveal } from "./ScrollReveal";
-import { MediaFrame } from "./MediaFrame";
 
 export function MarketsSection() {
   return (
@@ -20,11 +21,14 @@ export function MarketsSection() {
         </ScrollReveal>
 
         <ScrollReveal variant="right" delay={140} className="markets-visual">
-          <MediaFrame
-            src="/assets.png"
+          <Image
+            src={MARKETS_ASSETS_IMAGE}
             alt="Global markets — forex, crypto, stocks, and commodities"
-            variant="card"
-            className="media-frame--assets"
+            width={560}
+            height={560}
+            sizes="(max-width: 900px) 100vw, 50vw"
+            unoptimized
+            className="markets-assets-img"
           />
         </ScrollReveal>
       </div>

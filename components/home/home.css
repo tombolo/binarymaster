@@ -1937,21 +1937,25 @@
   opacity: 0.3;
 }
 
-/* ── ASSETS SECTION IMAGE ── */
-.media-frame--assets .media-frame-img {
-  object-fit: cover;
-  object-position: center center;
-  min-height: 300px;
+/* ── MARKETS ASSETS IMAGE — bare, no frame ── */
+.markets-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.media-frame--assets::after {
-  height: 22%;
-  background: linear-gradient(to top, rgba(4, 8, 16, 0.4), transparent);
-}
-.media-frame--assets .media-frame-shine {
-  opacity: 0.25;
-}
-.markets-visual .media-frame {
+
+.markets-assets-img {
+  display: block;
   width: 100%;
+  max-width: 560px;
+  height: auto;
+  margin: 0 auto;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* ── FEATURES: frameless showcase image ── */
