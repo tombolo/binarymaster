@@ -733,9 +733,9 @@
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border: 1px solid rgba(239, 68, 68, 0.45);
+  border: 1px solid var(--dash-border);
   border-radius: 8px;
-  background: rgba(239, 68, 68, 0.1);
+  background: var(--dash-panel);
   overflow: hidden;
 }
 
@@ -748,15 +748,15 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--dash-red);
+  color: var(--dash-muted);
 }
 
 .dash-live-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--dash-red);
-  box-shadow: 0 0 8px var(--dash-red);
+  background: var(--dash-green);
+  box-shadow: 0 0 8px var(--dash-green);
   animation: dashLivePulse 1.5s ease-in-out infinite;
 }
 
@@ -786,18 +786,21 @@
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 600;
-  color: #fca5a5;
+  color: var(--dash-red);
   letter-spacing: 0.02em;
   white-space: nowrap;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(239, 68, 68, 0.15);
+  padding: 0;
+  background: transparent;
+}
+
+.dash-live-tick-item--hist {
+  color: rgba(239, 68, 68, 0.55);
 }
 
 .dash-live-tick-item--current,
-.dash-live-tick-item:last-child {
-  color: #fecaca;
-  background: rgba(239, 68, 68, 0.28);
+.dash-live-tick-item:last-child:not(.dash-live-tick-item--status) {
+  color: var(--dash-red);
+  font-weight: 700;
 }
 
 .dash-live-tick-item--status {
@@ -1650,7 +1653,9 @@
   .dash {
     --dash-header-h: 52px;
     --dash-mobile-bar-h: 56px;
-    --dash-mobile-chart-h: calc((100dvh - var(--dash-header-h) - var(--dash-mobile-bar-h)) * 0.75);
+    --dash-mobile-content-h: calc(100dvh - var(--dash-header-h) - var(--dash-mobile-bar-h));
+    --dash-mobile-chart-h: calc(var(--dash-mobile-content-h) * 0.4);
+    --dash-mobile-trade-h: calc(var(--dash-mobile-content-h) * 0.6);
     display: flex;
     flex-direction: column;
     padding-bottom: 0;
@@ -1788,14 +1793,14 @@
   .dash-mobile-trading .dash-trade.is-collapsed {
     display: flex !important;
     flex-direction: column !important;
-    flex: 1 1 auto;
+    flex: 0 0 var(--dash-mobile-trade-h);
     position: relative !important;
     inset: auto !important;
     order: 2;
     width: 100% !important;
     max-width: none !important;
-    height: auto !important;
-    max-height: none;
+    height: var(--dash-mobile-trade-h) !important;
+    max-height: var(--dash-mobile-trade-h) !important;
     min-height: 0;
     padding: 6px 8px 0;
     border-top: 1px solid var(--dash-border);
@@ -1813,8 +1818,7 @@
   }
 
   .dash-mobile-trading .dash-trade-inner {
-    flex: 0 0 auto;
-    max-height: 160px;
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
