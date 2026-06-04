@@ -44,31 +44,6 @@ export function directionToContract(
   }
 }
 
-/** Theoretical win chance for a uniform random last digit (0–9). */
-export function uniformWinProbability(
-  direction: Position["direction"],
-  barriers: TradeBarriers,
-): number {
-  const overUnder = clampDigit(barriers.overUnderBarrier);
-
-  switch (direction) {
-    case "even":
-    case "odd":
-      return 0.5;
-    case "match":
-      return 0.1;
-    case "differ":
-      return 0.9;
-    case "over": {
-      const digitsAbove = 9 - overUnder;
-      return digitsAbove / 10;
-    }
-    case "under": {
-      return overUnder / 10;
-    }
-  }
-}
-
 export function contractDigitForDirection(
   direction: Position["direction"],
   barriers: TradeBarriers,

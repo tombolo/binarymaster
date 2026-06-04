@@ -14,6 +14,8 @@ type TradePanelProps = {
   placing: boolean;
   balance: number;
   tradeBarriers: TradeBarriers;
+  contractDurationTicks: number;
+  onContractDurationChange: (ticks: number) => void;
   onTradeModeChange: (mode: "auto" | "manual") => void;
   onTradeTypeChange: (type: "even-odd" | "match" | "over-under") => void;
   onMatchDigitChange: (digit: number) => void;
@@ -26,6 +28,7 @@ type TradePanelProps = {
 };
 
 const STAKE_PRESETS = [1, 5, 10, 25, 50, 100];
+const DURATION_PRESETS = [1, 2, 3, 5, 10] as const;
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 const TRADE_TYPES: { id: TradePanelProps["tradeType"]; label: string }[] = [
@@ -107,6 +110,8 @@ export function TradePanel({
   placing,
   balance,
   tradeBarriers,
+  contractDurationTicks,
+  onContractDurationChange,
   onTradeModeChange,
   onTradeTypeChange,
   onMatchDigitChange,
@@ -172,6 +177,23 @@ export function TradePanel({
           onChange={onOverUnderBarrierChange}
         />
       )}
+
+      <div className="dash-duration-field">
+        <label htmlFor="dash-contract-duration">Duration (ticks)</label>
+        <div className="dash-duration-presets" id="dash-contract-duration" role="group">
+          {DURATION_PRESETS.map((ticks) => (
+            <button
+              key={ticks}
+              type="button"
+              className={contractDurationTicks === ticks ? "is-active" : ""}
+              aria-pressed={contractDurationTicks === ticks}
+              onClick={() => onContractDurationChange(ticks)}
+            >
+              {ticks} tick{ticks === 1 ? "" : "s"}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="dash-stake-section">
         <div className="dash-stake-toggle">
@@ -260,10 +282,15 @@ const TRADE_ACTION_LABELS: Record<
 };
 
 function formatPayoutLabel(quote: ContractQuoteState) {
-  if (quote.loading) return { amount: "…", pct: "…" };
+  if (quote.loading) {
+    return { amount: "Loading…", pct: "Deriv proposal" };
+  }
+  if (quote.error) {
+    return { amount: "Unavailable", pct: quote.error };
+  }
   return {
     amount: `${quote.payoutTotal.toFixed(2)} USD`,
-    pct: `${quote.profitPercent.toFixed(2)}%`,
+    pct: `+$${quote.profitAmount.toFixed(2)} profit`,
   };
 }
 
@@ -272,7 +299,8 @@ export function TradePanelActions({
   primaryQuote,
   secondaryQuote,
   placing,
-  canTrade,
+  canTradePrimary,
+  canTradeSecondary,
   onBuyPrimary,
   onBuySecondary,
 }: {
@@ -280,7 +308,8 @@ export function TradePanelActions({
   primaryQuote: ContractQuoteState;
   secondaryQuote: ContractQuoteState;
   placing: boolean;
-  canTrade: boolean;
+  canTradePrimary: boolean;
+  canTradeSecondary: boolean;
   onBuyPrimary: () => void;
   onBuySecondary: () => void;
 }) {
@@ -293,7 +322,7 @@ export function TradePanelActions({
       <button
         type="button"
         className="dash-trade-btn dash-trade-btn--even"
-        disabled={!canTrade}
+        disabled={!canTradePrimary}
         onClick={onBuyPrimary}
       >
         <span className="dash-trade-btn-glow" aria-hidden />
@@ -311,7 +340,7 @@ export function TradePanelActions({
       <button
         type="button"
         className="dash-trade-btn dash-trade-btn--odd"
-        disabled={!canTrade}
+        disabled={!canTradeSecondary}
         onClick={onBuySecondary}
       >
         <span className="dash-trade-btn-glow" aria-hidden />

@@ -1475,6 +1475,7 @@
 .dash-mode-toggle,
 .dash-trade-type-field,
 .dash-digit-barrier-field,
+.dash-duration-field,
 .dash-stake-section,
 .dash-risk-row {
   flex-shrink: 0;
@@ -1507,6 +1508,49 @@
 .dash-mode-toggle button.is-active {
   background: var(--dash-blue);
   color: #fff;
+}
+
+.dash-duration-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.dash-duration-field > label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dash-muted);
+}
+
+.dash-duration-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dash-duration-presets button {
+  padding: 8px 12px;
+  border: 1px solid var(--dash-border);
+  border-radius: 8px;
+  background: var(--dash-panel2);
+  color: var(--dash-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.dash-duration-presets button.is-active,
+.dash-duration-presets button:hover {
+  border-color: var(--dash-blue);
+  background: var(--dash-blue-dim);
+  color: var(--dash-blue);
 }
 
 .dash-digit-barrier-field {

@@ -16,7 +16,8 @@ import { useDashboardUi } from "@/hooks/useDashboardUi";
 import { useDerivMarket } from "@/hooks/useDerivMarket";
 import { useTradingPortfolio } from "@/hooks/useTradingPortfolio";
 import { DEFAULT_TRADE_BARRIERS, type TradeBarriers } from "@/lib/deriv/contracts";
-import { estimateContractQuote } from "@/lib/deriv/proposal";
+import { DEFAULT_DURATION_TICKS } from "@/lib/deriv/proposal";
+import type { ContractQuote } from "@/lib/deriv/proposal";
 import {
   DEFAULT_CHART_SETTINGS,
   type ChartSettings,
@@ -63,6 +64,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
   const [multiplier, setMultiplier] = useState(2);
   const [amountMode, setAmountMode] = useState<"stake" | "payout">("stake");
   const [tradeBarriers, setTradeBarriers] = useState<TradeBarriers>(DEFAULT_TRADE_BARRIERS);
+  const [contractDurationTicks, setContractDurationTicks] = useState(DEFAULT_DURATION_TICKS);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [mobileView, setMobileView] = useState<MobileDashView>("trade");
@@ -90,17 +92,18 @@ export function DashboardApp({ user }: DashboardAppProps) {
     recentTicks,
     selectMarket,
     setTimeframe,
-    getContractQuote,
+    subscribeContractQuote,
   } = useDerivMarket(chartSettings.timeframe);
 
   const contractQuotes = useContractPayouts({
     symbol,
     stake,
+    durationTicks: contractDurationTicks,
     tradeType,
     barriers: tradeBarriers,
     primaryDirection: TRADE_DIRECTIONS[tradeType].primary,
     secondaryDirection: TRADE_DIRECTIONS[tradeType].secondary,
-    getContractQuote,
+    subscribeContractQuote,
     enabled: status === "connected" && stake > 0,
   });
 
@@ -170,14 +173,20 @@ export function DashboardApp({ user }: DashboardAppProps) {
     tradeType,
     tradeBarriers.matchDigit,
     tradeBarriers.overUnderBarrier,
+    contractDurationTicks,
   ]);
 
-  const canTrade =
+  const quoteReady = (quote: typeof contractQuotes.primary) =>
+    !quote.loading && !quote.error && quote.payoutTotal > quote.askPrice;
+
+  const canTradeBase =
     portfolio.balanceReady &&
     stake > 0 &&
     stake <= portfolio.balance &&
-    !portfolio.placing &&
-    !contractQuotes.primary.loading;
+    !portfolio.placing;
+
+  const canTradePrimary = canTradeBase && quoteReady(contractQuotes.primary);
+  const canTradeSecondary = canTradeBase && quoteReady(contractQuotes.secondary);
 
   const handleSelectAccount = (type: "demo" | "real") => {
     if (portfolio.accountType === type) {
@@ -207,13 +216,25 @@ export function DashboardApp({ user }: DashboardAppProps) {
   };
 
   const handleBuy = (direction: Position["direction"]) => {
-    if (!canTrade || price <= 0) return;
-
     const isPrimary = direction === TRADE_DIRECTIONS[tradeType].primary;
+    if (price <= 0 || !(isPrimary ? canTradePrimary : canTradeSecondary)) return;
+
     const quoteState = isPrimary ? contractQuotes.primary : contractQuotes.secondary;
-    const quote = quoteState.loading
-      ? estimateContractQuote(direction, stake, tradeBarriers)
-      : quoteState;
+
+    if (quoteState.error || quoteState.loading) {
+      ui.pushNotification("Quote unavailable", quoteState.error ?? "Waiting for Deriv proposal");
+      return;
+    }
+
+    const quote: ContractQuote = {
+      proposalId: quoteState.proposalId,
+      askPrice: quoteState.askPrice,
+      payoutTotal: quoteState.payoutTotal,
+      profitAmount: quoteState.profitAmount,
+      profitPercent: quoteState.profitPercent,
+      displayValue: null,
+      spot: null,
+    };
 
     const result = portfolio.placeTrade({
       direction,
@@ -233,7 +254,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
       setMobileView("positions");
       ui.pushNotification(
         `${TRADE_DIRECTION_LABELS[direction]} contract placed`,
-        `$${stake.toFixed(2)} stake on ${displayName} · ${quote.profitPercent.toFixed(2)}% payout. Settles in 3 seconds.`,
+        `$${stake.toFixed(2)} stake → $${quote.payoutTotal.toFixed(2)} payout on ${displayName}.`,
       );
       if (ui.soundOn) {
         try {
@@ -407,6 +428,8 @@ export function DashboardApp({ user }: DashboardAppProps) {
               onOverUnderBarrierChange={(barrier) =>
                 setTradeBarriers((prev) => ({ ...prev, overUnderBarrier: barrier }))
               }
+              contractDurationTicks={contractDurationTicks}
+              onContractDurationChange={setContractDurationTicks}
               onAmountModeChange={setAmountMode}
               onStakeChange={(value) => {
                 setStake(value);
@@ -428,7 +451,8 @@ export function DashboardApp({ user }: DashboardAppProps) {
             primaryQuote={contractQuotes.primary}
             secondaryQuote={contractQuotes.secondary}
             placing={portfolio.placing}
-            canTrade={canTrade}
+            canTradePrimary={canTradePrimary}
+            canTradeSecondary={canTradeSecondary}
             onBuyPrimary={() => handleBuy(TRADE_DIRECTIONS[tradeType].primary)}
             onBuySecondary={() => handleBuy(TRADE_DIRECTIONS[tradeType].secondary)}
           />

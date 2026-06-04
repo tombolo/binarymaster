@@ -9,8 +9,10 @@ export type Position = {
   stopLoss: number;
   /** Total USD returned on a winning contract (stake + profit). */
   winPayout: number;
-  /** Profit as % of stake (e.g. 95.22 for Even/Odd). */
+  /** Profit as % of stake from Deriv proposal at entry. */
   profitPercent: number;
+  /** Deriv proposal id at entry (for buy API integration). */
+  proposalId: string | null;
   /** Match/differ digit or over/under barrier chosen at entry; null for even/odd. */
   contractDigit: number | null;
   openedAt: number;

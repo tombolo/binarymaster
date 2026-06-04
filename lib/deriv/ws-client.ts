@@ -1,7 +1,6 @@
-import { buildProposalRequest } from "./proposal";
+import { buildProposalRequest, parseProposalResponse } from "./proposal";
 import { DERIV_WS_URL, TICK_ANALYSIS_COUNT } from "./config";
 import type { DigitContractSpec } from "./contracts";
-import { parseProposalQuote } from "./proposal";
 import type { ContractQuote } from "./proposal";
 import type { DerivActiveSymbol, DerivTick, DerivWsMessage } from "./types";
 
@@ -318,29 +317,90 @@ export class DerivWsClient {
     symbol: string,
     stake: number,
     spec: DigitContractSpec,
+    durationTicks: number,
   ): Promise<ContractQuote> {
     await this.connect();
 
-    const response = await this.send(buildProposalRequest(symbol, stake, spec), {
+    const response = await this.send(buildProposalRequest(symbol, stake, spec, durationTicks), {
       expect: "proposal",
       timeoutMs: 12_000,
     });
 
-    const askRaw = response.proposal?.ask_price;
-    const payoutRaw = response.proposal?.payout;
-
-    if (askRaw === undefined || payoutRaw === undefined) {
-      throw new Error("Incomplete proposal response");
+    if (!response.proposal) {
+      throw new Error("Deriv returned no proposal");
     }
 
-    const askPrice = Number(askRaw);
-    const payoutTotal = Number(payoutRaw);
+    return parseProposalResponse(response.proposal, stake);
+  }
 
-    if (!Number.isFinite(askPrice) || !Number.isFinite(payoutTotal)) {
-      throw new Error("Invalid proposal prices");
-    }
+  /**
+   * Live proposal stream — Deriv pushes updated payouts when stake/barrier/duration/symbol change.
+   * Call the returned cleanup before starting a new subscription for the same direction.
+   */
+  subscribeContractProposal(
+    symbol: string,
+    stake: number,
+    spec: DigitContractSpec,
+    durationTicks: number,
+    onQuote: (quote: ContractQuote) => void,
+    onError?: (message: string) => void,
+  ): Promise<() => void> {
+    return this.connect().then(async () => {
+      let subscriptionId: string | null = null;
+      const expectedType = spec.contractType;
 
-    return parseProposalQuote(askPrice, payoutTotal);
+      const handler = (message: DerivWsMessage) => {
+        if (message.error) {
+          onError?.(message.error.message);
+          return;
+        }
+        if (message.msg_type !== "proposal" || !message.proposal) return;
+
+        const echoedType = message.echo_req?.contract_type;
+        if (echoedType && echoedType !== expectedType) return;
+
+        if (message.subscription?.id) {
+          subscriptionId = message.subscription.id;
+          this.subscriptions.add(subscriptionId);
+        }
+
+        try {
+          onQuote(parseProposalResponse(message.proposal, stake));
+        } catch (err) {
+          onError?.(err instanceof Error ? err.message : "Invalid proposal");
+        }
+      };
+
+      this.messageHandlers.add(handler);
+
+      try {
+        const response = await this.send(
+          { ...buildProposalRequest(symbol, stake, spec, durationTicks), subscribe: 1 },
+          { expect: "proposal", timeoutMs: 12_000 },
+        );
+
+        if (response.subscription?.id) {
+          subscriptionId = response.subscription.id;
+          this.subscriptions.add(subscriptionId);
+        }
+        if (response.proposal) {
+          onQuote(parseProposalResponse(response.proposal, stake));
+        }
+      } catch (err) {
+        this.messageHandlers.delete(handler);
+        throw err;
+      }
+
+      return async () => {
+        this.messageHandlers.delete(handler);
+        if (subscriptionId) {
+          this.subscriptions.delete(subscriptionId);
+          await this.send({ forget: subscriptionId }).catch(() => {
+            /* stale subscription */
+          });
+        }
+      };
+    });
   }
 
   async subscribeTicks(symbol: string, onTick: (tick: DerivTick) => void) {

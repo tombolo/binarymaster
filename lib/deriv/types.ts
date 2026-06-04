@@ -36,6 +36,7 @@ export type DerivProposal = {
   id?: string;
   ask_price?: number | string;
   payout?: number | string;
+  display_value?: number | string;
   spot?: number | string;
 };
 
@@ -48,5 +49,10 @@ export type DerivWsMessage = {
   tick?: DerivTick;
   proposal?: DerivProposal;
   subscription?: { id: string };
-  echo_req?: { ticks?: string; ticks_history?: string };
+  echo_req?: {
+    ticks?: string;
+    ticks_history?: string;
+    contract_type?: string;
+    symbol?: string;
+  };
 };

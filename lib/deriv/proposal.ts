@@ -1,51 +1,52 @@
-import {
-  type TradeBarriers,
-  uniformWinProbability,
-  type DigitContractSpec,
-} from "@/lib/deriv/contracts";
-import type { Position } from "@/lib/dashboard/portfolio";
+import type { DigitContractSpec } from "@/lib/deriv/contracts";
+import type { DerivProposal } from "@/lib/deriv/types";
 
-const HOUSE_EDGE = 0.05;
-const DEFAULT_DURATION_TICKS = 1;
+export const DEFAULT_DURATION_TICKS = 1;
 
+/** Quote parsed from Deriv `proposal` response — never computed locally. */
 export type ContractQuote = {
+  proposalId: string | null;
   askPrice: number;
   payoutTotal: number;
   profitAmount: number;
   profitPercent: number;
-  source: "deriv" | "estimate";
+  displayValue: string | null;
+  spot: number | null;
 };
 
-export function parseProposalQuote(askPrice: number, payoutTotal: number): ContractQuote {
-  const profitAmount = Math.max(0, payoutTotal - askPrice);
+export function parseProposalResponse(
+  proposal: DerivProposal,
+  fallbackAsk = 0,
+): ContractQuote {
+  const askPrice =
+    proposal.ask_price !== undefined && proposal.ask_price !== null
+      ? Number(proposal.ask_price)
+      : fallbackAsk;
+
+  if (proposal.payout === undefined || proposal.payout === null) {
+    throw new Error("Deriv proposal did not return a payout");
+  }
+
+  const payoutTotal = Number(proposal.payout);
+  if (!Number.isFinite(askPrice) || !Number.isFinite(payoutTotal)) {
+    throw new Error("Invalid proposal prices from Deriv");
+  }
+
+  const profitAmount = payoutTotal - askPrice;
   const profitPercent = askPrice > 0 ? (profitAmount / askPrice) * 100 : 0;
 
   return {
+    proposalId: proposal.id ?? null,
     askPrice,
     payoutTotal,
     profitAmount,
     profitPercent,
-    source: "deriv",
-  };
-}
-
-/** Fallback when the proposal API is unavailable (mirrors inverse-risk payout shape). */
-export function estimateContractQuote(
-  direction: Position["direction"],
-  stake: number,
-  barriers: TradeBarriers,
-): ContractQuote {
-  const winChance = uniformWinProbability(direction, barriers);
-  const profitRate = Math.max(0.01, (1 / winChance - 1) * (1 - HOUSE_EDGE));
-  const profitAmount = stake * profitRate;
-  const payoutTotal = stake + profitAmount;
-
-  return {
-    askPrice: stake,
-    payoutTotal,
-    profitAmount,
-    profitPercent: profitRate * 100,
-    source: "estimate",
+    displayValue:
+      proposal.display_value !== undefined && proposal.display_value !== null
+        ? String(proposal.display_value)
+        : null,
+    spot:
+      proposal.spot !== undefined && proposal.spot !== null ? Number(proposal.spot) : null,
   };
 }
 
@@ -58,11 +59,11 @@ export function buildProposalRequest(
   return {
     proposal: 1,
     amount: stake,
-    basis: "stake",
+    basis: "stake" as const,
     contract_type: spec.contractType,
     currency: "USD",
     duration: durationTicks,
-    duration_unit: "t",
+    duration_unit: "t" as const,
     symbol,
     ...(spec.barrier !== undefined ? { barrier: spec.barrier } : {}),
   };

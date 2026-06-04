@@ -7,7 +7,7 @@ import { parseDerivCandles, updateCandleWithTick } from "@/lib/deriv/candles";
 import { DEFAULT_SYMBOL, TICK_ANALYSIS_COUNT } from "@/lib/deriv/config";
 import { analyzeDigitStats, emptyDigitStats, getLastDigit } from "@/lib/deriv/digits";
 import { directionToContract, type TradeBarriers } from "@/lib/deriv/contracts";
-import { estimateContractQuote, type ContractQuote } from "@/lib/deriv/proposal";
+import type { ContractQuote } from "@/lib/deriv/proposal";
 import { parseVolatilityMarkets } from "@/lib/deriv/symbols";
 import type { Position } from "@/lib/dashboard/portfolio";
 import type { CandlePoint, ChartDisplayData, ChartPoint, DerivMarket } from "@/lib/deriv/types";
@@ -289,23 +289,29 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
     [displayName, loadSymbol, symbol, timeframe],
   );
 
-  const getContractQuote = useCallback(
-    async (
+  const subscribeContractQuote = useCallback(
+    (
       direction: Position["direction"],
       stake: number,
       barriers: TradeBarriers,
-    ): Promise<ContractQuote> => {
+      durationTicks: number,
+      onQuote: (quote: ContractQuote) => void,
+      onError: (message: string) => void,
+    ) => {
       const client = clientRef.current;
-      if (!client || stake <= 0) {
-        return estimateContractQuote(direction, stake, barriers);
+      if (!client) {
+        return Promise.reject(new Error("Market connection not ready"));
       }
 
       const spec = directionToContract(direction, barriers);
-      try {
-        return await client.getContractQuote(symbolRef.current, stake, spec);
-      } catch {
-        return estimateContractQuote(direction, stake, barriers);
-      }
+      return client.subscribeContractProposal(
+        symbolRef.current,
+        stake,
+        spec,
+        durationTicks,
+        onQuote,
+        onError,
+      );
     },
     [],
   );
@@ -327,6 +333,6 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
     recentTicks,
     selectMarket,
     setTimeframe,
-    getContractQuote,
+    subscribeContractQuote,
   };
 };

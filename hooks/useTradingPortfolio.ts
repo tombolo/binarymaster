@@ -241,6 +241,7 @@ export function useTradingPortfolio() {
         stopLoss: input.stopLoss,
         winPayout: input.quote.payoutTotal,
         profitPercent: input.quote.profitPercent,
+        proposalId: input.quote.proposalId,
         contractDigit: contractDigitForDirection(input.direction, input.barriers),
         openedAt: Date.now(),
         expiresAt: Date.now() + CONTRACT_DURATION_MS,
