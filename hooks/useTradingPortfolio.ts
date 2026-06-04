@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEMO_STARTING_BALANCE } from "@/lib/account/constants";
+import { contractDigitForDirection, isWinningDigit, type TradeBarriers } from "@/lib/deriv/contracts";
 import type { ContractQuote } from "@/lib/deriv/proposal";
 import type { AccountType } from "@/lib/account/types";
 import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/dashboard/portfolio";
@@ -21,6 +22,7 @@ export type PlaceTradeInput = {
   targetProfit: number;
   stopLoss: number;
   quote: ContractQuote;
+  barriers: TradeBarriers;
 };
 
 export function useTradingPortfolio() {
@@ -239,6 +241,7 @@ export function useTradingPortfolio() {
         stopLoss: input.stopLoss,
         winPayout: input.quote.payoutTotal,
         profitPercent: input.quote.profitPercent,
+        contractDigit: contractDigitForDirection(input.direction, input.barriers),
         openedAt: Date.now(),
         expiresAt: Date.now() + CONTRACT_DURATION_MS,
       };
@@ -252,31 +255,7 @@ export function useTradingPortfolio() {
 
   const resolvePosition = useCallback((position: Position, exitPrice: number): ClosedPosition => {
     const lastDigit = getLastDigit(exitPrice);
-    const entryDigit = getLastDigit(position.entryPrice);
-    const isEven = lastDigit % 2 === 0;
-
-    let won = false;
-    switch (position.direction) {
-      case "even":
-        won = isEven;
-        break;
-      case "odd":
-        won = !isEven;
-        break;
-      case "match":
-        won = lastDigit === entryDigit;
-        break;
-      case "differ":
-        won = lastDigit !== entryDigit;
-        break;
-      case "over":
-        won = lastDigit > 4;
-        break;
-      case "under":
-        won = lastDigit < 4;
-        break;
-    }
-
+    const won = isWinningDigit(position.direction, lastDigit, position.contractDigit);
     const profit = won ? position.winPayout - position.stake : -position.stake;
 
     return {

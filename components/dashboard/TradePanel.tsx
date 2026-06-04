@@ -1,6 +1,7 @@
 "use client";
 
 import type { ContractQuoteState } from "@/hooks/useContractPayouts";
+import { clampDigit, type TradeBarriers } from "@/lib/deriv/contracts";
 
 type TradePanelProps = {
   tradeMode: "auto" | "manual";
@@ -12,8 +13,11 @@ type TradePanelProps = {
   multiplier: number;
   placing: boolean;
   balance: number;
+  tradeBarriers: TradeBarriers;
   onTradeModeChange: (mode: "auto" | "manual") => void;
   onTradeTypeChange: (type: "even-odd" | "match" | "over-under") => void;
+  onMatchDigitChange: (digit: number) => void;
+  onOverUnderBarrierChange: (barrier: number) => void;
   onAmountModeChange: (mode: "stake" | "payout") => void;
   onStakeChange: (stake: number) => void;
   onTargetProfitChange: (value: number) => void;
@@ -22,6 +26,7 @@ type TradePanelProps = {
 };
 
 const STAKE_PRESETS = [1, 5, 10, 25, 50, 100];
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 const TRADE_TYPES: { id: TradePanelProps["tradeType"]; label: string }[] = [
   { id: "even-odd", label: "Even / Odd" },
@@ -57,6 +62,40 @@ function RiskInput({
   );
 }
 
+function DigitBarrierPicker({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  value: number;
+  onChange: (digit: number) => void;
+}) {
+  return (
+    <div className="dash-digit-barrier-field">
+      <div className="dash-digit-barrier-head">
+        <label>{label}</label>
+        <span className="dash-digit-barrier-hint">{hint}</span>
+      </div>
+      <div className="dash-digit-barrier-grid" role="group" aria-label={label}>
+        {DIGITS.map((digit) => (
+          <button
+            key={digit}
+            type="button"
+            className={value === digit ? "is-active" : ""}
+            aria-pressed={value === digit}
+            onClick={() => onChange(digit)}
+          >
+            {digit}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function TradePanel({
   tradeMode,
   tradeType,
@@ -67,8 +106,11 @@ export function TradePanel({
   multiplier,
   placing,
   balance,
+  tradeBarriers,
   onTradeModeChange,
   onTradeTypeChange,
+  onMatchDigitChange,
+  onOverUnderBarrierChange,
   onAmountModeChange,
   onStakeChange,
   onTargetProfitChange,
@@ -112,6 +154,24 @@ export function TradePanel({
           ))}
         </select>
       </div>
+
+      {tradeType === "match" && (
+        <DigitBarrierPicker
+          label="Prediction digit"
+          hint="Match / Differ use this digit"
+          value={clampDigit(tradeBarriers.matchDigit)}
+          onChange={onMatchDigitChange}
+        />
+      )}
+
+      {tradeType === "over-under" && (
+        <DigitBarrierPicker
+          label="Barrier"
+          hint="Over = above · Under = below"
+          value={clampDigit(tradeBarriers.overUnderBarrier)}
+          onChange={onOverUnderBarrierChange}
+        />
+      )}
 
       <div className="dash-stake-section">
         <div className="dash-stake-toggle">

@@ -15,6 +15,7 @@ import { useContractPayouts } from "@/hooks/useContractPayouts";
 import { useDashboardUi } from "@/hooks/useDashboardUi";
 import { useDerivMarket } from "@/hooks/useDerivMarket";
 import { useTradingPortfolio } from "@/hooks/useTradingPortfolio";
+import { DEFAULT_TRADE_BARRIERS, type TradeBarriers } from "@/lib/deriv/contracts";
 import { estimateContractQuote } from "@/lib/deriv/proposal";
 import {
   DEFAULT_CHART_SETTINGS,
@@ -61,6 +62,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
   const [stopLoss, setStopLoss] = useState(10);
   const [multiplier, setMultiplier] = useState(2);
   const [amountMode, setAmountMode] = useState<"stake" | "payout">("stake");
+  const [tradeBarriers, setTradeBarriers] = useState<TradeBarriers>(DEFAULT_TRADE_BARRIERS);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [mobileView, setMobileView] = useState<MobileDashView>("trade");
@@ -94,7 +96,8 @@ export function DashboardApp({ user }: DashboardAppProps) {
   const contractQuotes = useContractPayouts({
     symbol,
     stake,
-    matchBarrier: lastDigit,
+    tradeType,
+    barriers: tradeBarriers,
     primaryDirection: TRADE_DIRECTIONS[tradeType].primary,
     secondaryDirection: TRADE_DIRECTIONS[tradeType].secondary,
     getContractQuote,
@@ -165,7 +168,8 @@ export function DashboardApp({ user }: DashboardAppProps) {
     contractQuotes.primary.loading,
     contractQuotes.primary.profitAmount,
     tradeType,
-    stake,
+    tradeBarriers.matchDigit,
+    tradeBarriers.overUnderBarrier,
   ]);
 
   const canTrade =
@@ -208,7 +212,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
     const isPrimary = direction === TRADE_DIRECTIONS[tradeType].primary;
     const quoteState = isPrimary ? contractQuotes.primary : contractQuotes.secondary;
     const quote = quoteState.loading
-      ? estimateContractQuote(direction, stake, lastDigit)
+      ? estimateContractQuote(direction, stake, tradeBarriers)
       : quoteState;
 
     const result = portfolio.placeTrade({
@@ -220,6 +224,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
       targetProfit,
       stopLoss,
       quote,
+      barriers: tradeBarriers,
     });
 
     if (result.ok) {
@@ -395,11 +400,21 @@ export function DashboardApp({ user }: DashboardAppProps) {
               balance={portfolio.balance}
               onTradeModeChange={setTradeMode}
               onTradeTypeChange={setTradeType}
+              tradeBarriers={tradeBarriers}
+              onMatchDigitChange={(digit) =>
+                setTradeBarriers((prev) => ({ ...prev, matchDigit: digit }))
+              }
+              onOverUnderBarrierChange={(barrier) =>
+                setTradeBarriers((prev) => ({ ...prev, overUnderBarrier: barrier }))
+              }
               onAmountModeChange={setAmountMode}
               onStakeChange={(value) => {
                 setStake(value);
-                const profitRate = contractQuotes.primary.profitPercent / 100;
-                setTargetProfit(Math.round(value * profitRate * 100) / 100);
+                if (!contractQuotes.primary.loading && stake > 0) {
+                  setTargetProfit(
+                    Math.round(value * (contractQuotes.primary.profitPercent / 100) * 100) / 100,
+                  );
+                }
                 setStopLoss(value);
               }}
               onTargetProfitChange={setTargetProfit}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { directionToContract } from "@/lib/deriv/contracts";
+import type { TradeBarriers } from "@/lib/deriv/contracts";
 import {
   estimateContractQuote,
   type ContractQuote,
@@ -28,13 +28,14 @@ function idleQuote(stake: number): ContractQuoteState {
 export function useContractPayouts(params: {
   symbol: string;
   stake: number;
-  matchBarrier: number;
+  tradeType: "even-odd" | "match" | "over-under";
+  barriers: TradeBarriers;
   primaryDirection: Position["direction"];
   secondaryDirection: Position["direction"];
   getContractQuote: (
     direction: Position["direction"],
     stake: number,
-    matchBarrier: number,
+    barriers: TradeBarriers,
   ) => Promise<ContractQuote>;
   enabled: boolean;
 }) {
@@ -57,9 +58,9 @@ export function useContractPayouts(params: {
       void (async () => {
         const fetchOne = async (direction: Position["direction"]) => {
           try {
-            return await params.getContractQuote(direction, params.stake, params.matchBarrier);
+            return await params.getContractQuote(direction, params.stake, params.barriers);
           } catch {
-            return estimateContractQuote(direction, params.stake, params.matchBarrier);
+            return estimateContractQuote(direction, params.stake, params.barriers);
           }
         };
 
@@ -78,9 +79,11 @@ export function useContractPayouts(params: {
     return () => window.clearTimeout(timer);
   }, [
     params.enabled,
-    params.stake,
     params.symbol,
-    params.matchBarrier,
+    params.stake,
+    params.tradeType,
+    params.barriers.matchDigit,
+    params.barriers.overUnderBarrier,
     params.primaryDirection,
     params.secondaryDirection,
     params.getContractQuote,

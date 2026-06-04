@@ -11,6 +11,8 @@ export type Position = {
   winPayout: number;
   /** Profit as % of stake (e.g. 95.22 for Even/Odd). */
   profitPercent: number;
+  /** Match/differ digit or over/under barrier chosen at entry; null for even/odd. */
+  contractDigit: number | null;
   openedAt: number;
   expiresAt: number;
 };

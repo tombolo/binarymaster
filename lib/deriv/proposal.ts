@@ -1,4 +1,8 @@
-import { uniformWinProbability, type DigitContractSpec } from "@/lib/deriv/contracts";
+import {
+  type TradeBarriers,
+  uniformWinProbability,
+  type DigitContractSpec,
+} from "@/lib/deriv/contracts";
 import type { Position } from "@/lib/dashboard/portfolio";
 
 const HOUSE_EDGE = 0.05;
@@ -29,9 +33,9 @@ export function parseProposalQuote(askPrice: number, payoutTotal: number): Contr
 export function estimateContractQuote(
   direction: Position["direction"],
   stake: number,
-  matchBarrier: number,
+  barriers: TradeBarriers,
 ): ContractQuote {
-  const winChance = uniformWinProbability(direction, matchBarrier);
+  const winChance = uniformWinProbability(direction, barriers);
   const profitRate = Math.max(0.01, (1 / winChance - 1) * (1 - HOUSE_EDGE));
   const profitAmount = stake * profitRate;
   const payoutTotal = stake + profitAmount;

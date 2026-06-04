@@ -1474,6 +1474,7 @@
 
 .dash-mode-toggle,
 .dash-trade-type-field,
+.dash-digit-barrier-field,
 .dash-stake-section,
 .dash-risk-row {
   flex-shrink: 0;
@@ -1506,6 +1507,72 @@
 .dash-mode-toggle button.is-active {
   background: var(--dash-blue);
   color: #fff;
+}
+
+.dash-digit-barrier-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.dash-digit-barrier-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dash-digit-barrier-head label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dash-muted);
+}
+
+.dash-digit-barrier-hint {
+  font-size: 10px;
+  color: var(--dash-muted);
+  opacity: 0.85;
+}
+
+.dash-digit-barrier-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.dash-digit-barrier-grid button {
+  min-height: 34px;
+  border: 1px solid var(--dash-border);
+  border-radius: 8px;
+  background: var(--dash-panel2);
+  color: var(--dash-text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.dash-digit-barrier-grid button:hover {
+  border-color: rgba(59, 130, 246, 0.4);
+  color: var(--dash-blue);
+}
+
+.dash-digit-barrier-grid button.is-active {
+  border-color: var(--dash-blue);
+  background: var(--dash-blue-dim);
+  color: var(--dash-blue);
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
+}
+
+.dash--light .dash-digit-barrier-grid button.is-active {
+  color: #1d4ed8;
 }
 
 .dash-trade-type-field {
