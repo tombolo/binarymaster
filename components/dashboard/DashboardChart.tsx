@@ -217,7 +217,8 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
       }
 
       const series = seriesRef.current;
-      if (!series || chartData.points.length === 0) return;
+      if (!series) return;
+      if (chartData.points.length === 0) return;
 
       if (kind === "candle" && chartData.mode === "candle") {
         const formatted = chartData.points.map((point) => ({

@@ -1509,12 +1509,12 @@
   background: var(--dash-panel);
 }
 
-/* Hide TradingView attribution logo */
-.dash-chart-live-wrap a,
-.dash-chart-live-wrap [class*="tv-"] {
+/* Hide TradingView attribution link only (not the chart — root uses tv-lightweight-charts) */
+.dash-chart-live-wrap a[href*="tradingview.com"] {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
+  opacity: 0 !important;
 }
 
 /* Risk inputs */
