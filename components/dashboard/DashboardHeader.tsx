@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { LogoMark } from "@/components/home/Logo";
 import type { DashModal, DashNotification } from "@/hooks/useDashboardUi";
@@ -9,6 +10,7 @@ type DashboardHeaderProps = {
   theme: "dark" | "light";
   soundOn: boolean;
   balance: number;
+  userInitial: string;
   notifications: DashNotification[];
   notifOpen: boolean;
   accountOpen: boolean;
@@ -34,6 +36,7 @@ export function DashboardHeader({
   theme,
   soundOn,
   balance,
+  userInitial,
   notifications,
   notifOpen,
   accountOpen,
@@ -50,6 +53,7 @@ export function DashboardHeader({
   onToggleAi,
   onOpenModal,
 }: DashboardHeaderProps) {
+  const router = useRouter();
   const accountRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -64,6 +68,13 @@ export function DashboardHeader({
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, [accountOpen, notifOpen, profileOpen, onToggleAccount, onToggleNotif, onToggleProfile]);
+
+  async function handleSignOut() {
+    onToggleProfile();
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <header className="dash-header">
@@ -179,7 +190,7 @@ export function DashboardHeader({
           {theme === "dark" ? "☀" : "☾"}
         </button>
 
-        <span className="dash-user-badge">R</span>
+        <span className="dash-user-badge">{userInitial}</span>
         <span className="dash-balance">$ {formatMoney(balance)}</span>
 
         <button type="button" className="dash-deposit-btn" onClick={() => onOpenModal("deposit")}>
@@ -241,7 +252,7 @@ export function DashboardHeader({
               <button type="button" className="dash-header-menu-item">
                 Security
               </button>
-              <button type="button" className="dash-header-menu-item">
+              <button type="button" className="dash-header-menu-item" onClick={handleSignOut}>
                 Sign out
               </button>
             </div>

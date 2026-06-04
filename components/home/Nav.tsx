@@ -61,12 +61,12 @@ export function Nav() {
           </ul>
 
           <div className="nav-cta">
-            <Link href="/dashboard" className="btn-outline" onClick={closeMenu}>
+            <Link href="/login" className="btn-outline" onClick={closeMenu}>
               Login
             </Link>
-            <ScrollLink href="#cta" className="btn-primary" onClick={closeMenu}>
+            <Link href="/signup" className="btn-primary" onClick={closeMenu}>
               Start Trading
-            </ScrollLink>
+            </Link>
           </div>
         </div>
       </nav>

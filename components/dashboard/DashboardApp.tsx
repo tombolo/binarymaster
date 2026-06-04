@@ -17,12 +17,22 @@ import {
   type ChartSettings,
   type ChartTimeframe,
 } from "@/lib/dashboard/chart-settings";
+import type { SessionUser } from "@/lib/auth/types";
 
 type SideTab = "open" | "closed" | "transactions";
 type TradeMode = "auto" | "manual";
 type TradeType = "even-odd" | "match" | "over-under";
 
-export function DashboardApp() {
+type DashboardAppProps = {
+  user: SessionUser;
+};
+
+function userInitial(user: SessionUser) {
+  const source = user.name.trim() || user.email;
+  return source.charAt(0).toUpperCase();
+}
+
+export function DashboardApp({ user }: DashboardAppProps) {
   const [sideTab, setSideTab] = useState<SideTab>("open");
   const [tradeMode, setTradeMode] = useState<TradeMode>("auto");
   const [tradeType, setTradeType] = useState<TradeType>("even-odd");
@@ -169,6 +179,7 @@ export function DashboardApp() {
         theme={ui.theme}
         soundOn={ui.soundOn}
         balance={portfolio.balance}
+        userInitial={userInitial(user)}
         notifications={ui.notifications}
         notifOpen={ui.notifOpen}
         accountOpen={ui.accountOpen}
