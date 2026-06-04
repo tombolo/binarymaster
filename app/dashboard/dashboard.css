@@ -1202,7 +1202,7 @@
 .dash-trade-inner {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -1243,12 +1243,12 @@
 
 .dash-mode-toggle button {
   flex: 1;
-  padding: 10px;
+  padding: 11px;
   border: none;
   background: transparent;
   color: var(--dash-muted);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
   cursor: pointer;
@@ -1277,13 +1277,13 @@
 
 .dash-trade-type-select {
   width: 100%;
-  padding: 10px 12px;
+  padding: 11px 12px;
   border: 1px solid var(--dash-border);
   border-radius: 8px;
   background: var(--dash-panel2);
   color: var(--dash-text);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   appearance: none;
@@ -1360,7 +1360,7 @@
 }
 
 .dash-stake-val {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 700;
   display: flex;
   align-items: flex-start;
@@ -1654,8 +1654,8 @@
     --dash-header-h: 52px;
     --dash-mobile-bar-h: 56px;
     --dash-mobile-content-h: calc(100dvh - var(--dash-header-h) - var(--dash-mobile-bar-h));
-    --dash-mobile-chart-h: calc(var(--dash-mobile-content-h) * 0.4);
-    --dash-mobile-trade-h: calc(var(--dash-mobile-content-h) * 0.6);
+    --dash-mobile-chart-h: calc(var(--dash-mobile-content-h) * 0.5);
+    --dash-mobile-trade-h: calc(var(--dash-mobile-content-h) * 0.5);
     display: flex;
     flex-direction: column;
     padding-bottom: 0;
@@ -1822,85 +1822,85 @@
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    padding-bottom: 4px;
-    gap: 6px;
+    padding-bottom: 6px;
+    gap: 9px;
   }
 
   .dash-mobile-trading .dash-mode-toggle {
-    border-radius: 6px;
+    border-radius: 7px;
   }
 
   .dash-mobile-trading .dash-mode-toggle button {
-    padding: 5px 6px;
-    font-size: 10px;
+    padding: 7px 8px;
+    font-size: 11px;
   }
 
   .dash-mobile-trading .dash-trade-type-field {
-    gap: 3px;
+    gap: 5px;
   }
 
   .dash-mobile-trading .dash-trade-type-field label {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .dash-mobile-trading .dash-trade-type-select {
-    padding: 5px 28px 5px 8px;
-    font-size: 11px;
-    border-radius: 6px;
+    padding: 8px 28px 8px 10px;
+    font-size: 12px;
+    border-radius: 7px;
   }
 
   .dash-mobile-trading .dash-stake-section {
-    gap: 6px;
+    gap: 8px;
   }
 
   .dash-mobile-trading .dash-stake-toggle button {
-    padding: 4px;
-    font-size: 10px;
+    padding: 6px;
+    font-size: 11px;
   }
 
   .dash-mobile-trading .dash-stake-input {
-    border-radius: 6px;
+    border-radius: 7px;
   }
 
   .dash-mobile-trading .dash-stake-input button {
-    width: 28px;
-    height: 28px;
-    font-size: 14px;
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
   }
 
   .dash-mobile-trading .dash-stake-val {
-    font-size: 15px;
+    font-size: 17px;
   }
 
   .dash-mobile-trading .dash-stake-currency {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .dash-mobile-trading .dash-stake-presets {
     grid-template-columns: repeat(6, 1fr);
-    gap: 4px;
+    gap: 5px;
   }
 
   .dash-mobile-trading .dash-stake-presets button {
-    padding: 4px 2px;
-    font-size: 9px;
+    padding: 6px 3px;
+    font-size: 10px;
   }
 
   .dash-mobile-trading .dash-risk-row {
-    gap: 4px;
+    gap: 5px;
   }
 
   .dash-mobile-trading .dash-risk-input span {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .dash-mobile-trading .dash-risk-input-wrap input {
-    padding: 4px 6px 4px 0;
-    font-size: 11px;
+    padding: 6px 8px 6px 0;
+    font-size: 12px;
   }
 
   .dash-mobile-trading .dash-risk-input-wrap {
-    min-height: 28px;
+    min-height: 32px;
   }
 
   .dash-chart-head {
@@ -1963,7 +1963,7 @@
     justify-content: center;
     align-items: center;
     gap: 2px 6px;
-    padding: 6px 8px;
+    padding: 10px 8px;
     border-radius: 10px;
   }
 
@@ -1972,15 +1972,15 @@
   }
 
   .dash-mobile-trading .dash-trade-btn-label {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .dash-mobile-trading .dash-trade-btn-amt {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .dash-mobile-trading .dash-trade-btn-pct {
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .dash-mobile-trading .dash-trade-btn {
@@ -2823,18 +2823,7 @@
 }
 
 .dash-trade-btn-glow {
-  position: absolute;
-  inset: 0;
-  opacity: 0.35;
-  transition: opacity 0.2s ease;
-}
-
-.dash-trade-btn--even .dash-trade-btn-glow {
-  background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.55), transparent 70%);
-}
-
-.dash-trade-btn--odd .dash-trade-btn-glow {
-  background: radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.55), transparent 70%);
+  display: none;
 }
 
 .dash-trade-btn-content {
@@ -2845,22 +2834,26 @@
   gap: 2px;
   padding: 12px 10px;
   border-radius: 12px;
-  border: 2px solid;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.15) 100%);
+  border: none;
+  color: #fff;
 }
 
 .dash-trade-btn--even .dash-trade-btn-content {
-  border-color: rgba(34, 197, 94, 0.65);
-  box-shadow: 0 4px 20px rgba(34, 197, 94, 0.15);
+  background: var(--dash-green);
+  box-shadow: 0 4px 16px rgba(34, 197, 94, 0.35);
 }
 
 .dash-trade-btn--odd .dash-trade-btn-content {
-  border-color: rgba(239, 68, 68, 0.65);
-  box-shadow: 0 4px 20px rgba(239, 68, 68, 0.15);
+  background: var(--dash-red);
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.35);
 }
 
-.dash-trade-btn:not(:disabled):hover .dash-trade-btn-glow {
-  opacity: 0.65;
+.dash-trade-btn--even:not(:disabled):hover .dash-trade-btn-content {
+  background: #16a34a;
+}
+
+.dash-trade-btn--odd:not(:disabled):hover .dash-trade-btn-content {
+  background: #dc2626;
 }
 
 .dash-trade-btn-top {
@@ -2874,28 +2867,26 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--dash-text);
+  color: #fff;
 }
 
 .dash-trade-btn-amt {
   font-size: 13px;
   font-weight: 700;
-  color: var(--dash-text);
+  color: rgba(255, 255, 255, 0.95);
 }
 
 .dash-trade-btn-pct {
   font-size: 11px;
   font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .dash-trade-btn--even .dash-trade-btn-pct,
-.dash-trade-btn--even .dash-trade-btn-icon {
-  color: var(--dash-green);
-}
-
+.dash-trade-btn--even .dash-trade-btn-icon,
 .dash-trade-btn--odd .dash-trade-btn-pct,
 .dash-trade-btn--odd .dash-trade-btn-icon {
-  color: var(--dash-red);
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .dash-trade-btn-loading {
