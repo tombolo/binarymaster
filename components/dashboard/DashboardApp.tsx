@@ -7,6 +7,7 @@ import { DashModal } from "./DashModal";
 import { DashboardChart, type DashboardChartHandle } from "./DashboardChart";
 import { DashboardHeader } from "./DashboardHeader";
 import { DigitStats } from "./DigitStats";
+import { MobileDashTabs, type MobileDashView } from "./MobileDashTabs";
 import { PositionsPanel } from "./PositionsPanel";
 import { TradePanel, TradePanelActions } from "./TradePanel";
 import { useDashboardUi } from "@/hooks/useDashboardUi";
@@ -87,12 +88,29 @@ export function DashboardApp({ user }: DashboardAppProps) {
   }, [status, displayName, ui]);
 
   useEffect(() => {
+    const mq = window.matchMedia("(max-width: 900px)");
+    const applyLayout = () => {
+      if (mq.matches) {
+        setLeftOpen(false);
+        setRightOpen(false);
+      }
+    };
+    applyLayout();
+    mq.addEventListener("change", applyLayout);
+    return () => mq.removeEventListener("change", applyLayout);
+  }, []);
+
+  useEffect(() => {
     if (ui.activeNav === "history") {
       setLeftOpen(true);
       setSideTab("closed");
+      setMobileView("positions");
     }
     if (ui.activeNav === "chat") {
       ui.setChatOpen(true);
+    }
+    if (ui.activeNav === "hub") {
+      setMobileView("chart");
     }
   }, [ui.activeNav]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -137,6 +155,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
     if (result.ok) {
       setLeftOpen(true);
       setSideTab("open");
+      setMobileView("positions");
       ui.pushNotification(
         `${direction === "even" ? "Even" : "Odd"} contract placed`,
         `$${stake.toFixed(2)} stake on ${displayName}. Settles in 3 seconds.`,
@@ -174,7 +193,9 @@ export function DashboardApp({ user }: DashboardAppProps) {
   const changeColorClass = priceChange >= 0 ? "dash-price-change--up" : "dash-price-change--down";
 
   return (
-    <div className={`dash dash--${ui.theme}${ui.aiOpen ? " dash--ai-open" : ""}`}>
+    <div
+      className={`dash dash--${ui.theme}${ui.aiOpen ? " dash--ai-open" : ""}${mobileNavOpen ? " dash--mobile-nav-open" : ""}`}
+    >
       <DashboardHeader
         theme={ui.theme}
         soundOn={ui.soundOn}
@@ -185,6 +206,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
         accountOpen={ui.accountOpen}
         profileOpen={ui.profileOpen}
         aiOpen={ui.aiOpen}
+        mobileNavOpen={mobileNavOpen}
         activeNav={ui.activeNav}
         onNav={ui.setActiveNav}
         onToggleTheme={ui.toggleTheme}
@@ -193,6 +215,8 @@ export function DashboardApp({ user }: DashboardAppProps) {
         onClearNotifications={ui.clearNotifications}
         onToggleAccount={() => ui.setAccountOpen((open) => !open)}
         onToggleProfile={() => ui.setProfileOpen((open) => !open)}
+        onToggleMobileNav={() => setMobileNavOpen((open) => !open)}
+        onCloseMobileNav={() => setMobileNavOpen(false)}
         onToggleAi={() => {
           ui.setChatOpen(true);
           ui.setAiOpen(true);
@@ -201,7 +225,9 @@ export function DashboardApp({ user }: DashboardAppProps) {
       />
 
       <div className="dash-body">
-        <aside className={`dash-side${leftOpen ? "" : " is-collapsed"}`}>
+        <aside
+          className={`dash-side${leftOpen ? "" : " is-collapsed"}${mobileView === "positions" ? " dash-mobile-active" : ""}`}
+        >
           <button
             type="button"
             className="dash-panel-toggle dash-panel-toggle--left"
@@ -226,7 +252,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
           </div>
         </aside>
 
-        <main className="dash-center">
+        <main className={`dash-center${mobileView === "chart" ? " dash-mobile-active" : ""}`}>
           <div className="dash-chart-head">
             <div className="dash-market-picker" ref={marketRef}>
               <button
@@ -299,7 +325,9 @@ export function DashboardApp({ user }: DashboardAppProps) {
           </div>
         </main>
 
-        <aside className={`dash-trade${rightOpen ? "" : " is-collapsed"}`}>
+        <aside
+          className={`dash-trade${rightOpen ? "" : " is-collapsed"}${mobileView === "trade" ? " dash-mobile-active" : ""}`}
+        >
           <button
             type="button"
             className="dash-panel-toggle dash-panel-toggle--right"
@@ -347,6 +375,12 @@ export function DashboardApp({ user }: DashboardAppProps) {
           />
         </aside>
       </div>
+
+      <MobileDashTabs
+        active={mobileView}
+        openCount={portfolio.openPositions.length}
+        onChange={setMobileView}
+      />
 
       {ui.modal && (
         <DashModal

@@ -1079,68 +1079,485 @@
   }
 }
 
+/* ── Mobile menu button (hidden on desktop) ── */
+.dash-mobile-menu-btn {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--dash-border);
+  border-radius: 8px;
+  background: var(--dash-panel);
+  color: var(--dash-text);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dash-mobile-menu-bar {
+  display: block;
+  width: 18px;
+  height: 2px;
+  margin: 0 auto;
+  background: currentColor;
+  border-radius: 1px;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.dash-header-balance-mobile {
+  display: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dash-green);
+  white-space: nowrap;
+}
+
+.dash-account-label {
+  display: inline;
+}
+
+.dash-deposit-btn-icon {
+  display: none;
+}
+
+.dash-header-extra {
+  display: inline-flex;
+}
+
+.dash-header-dropdown--desktop {
+  display: block;
+}
+
+/* Mobile slide-out nav */
+.dash-mobile-nav {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.dash-mobile-nav.is-open {
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.dash-mobile-nav-backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  cursor: pointer;
+}
+
+.dash-mobile-nav.is-open .dash-mobile-nav-backdrop {
+  opacity: 1;
+}
+
+.dash-mobile-nav-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(300px, 88vw);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px 24px;
+  background: var(--dash-panel);
+  border-right: 1px solid var(--dash-border);
+  box-shadow: 12px 0 40px rgba(0, 0, 0, 0.45);
+  transform: translateX(-100%);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dash-mobile-nav.is-open .dash-mobile-nav-panel {
+  transform: translateX(0);
+}
+
+.dash-mobile-nav-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 20px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--dash-border);
+}
+
+.dash-mobile-nav-head strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.dash-mobile-nav-balance {
+  font-size: 13px;
+  color: var(--dash-green);
+  font-weight: 700;
+}
+
+.dash-mobile-nav-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.dash-mobile-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dash-muted);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dash-mobile-nav-item span:first-child {
+  width: 22px;
+  text-align: center;
+  font-size: 16px;
+}
+
+.dash-mobile-nav-item:hover,
+.dash-mobile-nav-item.is-active {
+  background: var(--dash-blue-dim);
+  color: var(--dash-text);
+}
+
+.dash-mobile-nav-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dash-border);
+}
+
+.dash-mobile-nav-action {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--dash-muted);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dash-mobile-nav-action:hover {
+  color: var(--dash-text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Bottom tab bar (mobile) */
+.dash-mobile-bar {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .dash {
-    --dash-header-h: auto;
+    --dash-header-h: 52px;
+    padding-bottom: 56px;
   }
+
+  .dash-mobile-menu-btn {
+    display: flex;
+  }
+
+  .dash-header-balance-mobile {
+    display: block;
+    margin-left: auto;
+    margin-right: 4px;
+  }
+
+  .dash-nav,
+  .dash-header-dropdown--desktop,
+  .dash-header-extra,
+  .dash-account-label,
+  .dash-deposit-btn-text {
+    display: none !important;
+  }
+
   .dash-header {
-    flex-wrap: nowrap;
-    height: auto;
-    min-height: 48px;
-    padding: 8px 12px;
+    height: 52px;
+    min-height: 52px;
+    padding: 0 10px 0 8px;
     gap: 8px;
+  }
+
+  .dash-header-left {
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .dash-header-right {
+    gap: 6px;
     flex-shrink: 0;
   }
-  .dash-nav {
+
+  .dash-deposit-btn {
+    min-width: 40px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dash-deposit-btn-icon {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .dash-pill-btn--ai {
     display: none;
   }
+
   .dash-body {
-    flex-direction: column;
+    flex-direction: row;
+    position: relative;
     overflow: hidden;
   }
+
   .dash-panel-toggle {
     display: none;
   }
+
   .dash-side,
+  .dash-center,
   .dash-trade {
-    width: auto !important;
+    display: none !important;
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    flex: 1 1 auto !important;
     transition: none;
     will-change: auto;
+    overflow: hidden;
   }
+
+  .dash-side.dash-mobile-active,
+  .dash-center.dash-mobile-active,
+  .dash-trade.dash-mobile-active {
+    display: flex !important;
+  }
+
   .dash-side.is-collapsed .dash-side-inner,
   .dash-trade.is-collapsed .dash-trade-inner,
   .dash-trade.is-collapsed .dash-trade-actions {
     opacity: 1;
     pointer-events: auto;
+    width: 100%;
   }
+
   .dash-side {
-    max-height: none;
-    height: auto;
-    min-height: 0;
-    flex: 0 0 24%;
+    border-right: none;
+    border-bottom: none;
+  }
+
+  .dash-side-inner {
+    width: 100% !important;
+  }
+
+  .dash-center {
+    border-right: none;
+  }
+
+  .dash-trade {
+    padding: 12px 12px 0;
+    border-top: none;
+  }
+
+  .dash-trade-inner {
+    padding-bottom: 12px;
+  }
+
+  .dash-chart-head {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .dash-price {
+    font-size: 16px;
+  }
+
+  .dash-price-change {
+    font-size: 11px;
+  }
+
+  .dash-chart-area {
+    flex-direction: column;
+  }
+
+  .dash-chart-toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 8px;
     border-right: none;
     border-bottom: 1px solid var(--dash-border);
-    overflow: hidden;
+    gap: 4px;
   }
-  .dash-center {
-    flex: 1 1 auto;
+
+  .dash-tool-btn {
+    width: auto;
+    min-width: 36px;
+    padding: 0 10px;
+  }
+
+  .dash-chart-wrap {
     min-height: 0;
-    border-right: none;
-    overflow: hidden;
+    flex: 1;
   }
-  .dash-trade {
-    flex: 0 0 34%;
-    height: auto;
-    min-height: 0;
-    padding: 16px;
-    border-top: 1px solid var(--dash-border);
-    overflow: hidden;
+
+  .dash-digits {
+    padding: 6px 4px 10px;
   }
+
   .dash-digits-row {
     gap: 1px;
     overflow-x: auto;
     max-width: 100%;
     -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .dash-digit-slot {
+    flex-shrink: 0;
+  }
+
+  .dash-mobile-bar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100;
+    height: 56px;
+    padding: 0 8px env(safe-area-inset-bottom, 0);
+    background: #0c1219;
+    border-top: 1px solid var(--dash-border);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .dash-mobile-bar-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 4px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--dash-muted);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+
+  .dash-mobile-bar-item.is-active {
+    color: var(--dash-blue);
+    background: var(--dash-blue-dim);
+  }
+
+  .dash-mobile-bar-icon {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .dash-mobile-bar-badge {
+    position: absolute;
+    top: 4px;
+    right: calc(50% - 22px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 100px;
+    background: var(--dash-blue);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  .dash-header-menu {
+    position: fixed;
+    top: auto;
+    bottom: 64px;
+    right: 8px;
+    left: 8px;
+    max-width: none;
+    z-index: 150;
+  }
+
+  .dash-market-menu {
+    left: 0;
+    right: 0;
+    max-width: none;
+  }
+
+  .dash-floating-panel {
+    bottom: 64px;
+    max-height: calc(100dvh - 120px);
+  }
+}
+
+@media (max-width: 480px) {
+  .dash-header-balance-mobile {
+    font-size: 12px;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dash-chart-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dash-price-block {
+    flex-wrap: wrap;
+  }
+
+  .dash-asset-pill {
+    max-width: 100%;
+    font-size: 11px;
+  }
+
+  .dash-trade-actions {
+    padding: 8px 0 12px;
+  }
+
+  .dash-trade-actions button {
+    min-height: 44px;
   }
 }
 
