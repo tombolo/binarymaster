@@ -385,13 +385,6 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
         autoTradeTimerRef.current = null;
         if (autoTradeDirectionRef.current !== direction || tradeMode !== "auto") return;
 
-        const isPrimary = direction === TRADE_DIRECTIONS[tradeType].primary;
-        const canTrade = isPrimary ? canTradePrimary : canTradeSecondary;
-        if (!canTrade) {
-          stopAutoTrade("Unable to continue — check balance or wait for quotes.");
-          return;
-        }
-
         if (!executeSingleTrade(direction, { notify: false, revealPositions: false })) {
           stopAutoTrade("Trade could not be placed.");
           return;
@@ -401,13 +394,10 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
       }, delay);
     },
     [
-      canTradePrimary,
-      canTradeSecondary,
       contractDurationTicks,
       executeSingleTrade,
       stopAutoTrade,
       tradeMode,
-      tradeType,
     ],
   );
 
