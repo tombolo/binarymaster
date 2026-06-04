@@ -298,16 +298,6 @@ export function DashboardHeader({
 
         <nav className="dash-header-nav" aria-label="Dashboard">
           <div className="dash-nav">
-            <Link
-              href="/dashboard"
-              className={`dash-nav-item${activeNav === "hub" ? " dash-nav-item--active" : ""}`}
-              onClick={() => onNav("hub")}
-            >
-              <span className="dash-nav-icon" aria-hidden>
-                ⌂
-              </span>
-              <span className="dash-nav-label">Trader&apos;s Hub</span>
-            </Link>
             <button
               type="button"
               className={`dash-nav-item${activeNav === "deposit" ? " dash-nav-item--active" : ""}`}

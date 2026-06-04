@@ -31,6 +31,26 @@ const STAKE_PRESETS = [1, 5, 10, 25, 50, 100];
 const DURATION_PRESETS = [1, 2, 3, 5, 10] as const;
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
+const MIN_STAKE = 0.35;
+const MAX_STAKE = 10_000;
+const MIN_TICKS = 1;
+const MAX_TICKS = 10;
+
+function clampStake(value: number) {
+  if (!Number.isFinite(value)) return MIN_STAKE;
+  return Math.min(MAX_STAKE, Math.max(MIN_STAKE, Math.round(value * 100) / 100));
+}
+
+function clampTicks(value: number) {
+  if (!Number.isFinite(value)) return MIN_TICKS;
+  return Math.min(MAX_TICKS, Math.max(MIN_TICKS, Math.round(value)));
+}
+
+function parseNumberInput(raw: string, fallback: number) {
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
 const TRADE_TYPES: { id: TradePanelProps["tradeType"]; label: string }[] = [
   { id: "even-odd", label: "Even / Odd" },
   { id: "match", label: "Match / Differ" },
@@ -42,11 +62,13 @@ function RiskInput({
   value,
   onChange,
   variant,
+  step = 0.01,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   variant?: "loss" | "profit";
+  step?: number;
 }) {
   return (
     <label className={`dash-risk-input${variant ? ` dash-risk-input--${variant}` : ""}`}>
@@ -55,10 +77,11 @@ function RiskInput({
         <span className="dash-risk-input-prefix">$</span>
         <input
           type="number"
+          inputMode="decimal"
           min="0"
-          step="1"
+          step={step}
           value={value || ""}
-          onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
+          onChange={(e) => onChange(Math.max(0, parseNumberInput(e.target.value, 0)))}
         />
       </div>
     </label>
@@ -82,18 +105,34 @@ function DigitBarrierPicker({
         <label>{label}</label>
         <span className="dash-digit-barrier-hint">{hint}</span>
       </div>
-      <div className="dash-digit-barrier-grid" role="group" aria-label={label}>
-        {DIGITS.map((digit) => (
-          <button
-            key={digit}
-            type="button"
-            className={value === digit ? "is-active" : ""}
-            aria-pressed={value === digit}
-            onClick={() => onChange(digit)}
-          >
-            {digit}
-          </button>
-        ))}
+      <div className="dash-digit-barrier-control">
+        <label className="dash-digit-barrier-input-label">
+          <span className="sr-only">{label} value</span>
+          <input
+            type="number"
+            className="dash-digit-barrier-input"
+            inputMode="numeric"
+            min={0}
+            max={9}
+            step={1}
+            value={value}
+            onChange={(e) => onChange(clampDigit(parseNumberInput(e.target.value, value)))}
+            aria-label={`${label} (0–9)`}
+          />
+        </label>
+        <div className="dash-digit-barrier-grid" role="group" aria-label={label}>
+          {DIGITS.map((digit) => (
+            <button
+              key={digit}
+              type="button"
+              className={value === digit ? "is-active" : ""}
+              aria-pressed={value === digit}
+              onClick={() => onChange(digit)}
+            >
+              {digit}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -179,19 +218,40 @@ export function TradePanel({
       )}
 
       <div className="dash-duration-field">
-        <label htmlFor="dash-contract-duration">Duration (ticks)</label>
-        <div className="dash-duration-presets" id="dash-contract-duration" role="group">
-          {DURATION_PRESETS.map((ticks) => (
-            <button
-              key={ticks}
-              type="button"
-              className={contractDurationTicks === ticks ? "is-active" : ""}
-              aria-pressed={contractDurationTicks === ticks}
-              onClick={() => onContractDurationChange(ticks)}
-            >
-              {ticks} tick{ticks === 1 ? "" : "s"}
-            </button>
-          ))}
+        <label htmlFor="dash-contract-duration-input">Duration (ticks)</label>
+        <div className="dash-duration-control">
+          <div className="dash-duration-input-wrap">
+            <input
+              id="dash-contract-duration-input"
+              type="number"
+              className="dash-duration-input"
+              inputMode="numeric"
+              min={MIN_TICKS}
+              max={MAX_TICKS}
+              step={1}
+              value={contractDurationTicks}
+              onChange={(e) =>
+                onContractDurationChange(clampTicks(parseNumberInput(e.target.value, MIN_TICKS)))
+              }
+              aria-describedby="dash-contract-duration-hint"
+            />
+            <span className="dash-duration-suffix" id="dash-contract-duration-hint">
+              ticks
+            </span>
+          </div>
+          <div className="dash-duration-presets" role="group" aria-label="Duration presets">
+            {DURATION_PRESETS.map((ticks) => (
+              <button
+                key={ticks}
+                type="button"
+                className={contractDurationTicks === ticks ? "is-active" : ""}
+                aria-pressed={contractDurationTicks === ticks}
+                onClick={() => onContractDurationChange(ticks)}
+              >
+                {ticks}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -214,14 +274,34 @@ export function TradePanel({
         </div>
 
         <div className="dash-stake-input">
-          <button type="button" onClick={() => onStakeChange(Math.max(1, stake - 1))}>
+          <button
+            type="button"
+            aria-label="Decrease stake"
+            onClick={() => onStakeChange(clampStake(stake - 1))}
+          >
             −
           </button>
-          <span className="dash-stake-val">
-            {stake}
-            <span className="dash-stake-currency">$</span>
-          </span>
-          <button type="button" onClick={() => onStakeChange(stake + 1)}>
+          <label className="dash-stake-val-wrap">
+            <span className="sr-only">Stake amount (USD)</span>
+            <input
+              type="number"
+              className="dash-stake-val-input"
+              inputMode="decimal"
+              min={MIN_STAKE}
+              max={MAX_STAKE}
+              step="0.01"
+              value={stake}
+              onChange={(e) => onStakeChange(clampStake(parseNumberInput(e.target.value, stake)))}
+            />
+            <span className="dash-stake-currency" aria-hidden>
+              USD
+            </span>
+          </label>
+          <button
+            type="button"
+            aria-label="Increase stake"
+            onClick={() => onStakeChange(clampStake(stake + 1))}
+          >
             +
           </button>
         </div>
@@ -259,11 +339,16 @@ export function TradePanel({
             <span className="dash-risk-input-prefix">x</span>
             <input
               type="number"
+              inputMode="numeric"
               min="1"
               max="10"
               step="1"
               value={multiplier}
-              onChange={(e) => onMultiplierChange(Math.max(1, Number(e.target.value) || 1))}
+              onChange={(e) =>
+                onMultiplierChange(
+                  Math.min(10, Math.max(1, Math.round(parseNumberInput(e.target.value, multiplier)))),
+                )
+              }
             />
           </div>
         </label>
