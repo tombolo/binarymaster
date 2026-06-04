@@ -2503,6 +2503,16 @@
     transform: translateY(20px);
   }
 
+  .dash--dark .dash-digit-bg {
+    fill: #0a0f16;
+    stroke: rgba(255, 255, 255, 0.1);
+  }
+
+  .dash--light .dash-digit-bg {
+    fill: #cbd5e1;
+    stroke: rgba(15, 23, 42, 0.14);
+  }
+
   .dash-digits-track {
     flex: 1;
     min-width: 0;

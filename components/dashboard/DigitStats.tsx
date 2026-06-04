@@ -38,6 +38,7 @@ function DigitRing({ stat, active, theme }: DigitRingProps) {
       <div className="dash-digit-ring">
         <svg className="dash-digit-svg" viewBox={`0 0 ${size} ${size}`} aria-hidden>
           <circle
+            className="dash-digit-bg"
             cx={cx}
             cy={cy}
             r={r}
