@@ -83,6 +83,7 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
   const ui = useDashboardUi(initialTheme);
   const portfolio = useTradingPortfolio();
   const [mpesaConfigured, setMpesaConfigured] = useState(false);
+  const [mpesaEnv, setMpesaEnv] = useState<"sandbox" | "production">("production");
   const [mpesaKesPerUsd, setMpesaKesPerUsd] = useState(130);
 
   useEffect(() => {
@@ -90,9 +91,16 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
     (async () => {
       try {
         const res = await fetch("/api/payments/mpesa/config");
-        const data = (await res.json()) as { configured?: boolean; kesPerUsd?: number };
+        const data = (await res.json()) as {
+          configured?: boolean;
+          env?: "sandbox" | "production";
+          kesPerUsd?: number;
+        };
         if (cancelled) return;
         setMpesaConfigured(Boolean(data.configured));
+        if (data.env === "sandbox" || data.env === "production") {
+          setMpesaEnv(data.env);
+        }
         if (typeof data.kesPerUsd === "number" && data.kesPerUsd > 0) {
           setMpesaKesPerUsd(data.kesPerUsd);
         }
@@ -644,6 +652,7 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
         <DashModal
           type={ui.modal}
           mpesaConfigured={mpesaConfigured}
+          mpesaEnv={mpesaEnv}
           kesPerUsd={mpesaKesPerUsd}
           onClose={() => ui.setModal(null)}
           onMpesaDeposit={async (input) => {

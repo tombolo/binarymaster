@@ -43,6 +43,28 @@ function resolveEnv(): MpesaEnvironment {
   return raw === "production" ? "production" : "sandbox";
 }
 
+export function getMpesaEnv(): MpesaEnvironment {
+  return resolveEnv();
+}
+
+function assertProductionCredentials(
+  consumerKey: string,
+  consumerSecret: string,
+  shortCode: string,
+  passkey: string,
+): void {
+  if (shortCode === SANDBOX_DEFAULT_SHORTCODE) {
+    throw new Error(
+      "Production cannot use sandbox shortcode 174379. Set MPESA_SHORTCODE to your live paybill/till.",
+    );
+  }
+  if (passkey === SANDBOX_DEFAULT_PASSKEY) {
+    throw new Error(
+      "Production cannot use the sandbox passkey. Set MPESA_PASSKEY to your Go Live passkey from Safaricom/Daraja.",
+    );
+  }
+}
+
 export function isMpesaConfigured(): boolean {
   const hasAuth = Boolean(readEnv("MPESA_CONSUMER_KEY") && readEnv("MPESA_CONSUMER_SECRET"));
   const hasCallback = Boolean(readEnv("MPESA_CALLBACK_URL"));
@@ -78,10 +100,13 @@ export function getMpesaConfig(): MpesaConfig {
       passkey = passkey || SANDBOX_DEFAULT_PASSKEY;
       usingSandboxDefaults = true;
     }
-  } else if (!shortCode || !passkey) {
-    throw new Error(
-      "Production M-Pesa requires MPESA_SHORTCODE and MPESA_PASSKEY from your Go Live app.",
-    );
+  } else {
+    if (!shortCode || !passkey) {
+      throw new Error(
+        "Production M-Pesa requires MPESA_SHORTCODE and MPESA_PASSKEY from your Go Live app.",
+      );
+    }
+    assertProductionCredentials(consumerKey, consumerSecret, shortCode, passkey);
   }
 
   const kesPerUsd = Number(readEnv("MPESA_KES_PER_USD") || "130");

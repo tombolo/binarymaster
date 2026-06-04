@@ -61,7 +61,7 @@ function oauthFailureMessage(
   if (data) {
     const apiMsg =
       data.error ?? data.errorMessage ?? data.error_description ?? "No access_token in response";
-    return `${apiMsg} (HTTP ${response.status}, env=${config.env}). Verify MPESA_CONSUMER_KEY and MPESA_CONSUMER_SECRET on Vercel match Daraja sandbox.`;
+    return `${apiMsg} (HTTP ${response.status}, env=${config.env}). Verify MPESA_CONSUMER_KEY and MPESA_CONSUMER_SECRET match your Daraja ${config.env} app.`;
   }
 
   const preview = rawText.replace(/\s+/g, " ").trim().slice(0, 160);

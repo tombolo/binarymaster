@@ -13,6 +13,7 @@ type DashModalProps = {
   onWithdraw: (amount: number) => void | Promise<void>;
   onMpesaDeposit: (input: MpesaDepositInput) => void | Promise<void>;
   mpesaConfigured?: boolean;
+  mpesaEnv?: "sandbox" | "production";
   kesPerUsd?: number;
 };
 
@@ -22,6 +23,7 @@ export function DashModal({
   onWithdraw,
   onMpesaDeposit,
   mpesaConfigured = true,
+  mpesaEnv = "production",
   kesPerUsd = 130,
 }: DashModalProps) {
   const [phone, setPhone] = useState("");
@@ -121,9 +123,9 @@ export function DashModal({
               </p>
             )}
             <p className="dash-modal-note">
-              You will receive an STK push on your phone. Enter your M-Pesa PIN to complete the
-              payment. Funds are added to your Real USD account after confirmation. Sandbox test
-              number: 254708374149.
+              You will receive an STK push on your M-Pesa number. Enter your PIN to complete the
+              payment. Funds are credited to your Real USD balance after confirmation.
+              {mpesaEnv === "sandbox" ? " Sandbox test number: 254708374149." : " Live M-Pesa."}
             </p>
             {!mpesaConfigured && (
               <p className="dash-modal-error">
