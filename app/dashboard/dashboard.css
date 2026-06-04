@@ -1745,7 +1745,7 @@
 
   .dash-mobile-trading.dash-mobile-active {
     display: grid !important;
-    grid-template-rows: minmax(0, 88%) auto;
+    grid-template-rows: minmax(0, 75%) auto;
     grid-template-columns: 1fr;
   }
 
