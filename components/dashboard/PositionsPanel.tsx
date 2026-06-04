@@ -11,19 +11,184 @@ type PositionsPanelProps = {
   closedPositions: ClosedPosition[];
   transactions: Transaction[];
   sessionStats: SessionStats;
+  autoTrading?: boolean;
 };
 
-function formatMoney(value: number) {
-  return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const DIRECTION_LABELS: Record<Position["direction"], string> = {
+  even: "Even",
+  odd: "Odd",
+  match: "Match",
+  differ: "Differ",
+  over: "Over",
+  under: "Under",
+};
+
+function formatMoney(value: number, digits = 2) {
+  return value.toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
 }
 
-function formatTime(ts: number) {
-  return new Date(ts).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function formatSignedMoney(value: number) {
+  const prefix = value >= 0 ? "+" : "";
+  return `${prefix}${formatMoney(value)}`;
+}
+
+function parseMarketName(displayName: string) {
+  const trimmed = displayName.trim();
+  const match = trimmed.match(/^(.+?)\s+(Index|index)$/);
+  if (match) {
+    return { title: match[1], subtitle: "Index" };
+  }
+  return { title: trimmed, subtitle: "Contract" };
+}
+
+function MarketIcon() {
+  return (
+    <span className="dash-pos-market-icon" aria-hidden>
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect width="24" height="24" rx="4" fill="#3b82f6" />
+        <path
+          d="M6 16l3-5 3 4 5-6 4-3-3-5z"
+          stroke="#fff"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function ContractMetrics({
+  profitLabel,
+  profitValue,
+  profitPositive,
+  stake,
+  contractValue,
+  payout,
+}: {
+  profitLabel: string;
+  profitValue: number;
+  profitPositive: boolean;
+  stake: number;
+  contractValue: number;
+  payout: number;
+}) {
+  return (
+    <div className="dash-pos-metrics">
+      <div className="dash-pos-metric">
+        <span className="dash-pos-metric-label">{profitLabel}</span>
+        <span
+          className={`dash-pos-metric-val${profitPositive ? " dash-pos-metric-val--profit" : " dash-pos-metric-val--loss"}`}
+        >
+          {formatSignedMoney(profitValue)}
+        </span>
+      </div>
+      <div className="dash-pos-metric">
+        <span className="dash-pos-metric-label">Contract value:</span>
+        <span className="dash-pos-metric-val dash-pos-metric-val--profit">
+          {formatMoney(contractValue)}
+        </span>
+      </div>
+      <div className="dash-pos-metric">
+        <span className="dash-pos-metric-label">Stake:</span>
+        <span className="dash-pos-metric-val">{formatMoney(stake)}</span>
+      </div>
+      <div className="dash-pos-metric">
+        <span className="dash-pos-metric-label">Potential payout:</span>
+        <span className="dash-pos-metric-val">{formatMoney(payout)}</span>
+      </div>
+    </div>
+  );
+}
+
+function OpenContractCard({ pos }: { pos: Position }) {
+  const { title, subtitle } = parseMarketName(pos.displayName);
+  const potentialProfit = pos.winPayout - pos.stake;
+
+  return (
+    <li className="dash-pos-card">
+      <div className="dash-pos-card-top">
+        <MarketIcon />
+        <div className="dash-pos-card-titleblock">
+          <strong className="dash-pos-card-title">{title}</strong>
+          <span className="dash-pos-card-subtitle">{subtitle}</span>
+        </div>
+        <span className="dash-pos-direction">
+          <span className="dash-pos-direction-dot" aria-hidden />
+          {DIRECTION_LABELS[pos.direction]}
+        </span>
+      </div>
+      <p className="dash-pos-status">Trade open</p>
+      <span className="dash-pos-currency">USD</span>
+      <ContractMetrics
+        profitLabel="Total profit/loss:"
+        profitValue={potentialProfit}
+        profitPositive={potentialProfit >= 0}
+        stake={pos.stake}
+        contractValue={pos.winPayout}
+        payout={pos.winPayout}
+      />
+    </li>
+  );
+}
+
+function ClosedContractCard({ pos }: { pos: ClosedPosition }) {
+  const { title, subtitle } = parseMarketName(pos.displayName);
+  const contractValue = pos.profit > 0 ? pos.winPayout : Math.max(0, pos.stake + pos.profit);
+
+  return (
+    <li className="dash-pos-card">
+      <div className="dash-pos-card-top">
+        <MarketIcon />
+        <div className="dash-pos-card-titleblock">
+          <strong className="dash-pos-card-title">{title}</strong>
+          <span className="dash-pos-card-subtitle">{subtitle}</span>
+        </div>
+        <span className="dash-pos-direction">
+          <span className="dash-pos-direction-dot" aria-hidden />
+          {DIRECTION_LABELS[pos.direction]}
+        </span>
+      </div>
+      <p className="dash-pos-status">Trade Complete</p>
+      <span className="dash-pos-currency">USD</span>
+      <ContractMetrics
+        profitLabel="Total profit/loss:"
+        profitValue={pos.profit}
+        profitPositive={pos.profit >= 0}
+        stake={pos.stake}
+        contractValue={contractValue}
+        payout={pos.winPayout}
+      />
+    </li>
+  );
+}
+
+function TransactionCard({ tx }: { tx: Transaction }) {
+  const isDeposit = tx.type === "deposit";
+
+  return (
+    <li className="dash-pos-card dash-pos-card--tx">
+      <div className="dash-pos-card-top">
+        <span className="dash-pos-tx-icon" aria-hidden>
+          {isDeposit ? "↓" : "↑"}
+        </span>
+        <div className="dash-pos-card-titleblock">
+          <strong className="dash-pos-card-title">{isDeposit ? "Deposit" : "Withdrawal"}</strong>
+          <span className="dash-pos-card-subtitle">Wallet</span>
+        </div>
+        <span
+          className={`dash-pos-direction dash-pos-direction--${isDeposit ? "profit" : "loss"}`}
+        >
+          {isDeposit ? "+" : "−"}
+          {formatMoney(tx.amount)}
+        </span>
+      </div>
+      <p className="dash-pos-status dash-pos-status--complete">Completed</p>
+      <span className="dash-pos-currency">USD</span>
+    </li>
+  );
 }
 
 export function PositionsPanel({
@@ -33,27 +198,32 @@ export function PositionsPanel({
   closedPositions,
   transactions,
   sessionStats,
+  autoTrading = false,
 }: PositionsPanelProps) {
+  const sessionProfitPositive = sessionStats.profit >= 0;
+  const openCountLabel =
+    openPositions.length === 1 ? "1 open position" : `${openPositions.length} open positions`;
+
   return (
-    <>
+    <div className="dash-positions-panel">
       <div className="dash-side-tabs">
         <button
           type="button"
-          className={`dash-side-tab ${sideTab === "open" ? "is-active" : ""}`}
+          className={`dash-side-tab${sideTab === "open" ? " is-active" : ""}`}
           onClick={() => onSideTabChange("open")}
         >
           Open ({openPositions.length})
         </button>
         <button
           type="button"
-          className={`dash-side-tab ${sideTab === "closed" ? "is-active" : ""}`}
+          className={`dash-side-tab${sideTab === "closed" ? " is-active" : ""}`}
           onClick={() => onSideTabChange("closed")}
         >
           Closed ({closedPositions.length})
         </button>
         <button
           type="button"
-          className={`dash-side-tab ${sideTab === "transactions" ? "is-active" : ""}`}
+          className={`dash-side-tab${sideTab === "transactions" ? " is-active" : ""}`}
           onClick={() => onSideTabChange("transactions")}
         >
           Transactions
@@ -73,17 +243,7 @@ export function PositionsPanel({
           ) : (
             <ul className="dash-pos-list">
               {openPositions.map((pos) => (
-                <li key={pos.id} className="dash-pos-card">
-                  <div className="dash-pos-card-head">
-                    <strong>{pos.displayName}</strong>
-                    <span className="dash-pos-tag">{pos.direction}</span>
-                  </div>
-                  <div className="dash-pos-card-meta">
-                    <span>Stake ${formatMoney(pos.stake)}</span>
-                    <span>@ {formatMoney(pos.entryPrice)}</span>
-                  </div>
-                  <div className="dash-pos-card-time">{formatTime(pos.openedAt)}</div>
-                </li>
+                <OpenContractCard key={pos.id} pos={pos} />
               ))}
             </ul>
           ))}
@@ -100,22 +260,7 @@ export function PositionsPanel({
           ) : (
             <ul className="dash-pos-list">
               {closedPositions.map((pos) => (
-                <li key={pos.id} className="dash-pos-card">
-                  <div className="dash-pos-card-head">
-                    <strong>{pos.displayName}</strong>
-                    <span
-                      className={`dash-pos-pl${pos.profit >= 0 ? " dash-pos-pl--win" : " dash-pos-pl--loss"}`}
-                    >
-                      {pos.profit >= 0 ? "+" : ""}
-                      {formatMoney(pos.profit)} USD
-                    </span>
-                  </div>
-                  <div className="dash-pos-card-meta">
-                    <span>{pos.direction}</span>
-                    <span>${formatMoney(pos.stake)} stake</span>
-                  </div>
-                  <div className="dash-pos-card-time">{formatTime(pos.closedAt)}</div>
-                </li>
+                <ClosedContractCard key={pos.id} pos={pos} />
               ))}
             </ul>
           ))}
@@ -132,40 +277,40 @@ export function PositionsPanel({
           ) : (
             <ul className="dash-pos-list">
               {transactions.map((tx) => (
-                <li key={tx.id} className="dash-pos-card">
-                  <div className="dash-pos-card-head">
-                    <strong>{tx.type === "deposit" ? "Deposit" : "Withdrawal"}</strong>
-                    <span className={tx.type === "deposit" ? "dash-pos-pl--win" : "dash-pos-pl--loss"}>
-                      {tx.type === "deposit" ? "+" : "-"}${formatMoney(tx.amount)}
-                    </span>
-                  </div>
-                  <div className="dash-pos-card-time">{formatTime(tx.createdAt)}</div>
-                </li>
+                <TransactionCard key={tx.id} tx={tx} />
               ))}
             </ul>
           ))}
       </div>
 
-      <div className="dash-session">
-        <div className="dash-session-row">
-          <span className="dash-session-label">Last Session</span>
-          <span className="dash-session-val">
+      <footer className="dash-session">
+        <div className="dash-session-top">
+          {autoTrading && (
+            <span className="dash-session-auto">
+              <span className="dash-session-auto-dot" aria-hidden />
+              Auto-Trading
+            </span>
+          )}
+          <span className="dash-session-stats">
             {sessionStats.tradeCount === 0
               ? "No trades yet"
               : `${sessionStats.tradeCount} trades (${sessionStats.wins}W / ${sessionStats.losses}L)`}
           </span>
         </div>
-        <div className="dash-session-row">
-          <span className="dash-session-label">Session P/L</span>
+        <div className="dash-session-pl-row">
+          <span className="dash-session-label">Session P/L:</span>
           <span
-            className={`dash-session-pl${sessionStats.profit < 0 ? " dash-session-pl--loss" : ""}`}
+            className={`dash-session-pl${sessionProfitPositive ? "" : " dash-session-pl--loss"}`}
           >
             {sessionStats.tradeCount === 0
               ? "—"
               : `${sessionStats.profit >= 0 ? "+" : ""}${formatMoney(sessionStats.profit)} USD`}
           </span>
         </div>
-      </div>
-    </>
+        {sideTab === "open" && openPositions.length > 0 && (
+          <p className="dash-session-footnote">{openCountLabel}</p>
+        )}
+      </footer>
+    </div>
   );
 }

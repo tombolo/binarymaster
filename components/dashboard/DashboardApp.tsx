@@ -501,6 +501,7 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
               closedPositions={portfolio.closedPositions}
               transactions={portfolio.transactions}
               sessionStats={portfolio.sessionStats}
+              autoTrading={autoTradeDirection !== null}
             />
           </div>
         </aside>
