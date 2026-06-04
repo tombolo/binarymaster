@@ -94,7 +94,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
     const applyLayout = () => {
       if (mq.matches) {
         setLeftOpen(false);
-        setRightOpen(false);
+        setRightOpen(true);
       }
     };
     applyLayout();

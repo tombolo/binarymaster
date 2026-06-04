@@ -1370,30 +1370,34 @@
   }
 
   .dash-mobile-trading.dash-mobile-active {
-    display: flex !important;
+    display: grid !important;
+    grid-template-rows: minmax(0, 1fr) minmax(220px, min(48vh, 420px));
+    grid-template-columns: 1fr;
   }
 
   .dash-mobile-trading .dash-center {
     display: flex !important;
     position: relative !important;
     inset: auto !important;
-    flex: 1 1 0;
+    grid-row: 1;
     min-height: 0;
     width: 100% !important;
-    height: auto !important;
-    max-height: none;
+    height: 100% !important;
+    max-height: 100%;
     border-right: none;
     overflow: hidden;
   }
 
-  .dash-mobile-trading .dash-trade {
+  .dash-mobile-trading .dash-trade,
+  .dash-mobile-trading .dash-trade.is-collapsed {
     display: flex !important;
     position: relative !important;
     inset: auto !important;
-    flex: 0 0 auto;
+    grid-row: 2;
     width: 100% !important;
-    max-height: min(46vh, 400px);
-    height: auto !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: 100%;
     min-height: 0;
     padding: 10px 12px 0;
     border-top: 1px solid var(--dash-border);
@@ -1401,20 +1405,29 @@
     overflow: hidden;
   }
 
+  .dash-mobile-trading .dash-trade.is-collapsed .dash-trade-inner,
+  .dash-mobile-trading .dash-trade.is-collapsed .dash-trade-actions,
+  .dash-mobile-trading .dash-trade-inner,
+  .dash-mobile-trading .dash-trade-actions {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    width: 100%;
+  }
+
   .dash-mobile-trading .dash-trade-inner {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    opacity: 1;
-    pointer-events: auto;
     padding-bottom: 8px;
   }
 
   .dash-mobile-trading .dash-trade-actions {
     flex-shrink: 0;
-    opacity: 1;
-    pointer-events: auto;
     padding-bottom: 10px;
+  }
+
+  .dash-mobile-trading .dash-panel-toggle--right {
+    display: none !important;
   }
 
   /* Positions — full panel */
