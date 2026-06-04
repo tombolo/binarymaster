@@ -100,7 +100,10 @@ export function TradePanel({
           id="dash-trade-type"
           className="dash-trade-type-select"
           value={tradeType}
-          onChange={(e) => onTradeTypeChange(e.target.value as TradePanelProps["tradeType"])}
+          onChange={(e) => {
+            onTradeTypeChange(e.target.value as TradePanelProps["tradeType"]);
+            e.currentTarget.blur();
+          }}
         >
           {TRADE_TYPES.map((type) => (
             <option key={type.id} value={type.id}>
@@ -187,32 +190,45 @@ export function TradePanel({
   );
 }
 
+const TRADE_ACTION_LABELS: Record<
+  TradePanelProps["tradeType"],
+  { primary: string; secondary: string; primaryIcon: string; secondaryIcon: string }
+> = {
+  "even-odd": { primary: "Even", secondary: "Odd", primaryIcon: "▦", secondaryIcon: "△" },
+  match: { primary: "Match", secondary: "Differ", primaryIcon: "◎", secondaryIcon: "≠" },
+  "over-under": { primary: "Over", secondary: "Under", primaryIcon: "↑", secondaryIcon: "↓" },
+};
+
 export function TradePanelActions({
+  tradeType,
   payoutPreview,
   placing,
   canTrade,
-  onBuyEven,
-  onBuyOdd,
+  onBuyPrimary,
+  onBuySecondary,
 }: {
+  tradeType: TradePanelProps["tradeType"];
   payoutPreview: number;
   placing: boolean;
   canTrade: boolean;
-  onBuyEven: () => void;
-  onBuyOdd: () => void;
+  onBuyPrimary: () => void;
+  onBuySecondary: () => void;
 }) {
+  const labels = TRADE_ACTION_LABELS[tradeType];
+
   return (
     <div className="dash-trade-actions">
       <button
         type="button"
         className="dash-trade-btn dash-trade-btn--even"
         disabled={!canTrade}
-        onClick={onBuyEven}
+        onClick={onBuyPrimary}
       >
         <span className="dash-trade-btn-glow" aria-hidden />
         <span className="dash-trade-btn-content">
           <span className="dash-trade-btn-top">
-            <span className="dash-trade-btn-icon">▦</span>
-            <span className="dash-trade-btn-label">Even</span>
+            <span className="dash-trade-btn-icon">{labels.primaryIcon}</span>
+            <span className="dash-trade-btn-label">{labels.primary}</span>
           </span>
           <span className="dash-trade-btn-amt">{payoutPreview.toFixed(2)} USD</span>
           <span className="dash-trade-btn-pct">95.22%</span>
@@ -224,13 +240,13 @@ export function TradePanelActions({
         type="button"
         className="dash-trade-btn dash-trade-btn--odd"
         disabled={!canTrade}
-        onClick={onBuyOdd}
+        onClick={onBuySecondary}
       >
         <span className="dash-trade-btn-glow" aria-hidden />
         <span className="dash-trade-btn-content">
           <span className="dash-trade-btn-top">
-            <span className="dash-trade-btn-icon">△</span>
-            <span className="dash-trade-btn-label">Odd</span>
+            <span className="dash-trade-btn-icon">{labels.secondaryIcon}</span>
+            <span className="dash-trade-btn-label">{labels.secondary}</span>
           </span>
           <span className="dash-trade-btn-amt">{payoutPreview.toFixed(2)} USD</span>
           <span className="dash-trade-btn-pct">95.22%</span>

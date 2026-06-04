@@ -6,38 +6,146 @@ type SendOptions = {
   timeoutMs?: number;
 };
 
+const KEEPALIVE_MS = 25_000;
+const MAX_RECONNECT_DELAY_MS = 30_000;
+const BASE_RECONNECT_DELAY_MS = 1_000;
+
 export class DerivWsClient {
   private ws: WebSocket | null = null;
   private reqId = 1;
   private subscriptions = new Set<string>();
   private messageHandlers = new Set<(message: DerivWsMessage) => void>();
   private connectPromise: Promise<void> | null = null;
+  private intentionalDisconnect = false;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private reconnectAttempts = 0;
+  private keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+  private connectionListeners = new Set<(connected: boolean) => void>();
+  private reconnectListeners = new Set<() => void>();
 
   onMessage(handler: (message: DerivWsMessage) => void) {
     this.messageHandlers.add(handler);
     return () => this.messageHandlers.delete(handler);
   }
 
+  onConnectionChange(handler: (connected: boolean) => void) {
+    this.connectionListeners.add(handler);
+    handler(this.isConnected());
+    return () => this.connectionListeners.delete(handler);
+  }
+
+  onReconnect(handler: () => void) {
+    this.reconnectListeners.add(handler);
+    return () => this.reconnectListeners.delete(handler);
+  }
+
+  isConnected() {
+    return this.ws?.readyState === WebSocket.OPEN;
+  }
+
+  private notifyConnection(connected: boolean) {
+    for (const handler of this.connectionListeners) {
+      handler(connected);
+    }
+  }
+
+  private notifyReconnect() {
+    for (const handler of this.reconnectListeners) {
+      handler();
+    }
+  }
+
+  private clearReconnectTimer() {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
+  private scheduleReconnect() {
+    if (this.intentionalDisconnect || this.reconnectTimer) return;
+
+    const delay = Math.min(
+      BASE_RECONNECT_DELAY_MS * 2 ** this.reconnectAttempts,
+      MAX_RECONNECT_DELAY_MS,
+    );
+    this.reconnectAttempts += 1;
+
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connectPromise = null;
+      void this.connect()
+        .then(() => {
+          this.reconnectAttempts = 0;
+          this.notifyReconnect();
+        })
+        .catch(() => {
+          this.scheduleReconnect();
+        });
+    }, delay);
+  }
+
+  private startKeepAlive() {
+    this.stopKeepAlive();
+    this.keepAliveTimer = setInterval(() => {
+      void this.ping().catch(() => {
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.ws.close();
+        }
+      });
+    }, KEEPALIVE_MS);
+  }
+
+  private stopKeepAlive() {
+    if (this.keepAliveTimer) {
+      clearInterval(this.keepAliveTimer);
+      this.keepAliveTimer = null;
+    }
+  }
+
   async connect(): Promise<void> {
     if (this.ws?.readyState === WebSocket.OPEN) return;
     if (this.connectPromise) return this.connectPromise;
 
+    this.intentionalDisconnect = false;
+    this.clearReconnectTimer();
+
     this.connectPromise = new Promise((resolve, reject) => {
       const ws = new WebSocket(DERIV_WS_URL);
+      let settled = false;
 
       ws.onopen = () => {
         this.ws = ws;
+        this.reconnectAttempts = 0;
+        this.startKeepAlive();
+        this.notifyConnection(true);
+        settled = true;
         resolve();
       };
 
       ws.onerror = () => {
-        reject(new Error("Deriv WebSocket connection failed"));
+        if (!settled) {
+          settled = true;
+          reject(new Error("Deriv WebSocket connection failed"));
+        }
       };
 
       ws.onclose = () => {
-        this.ws = null;
+        if (!settled) {
+          settled = true;
+          reject(new Error("Deriv WebSocket connection closed"));
+        }
+        const wasOpen = this.ws === ws;
+        if (wasOpen) {
+          this.ws = null;
+          this.subscriptions.clear();
+          this.stopKeepAlive();
+          this.notifyConnection(false);
+        }
         this.connectPromise = null;
-        this.subscriptions.clear();
+        if (!this.intentionalDisconnect) {
+          this.scheduleReconnect();
+        }
       };
 
       ws.onmessage = (event) => {
@@ -52,10 +160,19 @@ export class DerivWsClient {
   }
 
   disconnect() {
+    this.intentionalDisconnect = true;
+    this.clearReconnectTimer();
+    this.stopKeepAlive();
     this.ws?.close();
     this.ws = null;
     this.connectPromise = null;
     this.subscriptions.clear();
+    this.notifyConnection(false);
+  }
+
+  async ping(): Promise<void> {
+    await this.connect();
+    await this.send({ ping: 1 }, { expect: "ping", timeoutMs: 10_000 });
   }
 
   private send(payload: Record<string, unknown>, options: SendOptions = {}): Promise<DerivWsMessage> {
@@ -64,48 +181,59 @@ export class DerivWsClient {
         ? options.expect
         : [options.expect]
       : null;
-    const timeoutMs = options.timeoutMs ?? 15000;
+    const timeoutMs = options.timeoutMs ?? 15_000;
 
     return new Promise((resolve, reject) => {
-      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-        reject(new Error("Deriv WebSocket is not connected"));
+      const sendOnce = () => {
+        if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+          reject(new Error("Deriv WebSocket is not connected"));
+          return;
+        }
+
+        const reqId = this.reqId++;
+        const request = { ...payload, req_id: reqId };
+
+        const timeout = window.setTimeout(() => {
+          cleanup();
+          reject(new Error("Deriv API request timed out"));
+        }, timeoutMs);
+
+        const handler = (message: DerivWsMessage) => {
+          if (message.error) {
+            cleanup();
+            reject(new Error(message.error.message));
+            return;
+          }
+
+          if (expect && message.msg_type && !expect.includes(message.msg_type)) {
+            return;
+          }
+
+          if (message.subscription?.id) {
+            this.subscriptions.add(message.subscription.id);
+          }
+
+          cleanup();
+          resolve(message);
+        };
+
+        const cleanup = () => {
+          window.clearTimeout(timeout);
+          this.messageHandlers.delete(handler);
+        };
+
+        this.messageHandlers.add(handler);
+        this.ws.send(JSON.stringify(request));
+      };
+
+      if (this.ws?.readyState === WebSocket.OPEN) {
+        sendOnce();
         return;
       }
 
-      const reqId = this.reqId++;
-      const request = { ...payload, req_id: reqId };
-
-      const timeout = window.setTimeout(() => {
-        cleanup();
-        reject(new Error("Deriv API request timed out"));
-      }, timeoutMs);
-
-      const handler = (message: DerivWsMessage) => {
-        if (message.error) {
-          cleanup();
-          reject(new Error(message.error.message));
-          return;
-        }
-
-        if (expect && message.msg_type && !expect.includes(message.msg_type)) {
-          return;
-        }
-
-        if (message.subscription?.id) {
-          this.subscriptions.add(message.subscription.id);
-        }
-
-        cleanup();
-        resolve(message);
-      };
-
-      const cleanup = () => {
-        window.clearTimeout(timeout);
-        this.messageHandlers.delete(handler);
-      };
-
-      this.messageHandlers.add(handler);
-      this.ws.send(JSON.stringify(request));
+      void this.connect()
+        .then(sendOnce)
+        .catch(reject);
     });
   }
 

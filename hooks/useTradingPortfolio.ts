@@ -67,10 +67,30 @@ export function useTradingPortfolio() {
 
   const resolvePosition = useCallback((position: Position, exitPrice: number): ClosedPosition => {
     const lastDigit = getLastDigit(exitPrice);
+    const entryDigit = getLastDigit(position.entryPrice);
     const isEven = lastDigit % 2 === 0;
-    const won =
-      (position.direction === "even" && isEven) ||
-      (position.direction === "odd" && !isEven);
+
+    let won = false;
+    switch (position.direction) {
+      case "even":
+        won = isEven;
+        break;
+      case "odd":
+        won = !isEven;
+        break;
+      case "match":
+        won = lastDigit === entryDigit;
+        break;
+      case "differ":
+        won = lastDigit !== entryDigit;
+        break;
+      case "over":
+        won = lastDigit > 4;
+        break;
+      case "under":
+        won = lastDigit <= 4;
+        break;
+    }
 
     const profit = won ? position.stake * PAYOUT_RATE : -position.stake;
 

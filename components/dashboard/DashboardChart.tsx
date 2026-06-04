@@ -16,6 +16,7 @@ import {
 } from "lightweight-charts";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import type { ChartSettings } from "@/lib/dashboard/chart-settings";
+import { getChartAppearance, type ChartThemeMode } from "@/lib/dashboard/chart-theme";
 import type { ChartDisplayData } from "@/lib/deriv/types";
 
 export type DashboardChartHandle = {
@@ -27,6 +28,7 @@ type DashboardChartProps = {
   chartData: ChartDisplayData;
   settings: ChartSettings;
   symbol: string;
+  theme?: ChartThemeMode;
   loading?: boolean;
 };
 
@@ -59,7 +61,7 @@ function downloadBlob(filename: string, content: string, type: string) {
 }
 
 export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartProps>(
-  function DashboardChart({ chartData, settings, symbol, loading }, ref) {
+  function DashboardChart({ chartData, settings, symbol, theme = "dark", loading }, ref) {
     const containerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<IChartApi | null>(null);
     const seriesRef = useRef<ISeriesApi<SeriesType> | null>(null);
@@ -102,25 +104,24 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
       const initialWidth = container.clientWidth || window.innerWidth;
       const responsive = chartOptionsForWidth(initialWidth);
 
+      const appearance = getChartAppearance(theme);
+
       const chart = createChart(container, {
         autoSize: true,
         layout: {
           background: { type: ColorType.Solid, color: "transparent" },
-          textColor: "#8b9dc3",
+          textColor: appearance.layout.textColor,
           fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
           fontSize: responsive.layout.fontSize,
           attributionLogo: false,
         } as Record<string, unknown>,
-        grid: {
-          vertLines: { color: "rgba(255, 255, 255, 0.04)" },
-          horzLines: { color: "rgba(255, 255, 255, 0.04)" },
-        },
+        grid: appearance.grid,
         rightPriceScale: {
-          borderColor: "rgba(255, 255, 255, 0.08)",
+          borderColor: appearance.rightPriceScale.borderColor,
           ...responsive.rightPriceScale,
         },
         timeScale: {
-          borderColor: "rgba(255, 255, 255, 0.08)",
+          borderColor: appearance.timeScale.borderColor,
           timeVisible: true,
           minBarSpacing: 2,
           fixLeftEdge: false,
@@ -129,8 +130,16 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
         },
         crosshair: {
           mode: CrosshairMode.Normal,
-          vertLine: { color: "rgba(59, 130, 246, 0.35)", width: 1, style: LineStyle.Dashed },
-          horzLine: { color: "rgba(59, 130, 246, 0.45)", width: 1, style: LineStyle.Dashed },
+          vertLine: {
+            color: appearance.crosshair.vertLine.color,
+            width: 1,
+            style: LineStyle.Dashed,
+          },
+          horzLine: {
+            color: appearance.crosshair.horzLine.color,
+            width: 1,
+            style: LineStyle.Dashed,
+          },
         },
         handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true },
         handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
@@ -176,12 +185,43 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
       const chart = chartRef.current;
       if (!chart) return;
 
+      const appearance = getChartAppearance(theme);
       chart.applyOptions({
+        layout: { textColor: appearance.layout.textColor },
+        grid: appearance.grid,
+        rightPriceScale: { borderColor: appearance.rightPriceScale.borderColor },
+        timeScale: { borderColor: appearance.timeScale.borderColor },
         crosshair: {
           mode: settings.crosshairEnabled ? CrosshairMode.Normal : CrosshairMode.Hidden,
+          vertLine: { color: appearance.crosshair.vertLine.color },
+          horzLine: { color: appearance.crosshair.horzLine.color },
         },
       });
-    }, [settings.crosshairEnabled]);
+
+      const series = seriesRef.current;
+      const kind = seriesKindRef.current;
+      if (!series || !kind) return;
+
+      const narrow = (containerRef.current?.clientWidth ?? 900) < 900;
+      const { series: colors } = appearance;
+
+      if (kind === "line") {
+        series.applyOptions({
+          color: colors.lineColor,
+          crosshairMarkerBorderColor: colors.markerBorder,
+          crosshairMarkerBackgroundColor: colors.markerBg,
+        });
+      } else if (kind === "area") {
+        series.applyOptions({
+          lineColor: colors.lineColor,
+          topColor: colors.areaTopColor,
+          bottomColor: colors.areaBottomColor,
+          crosshairMarkerBorderColor: colors.markerBorder,
+          crosshairMarkerBackgroundColor: colors.markerBg,
+          priceLineColor: colors.priceLineColor,
+        });
+      }
+    }, [settings.crosshairEnabled, theme]);
 
     useEffect(() => {
       const chart = chartRef.current;
@@ -199,6 +239,8 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
           chart.removeSeries(seriesRef.current);
         }
 
+        const colors = getChartAppearance(theme).series;
+
         if (kind === "candle") {
           seriesRef.current = chart.addSeries(CandlestickSeries, {
             upColor: "#22c55e",
@@ -211,26 +253,26 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
         } else if (kind === "line") {
           const narrow = (containerRef.current?.clientWidth ?? 900) < 900;
           seriesRef.current = chart.addSeries(LineSeries, {
-            color: "#60a5fa",
+            color: colors.lineColor,
             lineWidth: narrow ? 1 : 2,
             crosshairMarkerRadius: narrow ? 3 : 5,
-            crosshairMarkerBorderColor: "#3b82f6",
-            crosshairMarkerBackgroundColor: "#0a0f16",
+            crosshairMarkerBorderColor: colors.markerBorder,
+            crosshairMarkerBackgroundColor: colors.markerBg,
             lastPriceAnimation: LastPriceAnimationMode.Continuous,
           });
         } else {
           const narrow = (containerRef.current?.clientWidth ?? 900) < 900;
           seriesRef.current = chart.addSeries(AreaSeries, {
-            lineColor: "#60a5fa",
-            topColor: "rgba(59, 130, 246, 0.28)",
-            bottomColor: "rgba(59, 130, 246, 0.02)",
+            lineColor: colors.lineColor,
+            topColor: colors.areaTopColor,
+            bottomColor: colors.areaBottomColor,
             lineWidth: narrow ? 1 : 2,
             crosshairMarkerRadius: narrow ? 3 : 5,
-            crosshairMarkerBorderColor: "#3b82f6",
-            crosshairMarkerBackgroundColor: "#0a0f16",
+            crosshairMarkerBorderColor: colors.markerBorder,
+            crosshairMarkerBackgroundColor: colors.markerBg,
             lastValueVisible: true,
             priceLineVisible: true,
-            priceLineColor: "rgba(59, 130, 246, 0.5)",
+            priceLineColor: colors.priceLineColor,
             priceLineStyle: LineStyle.Dashed,
             lastPriceAnimation: LastPriceAnimationMode.Continuous,
           });
@@ -287,7 +329,7 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
       }
 
       chart.timeScale().scrollToRealTime();
-    }, [chartData, settings.seriesType]);
+    }, [chartData, settings.seriesType, theme]);
 
     return (
       <div className="dash-chart-live-wrap">

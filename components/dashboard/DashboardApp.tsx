@@ -20,10 +20,26 @@ import {
   type ChartTimeframe,
 } from "@/lib/dashboard/chart-settings";
 import type { SessionUser } from "@/lib/auth/types";
+import type { Position } from "@/lib/dashboard/portfolio";
 
 type SideTab = "open" | "closed" | "transactions";
 type TradeMode = "auto" | "manual";
 type TradeType = "even-odd" | "match" | "over-under";
+
+const TRADE_DIRECTIONS: Record<TradeType, { primary: Position["direction"]; secondary: Position["direction"] }> = {
+  "even-odd": { primary: "even", secondary: "odd" },
+  match: { primary: "match", secondary: "differ" },
+  "over-under": { primary: "over", secondary: "under" },
+};
+
+const TRADE_DIRECTION_LABELS: Record<Position["direction"], string> = {
+  even: "Even",
+  odd: "Odd",
+  match: "Match",
+  differ: "Differ",
+  over: "Over",
+  under: "Under",
+};
 
 type DashboardAppProps = {
   user: SessionUser;
@@ -130,10 +146,9 @@ export function DashboardApp({ user }: DashboardAppProps) {
   }, [portfolio.closedPositions, ui]);
 
   const payoutPreview = stake * portfolio.payoutRate;
-  const canTrade =
-    tradeType === "even-odd" && stake > 0 && stake <= portfolio.balance && !portfolio.placing;
+  const canTrade = stake > 0 && stake <= portfolio.balance && !portfolio.placing;
 
-  const handleBuy = (direction: "even" | "odd") => {
+  const handleBuy = (direction: Position["direction"]) => {
     if (!canTrade || price <= 0) return;
 
     const result = portfolio.placeTrade({
@@ -151,7 +166,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
       setSideTab("open");
       setMobileView("positions");
       ui.pushNotification(
-        `${direction === "even" ? "Even" : "Odd"} contract placed`,
+        `${TRADE_DIRECTION_LABELS[direction]} contract placed`,
         `$${stake.toFixed(2)} stake on ${displayName}. Settles in 3 seconds.`,
       );
       if (ui.soundOn) {
@@ -161,7 +176,9 @@ export function DashboardApp({ user }: DashboardAppProps) {
           const gain = ctx.createGain();
           osc.connect(gain);
           gain.connect(ctx.destination);
-          osc.frequency.value = direction === "even" ? 520 : 620;
+          const isPrimary =
+            direction === TRADE_DIRECTIONS[tradeType].primary;
+          osc.frequency.value = isPrimary ? 520 : 620;
           gain.gain.value = 0.04;
           osc.start();
           osc.stop(ctx.currentTime + 0.08);
@@ -276,6 +293,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
                 chartData={chartData}
                 settings={chartSettings}
                 symbol={symbol}
+                theme={ui.theme}
                 loading={loadingHistory}
               />
               <DigitStats stats={digitStats} lastDigit={lastDigit} />
@@ -323,11 +341,12 @@ export function DashboardApp({ user }: DashboardAppProps) {
           </div>
 
           <TradePanelActions
+            tradeType={tradeType}
             payoutPreview={payoutPreview}
             placing={portfolio.placing}
             canTrade={canTrade}
-            onBuyEven={() => handleBuy("even")}
-            onBuyOdd={() => handleBuy("odd")}
+            onBuyPrimary={() => handleBuy(TRADE_DIRECTIONS[tradeType].primary)}
+            onBuySecondary={() => handleBuy(TRADE_DIRECTIONS[tradeType].secondary)}
           />
         </aside>
         </div>

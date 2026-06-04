@@ -36,12 +36,19 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
   const candlesRef = useRef<CandlePoint[]>([]);
   const granularityRef = useRef<number | null>(timeframeToGranularity(initialTimeframe));
   const unsubscribeTicksRef = useRef<(() => void) | null>(null);
+  const symbolRef = useRef(DEFAULT_SYMBOL);
+  const displayNameRef = useRef("Volatility 10 (1s) Index");
+  const timeframeRef = useRef<ChartTimeframe>(initialTimeframe);
+  const wasConnectedRef = useRef(false);
+  const marketsReadyRef = useRef(false);
 
   const [markets, setMarkets] = useState<DerivMarket[]>([]);
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
   const [displayName, setDisplayName] = useState("Volatility 10 (1s) Index");
   const [timeframe, setTimeframeState] = useState<ChartTimeframe>(initialTimeframe);
-  const [status, setStatus] = useState<"connecting" | "connected" | "error">("connecting");
+  const [status, setStatus] = useState<"connecting" | "connected" | "reconnecting" | "error">(
+    "connecting",
+  );
   const [error, setError] = useState<string | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(true);
 
@@ -52,6 +59,10 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
   const [digitStats, setDigitStats] = useState(emptyDigitStats());
   const [lastDigit, setLastDigit] = useState(0);
   const [recentTicks, setRecentTicks] = useState<number[]>([]);
+
+  symbolRef.current = symbol;
+  displayNameRef.current = displayName;
+  timeframeRef.current = timeframe;
 
   const applyTickWindow = useCallback((prices: number[], times: number[]) => {
     const trimmed = trimTickWindow(prices, times);
@@ -120,6 +131,7 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
       granularityRef.current = granularity;
 
       try {
+        await client.connect();
         await client.forgetAll();
 
         if (granularity) {
@@ -147,8 +159,13 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
         setDisplayName(nextDisplayName);
         setTimeframeState(nextTimeframe);
         setStatus("connected");
+        wasConnectedRef.current = true;
       } catch (err) {
-        setStatus("error");
+        if (wasConnectedRef.current) {
+          setStatus("reconnecting");
+        } else {
+          setStatus("error");
+        }
         setError(err instanceof Error ? err.message : "Failed to load market data");
       } finally {
         setLoadingHistory(false);
@@ -160,44 +177,97 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
   const loadSymbolRef = useRef(loadSymbol);
   loadSymbolRef.current = loadSymbol;
 
+  const restoreStream = useCallback(() => {
+    void loadSymbolRef.current(
+      symbolRef.current,
+      displayNameRef.current,
+      timeframeRef.current,
+    );
+  }, []);
+
+  const bootstrapRef = useRef<() => Promise<void>>(async () => {});
+
   useEffect(() => {
     const client = new DerivWsClient();
     clientRef.current = client;
     let cancelled = false;
 
-    (async () => {
-      try {
-        setStatus("connecting");
-        await client.connect();
+    const bootstrap = async () => {
+      setStatus("connecting");
+      setError(null);
+      await client.connect();
 
-        const activeSymbols = await client.getActiveSymbols();
-        if (cancelled) return;
+      const activeSymbols = await client.getActiveSymbols();
+      if (cancelled) return;
 
-        const volatilityMarkets = parseVolatilityMarkets(activeSymbols);
-        setMarkets(volatilityMarkets);
+      const volatilityMarkets = parseVolatilityMarkets(activeSymbols);
+      setMarkets(volatilityMarkets);
+      marketsReadyRef.current = volatilityMarkets.length > 0;
 
-        const initial =
-          volatilityMarkets.find((market) => market.symbol === DEFAULT_SYMBOL) ??
-          volatilityMarkets[0];
+      const initial =
+        volatilityMarkets.find((market) => market.symbol === DEFAULT_SYMBOL) ??
+        volatilityMarkets[0];
 
-        if (!initial) throw new Error("No volatility markets available from Deriv");
+      if (!initial) throw new Error("No volatility markets available from Deriv");
 
-        await loadSymbolRef.current(initial.symbol, initial.displayName, initialTimeframe);
-      } catch (err) {
+      await loadSymbolRef.current(initial.symbol, initial.displayName, initialTimeframe);
+    };
+
+    bootstrapRef.current = bootstrap;
+
+    const offConnection = client.onConnectionChange((connected) => {
+      if (cancelled) return;
+      if (!connected && wasConnectedRef.current) {
+        setStatus("reconnecting");
+        setError(null);
+      }
+    });
+
+    const offReconnect = client.onReconnect(() => {
+      if (cancelled) return;
+      if (marketsReadyRef.current) {
+        restoreStream();
+        return;
+      }
+      void bootstrap().catch((err) => {
         if (cancelled) return;
         setStatus("error");
         setError(err instanceof Error ? err.message : "Failed to connect to Deriv");
         setLoadingHistory(false);
-      }
-    })();
+      });
+    });
+
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible" || cancelled) return;
+      void client.ping().catch(() => {
+        if (marketsReadyRef.current) {
+          restoreStream();
+        } else {
+          void bootstrapRef.current();
+        }
+      });
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+
+    void bootstrap().catch((err) => {
+      if (cancelled) return;
+      setStatus("error");
+      setError(err instanceof Error ? err.message : "Failed to connect to Deriv");
+      setLoadingHistory(false);
+    });
 
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      offConnection();
+      offReconnect();
       unsubscribeTicksRef.current?.();
       client.disconnect();
       clientRef.current = null;
+      wasConnectedRef.current = false;
     };
-  }, [initialTimeframe]);
+  }, [initialTimeframe, restoreStream]);
 
   const selectMarket = useCallback(
     (nextSymbol: string) => {
@@ -234,4 +304,4 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
     selectMarket,
     setTimeframe,
   };
-}
+};

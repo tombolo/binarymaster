@@ -103,7 +103,11 @@ export function ChartMarketBar({
             </>
           ) : (
             <span className="dash-live-tick-item dash-live-tick-item--status">
-              {status === "connecting" ? "Connecting…" : error || "Offline"}
+              {status === "connecting"
+                ? "Connecting…"
+                : status === "reconnecting"
+                  ? "Reconnecting…"
+                  : error || "Offline"}
             </span>
           )}
         </div>

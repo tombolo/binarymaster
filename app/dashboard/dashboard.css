@@ -42,18 +42,25 @@
 
 .dash-side-content::-webkit-scrollbar,
 .dash-trade-inner::-webkit-scrollbar {
-  width: 6px;
+  width: 4px;
 }
 
 .dash-side-content::-webkit-scrollbar-thumb,
 .dash-trade-inner::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  border: none;
+}
+
+.dash-side-content::-webkit-scrollbar-thumb:hover,
+.dash-trade-inner::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .dash-side-content::-webkit-scrollbar-track,
 .dash-trade-inner::-webkit-scrollbar-track {
   background: transparent;
+  border: none;
 }
 
 /* ── Header ── */
@@ -316,6 +323,28 @@
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.04),
     0 20px 50px rgba(0, 0, 0, 0.5);
+}
+
+.dash-profile-menu--portal {
+  position: fixed;
+  top: calc(var(--dash-header-h, 52px) + 8px);
+  right: max(12px, env(safe-area-inset-right, 0px));
+  left: max(12px, env(safe-area-inset-left, 0px));
+  width: auto;
+  min-width: 0;
+  max-width: min(320px, calc(100vw - 24px));
+  margin-left: auto;
+  z-index: 1000;
+  max-height: calc(100dvh - var(--dash-header-h, 52px) - 24px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 901px) {
+  .dash-profile-menu--portal {
+    left: auto;
+    width: min(280px, calc(100vw - 24px));
+  }
 }
 
 .dash-profile-menu-head {
@@ -1214,7 +1243,17 @@
   -webkit-overflow-scrolling: touch;
   padding-bottom: 14px;
   opacity: 1;
+  outline: none;
+  box-shadow: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
   transition: opacity calc(var(--dash-panel-duration) * 0.55) var(--dash-panel-ease) 0.08s;
+}
+
+.dash-trade-inner:focus,
+.dash-trade-inner:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .dash-trade.is-collapsed .dash-trade-inner,
@@ -1302,6 +1341,11 @@
   outline: none;
   border-color: var(--dash-blue);
   box-shadow: 0 0 0 2px var(--dash-blue-dim);
+}
+
+.dash-trade-type-select:focus:not(:focus-visible) {
+  box-shadow: none;
+  border-color: var(--dash-border);
 }
 
 .dash-stake-section {
@@ -1441,7 +1485,8 @@
   min-width: 0;
   padding: 10px 0 14px;
   margin-top: auto;
-  border-top: 1px solid var(--dash-border);
+  border-top: none;
+  box-shadow: 0 -1px 0 var(--dash-border);
   background: var(--dash-panel);
   opacity: 1;
   transition: opacity calc(var(--dash-panel-duration) * 0.55) var(--dash-panel-ease) 0.08s;
@@ -1652,7 +1697,7 @@
 @media (max-width: 900px) {
   .dash {
     --dash-header-h: 52px;
-    --dash-mobile-bar-h: 56px;
+    --dash-mobile-bar-h: 64px;
     --dash-mobile-content-h: calc(100dvh - var(--dash-header-h) - var(--dash-mobile-bar-h));
     --dash-mobile-chart-h: calc(var(--dash-mobile-content-h) * 0.5);
     --dash-mobile-trade-h: calc(var(--dash-mobile-content-h) * 0.5);
@@ -1824,6 +1869,17 @@
     overflow-x: hidden;
     padding-bottom: 6px;
     gap: 9px;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dash-mobile-trading .dash-trade-inner:focus,
+  .dash-mobile-trading .dash-trade-inner:focus-visible {
+    outline: none;
+  }
+
+  .dash-mobile-trading .dash-trade-actions {
+    box-shadow: none;
   }
 
   .dash-mobile-trading .dash-mode-toggle {
@@ -2144,11 +2200,19 @@
     right: 0;
     bottom: 0;
     z-index: 100;
-    height: 56px;
-    padding: 0 8px env(safe-area-inset-bottom, 0);
-    background: #0c1219;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0));
+    background: rgba(12, 18, 25, 0.96);
     border-top: 1px solid var(--dash-border);
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px);
+  }
+
+  .dash-mobile-bar-inner {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
   }
 
   .dash-mobile-bar-item {
@@ -2157,46 +2221,85 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    padding: 6px 4px;
-    border: none;
-    border-radius: 10px;
-    background: transparent;
+    gap: 4px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: var(--dash-panel2);
     color: var(--dash-muted);
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: 0.02em;
     cursor: pointer;
     position: relative;
-    transition: color 0.15s ease, background 0.15s ease;
+    transition:
+      color 0.2s ease,
+      background 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.15s ease;
+  }
+
+  .dash-mobile-bar-item:active:not(.is-active) {
+    transform: scale(0.98);
   }
 
   .dash-mobile-bar-item.is-active {
-    color: var(--dash-blue);
+    color: var(--dash-text);
     background: var(--dash-blue-dim);
+    border-color: rgba(59, 130, 246, 0.45);
+    box-shadow:
+      0 0 0 1px rgba(59, 130, 246, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
-  .dash-mobile-bar-icon {
-    font-size: 18px;
-    line-height: 1;
+  .dash-mobile-bar-item.is-active .dash-mobile-bar-label {
+    color: var(--dash-blue);
+    font-weight: 700;
+  }
+
+  .dash-mobile-bar-item.is-active .dash-mobile-bar-svg {
+    color: var(--dash-blue);
+  }
+
+  .dash-mobile-bar-icon-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+  }
+
+  .dash-mobile-bar-svg {
+    width: 22px;
+    height: 22px;
+    color: var(--dash-muted);
+    transition: color 0.2s ease;
+  }
+
+  .dash-mobile-bar-label {
+    line-height: 1.2;
+    white-space: nowrap;
   }
 
   .dash-mobile-bar-badge {
     position: absolute;
-    top: 4px;
-    right: calc(50% - 22px);
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
+    top: -5px;
+    right: -8px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
     border-radius: 100px;
-    background: var(--dash-blue);
+    background: var(--dash-red);
     color: #fff;
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 700;
-    line-height: 16px;
+    line-height: 18px;
     text-align: center;
+    border: 2px solid #0c1219;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.45);
   }
 
   .dash-profile-meta {
@@ -2210,18 +2313,6 @@
 
   .dash-profile-chevron {
     display: none;
-  }
-
-  .dash-profile-menu {
-    position: fixed;
-    top: calc(var(--dash-header-h) + 8px);
-    right: 8px;
-    left: 8px;
-    bottom: auto;
-    width: auto;
-    min-width: 0;
-    max-width: none;
-    z-index: 150;
   }
 
   .dash-notif-menu {
@@ -2716,7 +2807,32 @@
 }
 
 .dash--light .dash-chart-wrap {
-  background-color: #f1f5f9;
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.dash--light .dash-chart-toolbar {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+.dash--light .dash-chart-loading {
+  background: rgba(248, 250, 252, 0.82);
+  color: var(--dash-muted);
+}
+
+.dash--light .dash-tool-btn {
+  color: var(--dash-muted);
+}
+
+.dash--light .dash-tool-btn:hover,
+.dash--light .dash-tool-btn.is-active {
+  background: var(--dash-blue-dim);
+  color: var(--dash-blue);
 }
 
 .dash--light .dash-header,
@@ -2724,6 +2840,44 @@
 .dash--light .dash-trade,
 .dash--light .dash-center {
   background: var(--dash-panel);
+}
+
+.dash--light .dash-mobile-bar {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 -4px 24px rgba(15, 23, 42, 0.08);
+}
+
+.dash--light .dash-mobile-bar-item {
+  background: #f1f5f9;
+}
+
+.dash--light .dash-mobile-bar-item.is-active {
+  background: var(--dash-blue-dim);
+}
+
+.dash--light .dash-mobile-bar-badge {
+  border-color: #fff;
+}
+
+.dash--light .dash-profile-menu {
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+}
+
+.dash--light .dash-profile-menu-head {
+  background: linear-gradient(160deg, rgba(59, 130, 246, 0.1) 0%, rgba(248, 250, 252, 0.95) 100%);
+}
+
+.dash--light .dash-profile-menu-balance {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.dash--light .dash-profile-menu-item:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.dash--light .dash-profile-menu-icon {
+  background: rgba(15, 23, 42, 0.04);
 }
 
 /* Hide TradingView attribution link only (not the chart — root uses tv-lightweight-charts) */

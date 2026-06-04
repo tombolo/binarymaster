@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { LogoMark } from "@/components/home/Logo";
 import type { DashModal, DashNotification } from "@/hooks/useDashboardUi";
 
@@ -67,13 +68,20 @@ export function DashboardHeader({
   const accountRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
       const target = event.target as Node;
       if (accountOpen && !accountRef.current?.contains(target)) onToggleAccount();
       if (notifOpen && !notifRef.current?.contains(target)) onToggleNotif();
-      if (profileOpen && !profileRef.current?.contains(target)) onToggleProfile();
+      if (
+        profileOpen &&
+        !profileRef.current?.contains(target) &&
+        !profileMenuRef.current?.contains(target)
+      ) {
+        onToggleProfile();
+      }
     };
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
@@ -308,47 +316,54 @@ export function DashboardHeader({
                 ▾
               </span>
             </button>
-            {profileOpen && (
-              <div className="dash-header-menu dash-profile-menu" role="menu">
-                <div className="dash-profile-menu-head">
-                  <span className="dash-profile-avatar dash-profile-avatar--lg">{userInitial}</span>
-                  <div className="dash-profile-menu-user">
-                    <strong>{userName}</strong>
-                    <span>{userEmail}</span>
-                    <span className="dash-profile-menu-tag">Demo USD</span>
-                  </div>
-                </div>
-                <div className="dash-profile-menu-balance">
-                  <span>Balance</span>
-                  <strong>$ {formatMoney(balance)}</strong>
-                </div>
-                <div className="dash-profile-menu-divider" />
-                <button type="button" className="dash-profile-menu-item" role="menuitem">
-                  <span className="dash-profile-menu-icon" aria-hidden>
-                    ⚙
-                  </span>
-                  Profile settings
-                </button>
-                <button type="button" className="dash-profile-menu-item" role="menuitem">
-                  <span className="dash-profile-menu-icon" aria-hidden>
-                    🛡
-                  </span>
-                  Security
-                </button>
-                <div className="dash-profile-menu-divider" />
-                <button
-                  type="button"
-                  className="dash-profile-menu-item dash-profile-menu-item--danger"
-                  role="menuitem"
-                  onClick={handleSignOut}
+            {profileOpen &&
+              typeof document !== "undefined" &&
+              createPortal(
+                <div
+                  ref={profileMenuRef}
+                  className="dash-header-menu dash-profile-menu dash-profile-menu--portal"
+                  role="menu"
                 >
-                  <span className="dash-profile-menu-icon" aria-hidden>
-                    ⎋
-                  </span>
-                  Sign out
-                </button>
-              </div>
-            )}
+                  <div className="dash-profile-menu-head">
+                    <span className="dash-profile-avatar dash-profile-avatar--lg">{userInitial}</span>
+                    <div className="dash-profile-menu-user">
+                      <strong>{userName}</strong>
+                      <span>{userEmail}</span>
+                      <span className="dash-profile-menu-tag">Demo USD</span>
+                    </div>
+                  </div>
+                  <div className="dash-profile-menu-balance">
+                    <span>Balance</span>
+                    <strong>$ {formatMoney(balance)}</strong>
+                  </div>
+                  <div className="dash-profile-menu-divider" />
+                  <button type="button" className="dash-profile-menu-item" role="menuitem">
+                    <span className="dash-profile-menu-icon" aria-hidden>
+                      ⚙
+                    </span>
+                    Profile settings
+                  </button>
+                  <button type="button" className="dash-profile-menu-item" role="menuitem">
+                    <span className="dash-profile-menu-icon" aria-hidden>
+                      🛡
+                    </span>
+                    Security
+                  </button>
+                  <div className="dash-profile-menu-divider" />
+                  <button
+                    type="button"
+                    className="dash-profile-menu-item dash-profile-menu-item--danger"
+                    role="menuitem"
+                    onClick={handleSignOut}
+                  >
+                    <span className="dash-profile-menu-icon" aria-hidden>
+                      ⎋
+                    </span>
+                    Sign out
+                  </button>
+                </div>,
+                document.body,
+              )}
           </div>
         </div>
       </header>
