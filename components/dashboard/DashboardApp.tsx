@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChatAssistant } from "./ChatAssistant";
+import { ChartMarketBar } from "./ChartMarketBar";
 import { ChartToolbar } from "./ChartToolbar";
 import { DashModal } from "./DashModal";
 import { DashboardChart, type DashboardChartHandle } from "./DashboardChart";
@@ -48,7 +49,6 @@ export function DashboardApp({ user }: DashboardAppProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
   const [chartSettings, setChartSettings] = useState<ChartSettings>(DEFAULT_CHART_SETTINGS);
-  const marketRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<DashboardChartHandle>(null);
 
   const ui = useDashboardUi();
@@ -70,15 +70,6 @@ export function DashboardApp({ user }: DashboardAppProps) {
     selectMarket,
     setTimeframe,
   } = useDerivMarket(chartSettings.timeframe);
-
-  useEffect(() => {
-    if (!marketOpen) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!marketRef.current?.contains(event.target as Node)) setMarketOpen(false);
-    };
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, [marketOpen]);
 
   const connectedNotifiedRef = useRef(false);
 
@@ -191,9 +182,6 @@ export function DashboardApp({ user }: DashboardAppProps) {
     setChartSettings((prev) => ({ ...prev, ...patch }));
   };
 
-  const changeSign = priceChange >= 0 ? "+" : "-";
-  const changeColorClass = priceChange >= 0 ? "dash-price-change--up" : "dash-price-change--down";
-
   return (
     <div
       className={`dash dash--${ui.theme}${ui.aiOpen ? " dash--ai-open" : ""}${mobileNavOpen ? " dash--mobile-nav-open" : ""}`}
@@ -260,56 +248,20 @@ export function DashboardApp({ user }: DashboardAppProps) {
           className={`dash-mobile-trading${mobileView === "trade" ? " dash-mobile-active" : ""}`}
         >
         <main className="dash-center">
-          <div className="dash-chart-head">
-            <div className="dash-market-picker" ref={marketRef}>
-              <button
-                type="button"
-                className="dash-asset-pill"
-                onClick={() => setMarketOpen((open) => !open)}
-                aria-expanded={marketOpen}
-                aria-haspopup="listbox"
-              >
-                {displayName}
-                <span className="dash-chevron">▾</span>
-              </button>
-              {marketOpen && (
-                <ul className="dash-market-menu" role="listbox" aria-label="Volatility markets">
-                  {markets.map((market) => (
-                    <li key={market.symbol} role="option" aria-selected={market.symbol === symbol}>
-                      <button
-                        type="button"
-                        className={`dash-market-option${market.symbol === symbol ? " is-active" : ""}`}
-                        onClick={() => {
-                          selectMarket(market.symbol);
-                          setMarketOpen(false);
-                        }}
-                      >
-                        {market.displayName}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div className="dash-price-block">
-              <span className="dash-price">
-                {status === "connected" ? formatPrice(price) : status === "connecting" ? "…" : "—"}
-              </span>
-              <span className={`dash-price-change ${changeColorClass}`}>
-                {status === "connected" ? (
-                  <>
-                    {changeSign}
-                    {formatPrice(Math.abs(priceChange))} ({changeSign}
-                    {Math.abs(priceChangePct).toFixed(2)}%)
-                  </>
-                ) : error ? (
-                  error
-                ) : (
-                  "Connecting…"
-                )}
-              </span>
-            </div>
-          </div>
+          <ChartMarketBar
+            markets={markets}
+            symbol={symbol}
+            displayName={displayName}
+            status={status}
+            error={error}
+            price={price}
+            priceChange={priceChange}
+            priceChangePct={priceChangePct}
+            marketOpen={marketOpen}
+            onMarketOpenChange={setMarketOpen}
+            onSelectMarket={selectMarket}
+            formatPrice={formatPrice}
+          />
 
           <div className="dash-chart-area">
             <ChartToolbar

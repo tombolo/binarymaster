@@ -22,6 +22,12 @@ type TradePanelProps = {
 
 const STAKE_PRESETS = [1, 5, 10, 25, 50, 100];
 
+const TRADE_TYPES: { id: TradePanelProps["tradeType"]; label: string }[] = [
+  { id: "even-odd", label: "Even / Odd" },
+  { id: "match", label: "Match / Differ" },
+  { id: "over-under", label: "Over / Under" },
+];
+
 function RiskInput({
   label,
   value,
@@ -88,28 +94,20 @@ export function TradePanel({
         </button>
       </div>
 
-      <div className="dash-type-tabs">
-        <button
-          type="button"
-          className={tradeType === "even-odd" ? "is-active" : ""}
-          onClick={() => onTradeTypeChange("even-odd")}
+      <div className="dash-trade-type-field">
+        <label htmlFor="dash-trade-type">Trade type</label>
+        <select
+          id="dash-trade-type"
+          className="dash-trade-type-select"
+          value={tradeType}
+          onChange={(e) => onTradeTypeChange(e.target.value as TradePanelProps["tradeType"])}
         >
-          Even / Odd
-        </button>
-        <button
-          type="button"
-          className={tradeType === "match" ? "is-active" : ""}
-          onClick={() => onTradeTypeChange("match")}
-        >
-          Match / Differ
-        </button>
-        <button
-          type="button"
-          className={tradeType === "over-under" ? "is-active" : ""}
-          onClick={() => onTradeTypeChange("over-under")}
-        >
-          Over / Under
-        </button>
+          {TRADE_TYPES.map((type) => (
+            <option key={type.id} value={type.id}>
+              {type.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="dash-stake-section">
