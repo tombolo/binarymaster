@@ -1510,9 +1510,12 @@
     position: relative;
     z-index: 4;
   }
-  .hero-live-stage-wrap .hero-forex-img {
+  .hero-visual-composite {
     max-width: 100%;
     margin-bottom: 20px;
+    min-height: 240px;
+  }
+  .hero-live-stage-wrap .hero-forex-img {
     z-index: 10;
   }
   .hero-stats-panel {
@@ -1706,15 +1709,42 @@
 .hero-live-tick-up { color: var(--green); }
 .hero-live-tick-dn { color: var(--red); }
 
-/* Hero image — bare image, no frame/container */
-.hero-live-stage-wrap .hero-forex-img {
-  display: block;
+/* Hero visual — animated chart behind trader image */
+.hero-visual-composite {
+  position: relative;
   width: 100%;
   max-width: 520px;
-  height: auto;
   margin: 0 auto;
+  aspect-ratio: 1 / 1;
+  min-height: 280px;
+}
+
+.hero-chart-bg {
+  position: absolute;
+  inset: 8% 4% 12% 4%;
+  z-index: 0;
+  opacity: 0.5;
+  overflow: hidden;
+  border-radius: 12px;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 92% 88% at 50% 50%, #000 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 92% 88% at 50% 50%, #000 40%, transparent 100%);
+}
+
+.hero-chart-bg canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-live-stage-wrap .hero-forex-img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  object-position: center;
+  object-position: center bottom;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -2485,9 +2515,9 @@
     max-width: 100%;
     z-index: 8;
   }
-  .hero-live-stage-wrap .hero-forex-img {
-    z-index: 10;
+  .hero-visual-composite {
     margin-bottom: 24px;
+    min-height: 220px;
   }
 
   .section-title {
@@ -2646,9 +2676,9 @@
     align-items: flex-start;
     gap: 6px;
   }
-  .hero-live-stage-wrap .hero-forex-img {
-    z-index: 10;
+  .hero-visual-composite {
     margin-bottom: 28px;
+    min-height: 200px;
   }
 }
 

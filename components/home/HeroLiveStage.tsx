@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { HERO_FOREX_IMAGE } from "@/lib/assets";
+import { HeroChartBackground } from "./HeroChartBackground";
 import { ScrollReveal } from "./ScrollReveal";
 
 const STREAM_TICKER = [
@@ -38,16 +39,19 @@ export function HeroLiveStage() {
         </div>
       </div>
 
-      <Image
-        src={HERO_FOREX_IMAGE}
-        alt="Binary trading — professional trader with global markets"
-        width={520}
-        height={520}
-        sizes="(max-width: 900px) 88vw, 36vw"
-        priority
-        unoptimized
-        className="hero-forex-img"
-      />
+      <div className="hero-visual-composite">
+        <HeroChartBackground />
+        <Image
+          src={HERO_FOREX_IMAGE}
+          alt="Binary trading — professional trader with global markets"
+          width={520}
+          height={520}
+          sizes="(max-width: 900px) 88vw, 36vw"
+          priority
+          unoptimized
+          className="hero-forex-img"
+        />
+      </div>
     </ScrollReveal>
   );
 }
