@@ -46,9 +46,9 @@ export function ChartMarketBar({
     };
   }, [marketOpen, onMarketOpenChange]);
 
-  const streamTicks =
+  const latestTick =
     status === "connected" && recentTicks.length > 0
-      ? recentTicks
+      ? recentTicks[recentTicks.length - 1]
       : null;
 
   return (
@@ -90,12 +90,17 @@ export function ChartMarketBar({
           Live
         </span>
         <div className="dash-live-ticks">
-          {streamTicks ? (
-            streamTicks.map((tick, index) => (
-              <span key={`${tick}-${index}`} className="dash-live-tick-item">
-                {formatPrice(tick)}
+          {latestTick != null ? (
+            <>
+              <span className="dash-live-tick-item dash-live-tick-item--current">
+                {formatPrice(latestTick)}
               </span>
-            ))
+              {recentTicks.slice(0, -1).map((tick, index) => (
+                <span key={`hist-${tick}-${index}`} className="dash-live-tick-item dash-live-tick-item--hist">
+                  {formatPrice(tick)}
+                </span>
+              ))}
+            </>
           ) : (
             <span className="dash-live-tick-item dash-live-tick-item--status">
               {status === "connecting" ? "Connecting…" : error || "Offline"}

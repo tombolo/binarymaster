@@ -263,14 +263,14 @@ export function DashboardApp({ user }: DashboardAppProps) {
           />
 
           <div className="dash-chart-area">
-            <ChartToolbar
-              settings={chartSettings}
-              disabled={loadingHistory || status !== "connected"}
-              onTimeframeChange={handleTimeframeChange}
-              onSettingsChange={handleChartSettingsChange}
-              onDownload={() => chartRef.current?.downloadPng()}
-            />
             <div className={`dash-chart-wrap${chartSettings.drawMode ? " is-draw-mode" : ""}`}>
+              <ChartToolbar
+                settings={chartSettings}
+                disabled={loadingHistory || status !== "connected"}
+                onTimeframeChange={handleTimeframeChange}
+                onSettingsChange={handleChartSettingsChange}
+                onDownload={() => chartRef.current?.downloadPng()}
+              />
               <DashboardChart
                 ref={chartRef}
                 chartData={chartData}
