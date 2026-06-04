@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatAssistant } from "./ChatAssistant";
 import { ChartMarketBar } from "./ChartMarketBar";
 import { ChartToolbar } from "./ChartToolbar";
@@ -14,7 +14,7 @@ import { TradePanel, TradePanelActions } from "./TradePanel";
 import { useContractPayouts } from "@/hooks/useContractPayouts";
 import { useDashboardUi } from "@/hooks/useDashboardUi";
 import { useDerivMarket } from "@/hooks/useDerivMarket";
-import { useTradingPortfolio } from "@/hooks/useTradingPortfolio";
+import { TICK_DURATION_MS, useTradingPortfolio } from "@/hooks/useTradingPortfolio";
 import { DEFAULT_TRADE_BARRIERS, type TradeBarriers } from "@/lib/deriv/contracts";
 import { DEFAULT_DURATION_TICKS } from "@/lib/deriv/proposal";
 import type { ContractQuote } from "@/lib/deriv/proposal";
@@ -74,6 +74,9 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
   const [marketOpen, setMarketOpen] = useState(false);
   const [chartSettings, setChartSettings] = useState<ChartSettings>(DEFAULT_CHART_SETTINGS);
   const chartRef = useRef<DashboardChartHandle>(null);
+  const [autoTradeDirection, setAutoTradeDirection] = useState<Position["direction"] | null>(null);
+  const autoTradeDirectionRef = useRef<Position["direction"] | null>(null);
+  const autoTradeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const ui = useDashboardUi(initialTheme);
   const portfolio = useTradingPortfolio();
@@ -163,14 +166,52 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
   const prevClosedRef = useRef(0);
   useEffect(() => {
     if (portfolio.closedPositions.length > prevClosedRef.current) {
-      const latest = portfolio.closedPositions[0];
-      ui.pushNotification(
-        latest.profit > 0 ? "Trade won" : "Trade lost",
-        `${latest.displayName} ${latest.direction} — ${latest.profit >= 0 ? "+" : ""}${latest.profit.toFixed(2)} USD`,
-      );
+      if (!autoTradeDirectionRef.current) {
+        const latest = portfolio.closedPositions[0];
+        ui.pushNotification(
+          latest.profit > 0 ? "Trade won" : "Trade lost",
+          `${latest.displayName} ${latest.direction} — ${latest.profit >= 0 ? "+" : ""}${latest.profit.toFixed(2)} USD`,
+        );
+      }
     }
     prevClosedRef.current = portfolio.closedPositions.length;
   }, [portfolio.closedPositions, ui]);
+
+  const stopAutoTrade = useCallback(
+    (message?: string) => {
+      if (autoTradeTimerRef.current) {
+        clearTimeout(autoTradeTimerRef.current);
+        autoTradeTimerRef.current = null;
+      }
+      autoTradeDirectionRef.current = null;
+      setAutoTradeDirection(null);
+      if (message) {
+        ui.pushNotification("Auto trade stopped", message);
+      }
+    },
+    [ui],
+  );
+
+  useEffect(() => {
+    if (tradeMode === "manual") {
+      stopAutoTrade();
+    }
+  }, [tradeMode, stopAutoTrade]);
+
+  useEffect(() => {
+    if (autoTradeDirectionRef.current) {
+      stopAutoTrade();
+    }
+  }, [tradeType, stopAutoTrade]);
+
+  useEffect(
+    () => () => {
+      if (autoTradeTimerRef.current) {
+        clearTimeout(autoTradeTimerRef.current);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (contractQuotes.primary.loading || stake <= 0) return;
@@ -223,67 +264,162 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
     }
   };
 
+  const executeSingleTrade = useCallback(
+    (
+      direction: Position["direction"],
+      options?: { notify?: boolean; revealPositions?: boolean },
+    ): boolean => {
+      const isPrimary = direction === TRADE_DIRECTIONS[tradeType].primary;
+      if (price <= 0 || !(isPrimary ? canTradePrimary : canTradeSecondary)) return false;
+
+      const quoteState = isPrimary ? contractQuotes.primary : contractQuotes.secondary;
+
+      if (quoteState.error || quoteState.loading) {
+        if (options?.notify !== false) {
+          ui.pushNotification("Quote unavailable", quoteState.error ?? "Waiting for Deriv proposal");
+        }
+        return false;
+      }
+
+      const quote: ContractQuote = {
+        proposalId: quoteState.proposalId,
+        askPrice: quoteState.askPrice,
+        payoutTotal: quoteState.payoutTotal,
+        profitAmount: quoteState.profitAmount,
+        profitPercent: quoteState.profitPercent,
+        displayValue: null,
+        spot: null,
+      };
+
+      const result = portfolio.placeTrade({
+        direction,
+        stake,
+        symbol,
+        displayName,
+        entryPrice: price,
+        targetProfit,
+        stopLoss,
+        quote,
+        barriers: tradeBarriers,
+        durationTicks: contractDurationTicks,
+      });
+
+      if (result.ok) {
+        if (options?.revealPositions !== false) {
+          setLeftOpen(true);
+          setSideTab("open");
+          setMobileView("positions");
+        }
+        if (options?.notify) {
+          ui.pushNotification(
+            `${TRADE_DIRECTION_LABELS[direction]} contract placed`,
+            `$${stake.toFixed(2)} stake → $${quote.payoutTotal.toFixed(2)} payout on ${displayName}.`,
+          );
+          if (ui.soundOn) {
+            try {
+              const ctx = new AudioContext();
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.frequency.value = isPrimary ? 520 : 620;
+              gain.gain.value = 0.04;
+              osc.start();
+              osc.stop(ctx.currentTime + 0.08);
+            } catch {
+              /* ignore audio errors */
+            }
+          }
+        }
+        return true;
+      }
+
+      if (options?.notify !== false) {
+        ui.pushNotification("Trade failed", result.error);
+      }
+      return false;
+    },
+    [
+      canTradePrimary,
+      canTradeSecondary,
+      contractDurationTicks,
+      contractQuotes.primary,
+      contractQuotes.secondary,
+      displayName,
+      portfolio,
+      price,
+      stake,
+      stopLoss,
+      symbol,
+      targetProfit,
+      tradeBarriers,
+      tradeType,
+      ui,
+    ],
+  );
+
+  const scheduleNextAutoTrade = useCallback(
+    (direction: Position["direction"]) => {
+      const delay = contractDurationTicks * TICK_DURATION_MS + 80;
+      autoTradeTimerRef.current = setTimeout(() => {
+        autoTradeTimerRef.current = null;
+        if (autoTradeDirectionRef.current !== direction || tradeMode !== "auto") return;
+
+        const isPrimary = direction === TRADE_DIRECTIONS[tradeType].primary;
+        const canTrade = isPrimary ? canTradePrimary : canTradeSecondary;
+        if (!canTrade) {
+          stopAutoTrade("Unable to continue — check balance or wait for quotes.");
+          return;
+        }
+
+        if (!executeSingleTrade(direction, { notify: false, revealPositions: false })) {
+          stopAutoTrade("Trade could not be placed.");
+          return;
+        }
+
+        scheduleNextAutoTrade(direction);
+      }, delay);
+    },
+    [
+      canTradePrimary,
+      canTradeSecondary,
+      contractDurationTicks,
+      executeSingleTrade,
+      stopAutoTrade,
+      tradeMode,
+      tradeType,
+    ],
+  );
+
   const handleBuy = (direction: Position["direction"]) => {
-    const isPrimary = direction === TRADE_DIRECTIONS[tradeType].primary;
-    if (price <= 0 || !(isPrimary ? canTradePrimary : canTradeSecondary)) return;
-
-    const quoteState = isPrimary ? contractQuotes.primary : contractQuotes.secondary;
-
-    if (quoteState.error || quoteState.loading) {
-      ui.pushNotification("Quote unavailable", quoteState.error ?? "Waiting for Deriv proposal");
+    if (tradeMode === "manual") {
+      executeSingleTrade(direction, { notify: true, revealPositions: true });
       return;
     }
 
-    const quote: ContractQuote = {
-      proposalId: quoteState.proposalId,
-      askPrice: quoteState.askPrice,
-      payoutTotal: quoteState.payoutTotal,
-      profitAmount: quoteState.profitAmount,
-      profitPercent: quoteState.profitPercent,
-      displayValue: null,
-      spot: null,
-    };
-
-    const result = portfolio.placeTrade({
-      direction,
-      stake,
-      symbol,
-      displayName,
-      entryPrice: price,
-      targetProfit,
-      stopLoss,
-      quote,
-      barriers: tradeBarriers,
-    });
-
-    if (result.ok) {
-      setLeftOpen(true);
-      setSideTab("open");
-      setMobileView("positions");
-      ui.pushNotification(
-        `${TRADE_DIRECTION_LABELS[direction]} contract placed`,
-        `$${stake.toFixed(2)} stake → $${quote.payoutTotal.toFixed(2)} payout on ${displayName}.`,
-      );
-      if (ui.soundOn) {
-        try {
-          const ctx = new AudioContext();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          const isPrimary =
-            direction === TRADE_DIRECTIONS[tradeType].primary;
-          osc.frequency.value = isPrimary ? 520 : 620;
-          gain.gain.value = 0.04;
-          osc.start();
-          osc.stop(ctx.currentTime + 0.08);
-        } catch {
-          /* ignore audio errors */
-        }
-      }
-    } else {
-      ui.pushNotification("Trade failed", result.error);
+    if (autoTradeDirectionRef.current === direction) {
+      stopAutoTrade("You stopped auto trading.");
+      return;
     }
+
+    stopAutoTrade();
+
+    const isPrimary = direction === TRADE_DIRECTIONS[tradeType].primary;
+    if (!(isPrimary ? canTradePrimary : canTradeSecondary)) return;
+
+    autoTradeDirectionRef.current = direction;
+    setAutoTradeDirection(direction);
+
+    if (!executeSingleTrade(direction, { notify: false, revealPositions: true })) {
+      stopAutoTrade();
+      return;
+    }
+
+    ui.pushNotification(
+      "Auto trade started",
+      `Repeating ${TRADE_DIRECTION_LABELS[direction]} every ${contractDurationTicks} tick${contractDurationTicks === 1 ? "" : "s"}. Tap the same button to stop.`,
+    );
+    scheduleNextAutoTrade(direction);
   };
 
   const handleTimeframeChange = (timeframe: ChartTimeframe) => {
@@ -459,6 +595,8 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
             primaryQuote={contractQuotes.primary}
             secondaryQuote={contractQuotes.secondary}
             placing={portfolio.placing}
+            tradeMode={tradeMode}
+            autoTradeDirection={autoTradeDirection}
             canTradePrimary={canTradePrimary}
             canTradeSecondary={canTradeSecondary}
             onBuyPrimary={() => handleBuy(TRADE_DIRECTIONS[tradeType].primary)}

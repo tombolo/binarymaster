@@ -2,6 +2,7 @@
 
 import type { ContractQuoteState } from "@/hooks/useContractPayouts";
 import { clampDigit, type TradeBarriers } from "@/lib/deriv/contracts";
+import type { Position } from "@/lib/dashboard/portfolio";
 
 type TradePanelProps = {
   tradeMode: "auto" | "manual";
@@ -366,6 +367,15 @@ const TRADE_ACTION_LABELS: Record<
   "over-under": { primary: "Over", secondary: "Under", primaryIcon: "↑", secondaryIcon: "↓" },
 };
 
+const TRADE_DIRECTIONS: Record<
+  TradePanelProps["tradeType"],
+  { primary: Position["direction"]; secondary: Position["direction"] }
+> = {
+  "even-odd": { primary: "even", secondary: "odd" },
+  match: { primary: "match", secondary: "differ" },
+  "over-under": { primary: "over", secondary: "under" },
+};
+
 function formatPayoutLabel(quote: ContractQuoteState) {
   if (quote.loading) {
     return { amount: "Loading…", pct: "Deriv proposal" };
@@ -384,6 +394,8 @@ export function TradePanelActions({
   primaryQuote,
   secondaryQuote,
   placing,
+  tradeMode,
+  autoTradeDirection,
   canTradePrimary,
   canTradeSecondary,
   onBuyPrimary,
@@ -393,21 +405,26 @@ export function TradePanelActions({
   primaryQuote: ContractQuoteState;
   secondaryQuote: ContractQuoteState;
   placing: boolean;
+  tradeMode: TradePanelProps["tradeMode"];
+  autoTradeDirection: Position["direction"] | null;
   canTradePrimary: boolean;
   canTradeSecondary: boolean;
   onBuyPrimary: () => void;
   onBuySecondary: () => void;
 }) {
   const labels = TRADE_ACTION_LABELS[tradeType];
+  const dirs = TRADE_DIRECTIONS[tradeType];
   const primary = formatPayoutLabel(primaryQuote);
   const secondary = formatPayoutLabel(secondaryQuote);
+  const primaryAuto = tradeMode === "auto" && autoTradeDirection === dirs.primary;
+  const secondaryAuto = tradeMode === "auto" && autoTradeDirection === dirs.secondary;
 
   return (
     <div className="dash-trade-actions">
       <button
         type="button"
-        className="dash-trade-btn dash-trade-btn--even"
-        disabled={!canTradePrimary}
+        className={`dash-trade-btn dash-trade-btn--even${primaryAuto ? " is-auto-active" : ""}`}
+        disabled={!canTradePrimary && !primaryAuto}
         onClick={onBuyPrimary}
       >
         <span className="dash-trade-btn-glow" aria-hidden />
@@ -424,8 +441,8 @@ export function TradePanelActions({
 
       <button
         type="button"
-        className="dash-trade-btn dash-trade-btn--odd"
-        disabled={!canTradeSecondary}
+        className={`dash-trade-btn dash-trade-btn--odd${secondaryAuto ? " is-auto-active" : ""}`}
+        disabled={!canTradeSecondary && !secondaryAuto}
         onClick={onBuySecondary}
       >
         <span className="dash-trade-btn-glow" aria-hidden />

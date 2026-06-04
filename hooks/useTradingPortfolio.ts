@@ -9,7 +9,8 @@ import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/
 import { emptySessionStats, sessionStatsFromClosed } from "@/lib/dashboard/portfolio";
 import { getLastDigit } from "@/lib/deriv/digits";
 
-const CONTRACT_DURATION_MS = 3000;
+/** Simulated contract length per tick (matches UI duration presets). */
+export const TICK_DURATION_MS = 3000;
 const BALANCE_SYNC_MS = 600;
 const STORAGE_ACCOUNT = "passtrades-account-type";
 
@@ -49,6 +50,7 @@ export type PlaceTradeInput = {
   stopLoss: number;
   quote: ContractQuote;
   barriers: TradeBarriers;
+  durationTicks: number;
 };
 
 export function useTradingPortfolio() {
@@ -291,7 +293,8 @@ export function useTradingPortfolio() {
         proposalId: input.quote.proposalId,
         contractDigit: contractDigitForDirection(input.direction, input.barriers),
         openedAt: Date.now(),
-        expiresAt: Date.now() + CONTRACT_DURATION_MS,
+        expiresAt:
+          Date.now() + Math.max(1, input.durationTicks) * TICK_DURATION_MS,
       };
 
       setOpenPositions((prev) => [position, ...prev]);

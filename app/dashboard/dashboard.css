@@ -3945,6 +3945,23 @@ a.dash-mobile-nav-item {
   box-shadow: 0 4px 16px rgba(239, 68, 68, 0.35);
 }
 
+.dash-trade-btn.is-auto-active .dash-trade-btn-content {
+  box-shadow:
+    0 0 0 2px rgba(59, 130, 246, 0.75),
+    0 0 18px rgba(59, 130, 246, 0.35);
+  animation: dashAutoTradePulse 1.4s ease-in-out infinite;
+}
+
+@keyframes dashAutoTradePulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.12);
+  }
+}
+
 .dash-trade-btn--even:not(:disabled):hover .dash-trade-btn-content {
   background: #16a34a;
 }
