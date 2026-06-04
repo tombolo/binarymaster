@@ -5,6 +5,7 @@ import { kesToUsd } from "@/lib/mpesa/config";
 import { addRealBalance } from "@/lib/account/real-balance";
 import { ensureTradingIndexes, saveTransaction } from "@/lib/trading/mongo-history";
 import type { Transaction } from "@/lib/dashboard/portfolio";
+import { maskPhone, mpesaLog, mpesaWarn } from "@/lib/mpesa/logger";
 
 const COLLECTION = "mpesa_deposits";
 
@@ -100,6 +101,14 @@ export async function createMpesaDeposit(input: {
   };
 
   await db.collection<MpesaDepositDocument>(COLLECTION).insertOne(doc);
+  mpesaLog("deposit:created", {
+    depositId: doc._id.toHexString(),
+    userId: input.userId,
+    checkoutRequestId: input.checkoutRequestId,
+    phone: maskPhone(input.phone),
+    amountKes: input.amountKes,
+    amountUsd: input.amountUsd,
+  });
   return toRecord(doc);
 }
 
@@ -161,26 +170,47 @@ function metadataReceipt(
 /** Process Safaricom STK callback; credits balance once on success. */
 export async function processMpesaStkCallback(payload: StkCallbackBody): Promise<void> {
   const callback = payload.Body?.stkCallback;
-  if (!callback?.CheckoutRequestID) return;
+  if (!callback?.CheckoutRequestID) {
+    mpesaWarn("callback:missing-checkout-id", {
+      hasBody: Boolean(payload.Body),
+      hasStkCallback: Boolean(payload.Body?.stkCallback),
+    });
+    return;
+  }
 
   const checkoutRequestId = callback.CheckoutRequestID;
+  mpesaLog("callback:processing", {
+    checkoutRequestId,
+    merchantRequestId: callback.MerchantRequestID ?? null,
+    resultCode: callback.ResultCode ?? null,
+    resultDesc: callback.ResultDesc ?? null,
+  });
   const db = await getDb();
   const doc = await db
     .collection<MpesaDepositDocument>(COLLECTION)
     .findOne({ checkoutRequestId });
 
   if (!doc) {
-    console.warn("[mpesa/callback] Unknown checkout request:", checkoutRequestId);
+    mpesaWarn("callback:unknown-checkout", { checkoutRequestId });
     return;
   }
 
-  if (doc.status === "completed") return;
+  if (doc.status === "completed") {
+    mpesaLog("callback:already-completed", { checkoutRequestId });
+    return;
+  }
 
   const resultCode = callback.ResultCode ?? -1;
   const resultDesc = callback.ResultDesc ?? "Unknown result";
   const now = Date.now();
 
   if (resultCode !== 0) {
+    mpesaLog("callback:payment-failed", {
+      checkoutRequestId,
+      resultCode,
+      resultDesc,
+      userId: doc.userId.toHexString(),
+    });
     await db.collection<MpesaDepositDocument>(COLLECTION).updateOne(
       { _id: doc._id, status: "pending" },
       {
@@ -217,9 +247,22 @@ export async function processMpesaStkCallback(payload: StkCallbackBody): Promise
     { returnDocument: "after" },
   );
 
-  if (!updated) return;
+  if (!updated) {
+    mpesaWarn("callback:update-skipped", {
+      checkoutRequestId,
+      reason: "no pending document updated (race or duplicate)",
+    });
+    return;
+  }
 
   const userId = doc.userId.toHexString();
+  mpesaLog("callback:payment-success", {
+    checkoutRequestId,
+    userId,
+    paidKes,
+    amountUsd,
+    receipt,
+  });
   await addRealBalance(userId, amountUsd);
   await ensureTradingIndexes();
 

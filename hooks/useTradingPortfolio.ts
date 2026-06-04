@@ -228,7 +228,13 @@ export function useTradingPortfolio() {
     > => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
 
+      const log = (step: string, details?: Record<string, unknown>) => {
+        console.log(`[mpesa-client] ${step}`, details ?? "");
+      };
+
       try {
+        log("stk-push:start", { amountKes: input.amountKes });
+
         const response = await fetch("/api/payments/mpesa/stk-push", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -242,12 +248,22 @@ export function useTradingPortfolio() {
           error?: string;
         };
 
+        log("stk-push:response", {
+          status: response.status,
+          ok: response.ok,
+          checkoutRequestId: data.checkoutRequestId ?? null,
+          error: data.error ?? null,
+          customerMessage: data.customerMessage ?? null,
+        });
+
         if (!response.ok || !data.checkoutRequestId) {
           return { ok: false, error: data.error ?? "STK push failed" };
         }
 
         const checkoutRequestId = data.checkoutRequestId;
         const customerMessage = data.customerMessage ?? "Check your phone for the M-Pesa prompt.";
+
+        log("poll:start", { checkoutRequestId, maxAttempts: 45 });
 
         for (let attempt = 0; attempt < 45; attempt += 1) {
           await sleep(2000);
@@ -263,7 +279,22 @@ export function useTradingPortfolio() {
           };
 
           if (!statusRes.ok) {
+            if (attempt % 5 === 0) {
+              log("poll:http-error", {
+                attempt: attempt + 1,
+                status: statusRes.status,
+                error: statusData.error ?? null,
+              });
+            }
             continue;
+          }
+
+          if (statusData.status !== "pending" || attempt % 5 === 0) {
+            log("poll:tick", {
+              attempt: attempt + 1,
+              paymentStatus: statusData.status ?? null,
+              resultDesc: statusData.resultDesc ?? null,
+            });
           }
 
           if (statusData.status === "completed") {
@@ -271,10 +302,12 @@ export function useTradingPortfolio() {
             skipRealSyncRef.current = true;
             await refreshRealBalance();
             await refreshTransactions();
+            log("poll:completed", { amountUsd });
             return { ok: true, amountUsd, customerMessage };
           }
 
           if (statusData.status === "failed") {
+            log("poll:failed", { resultDesc: statusData.resultDesc });
             return {
               ok: false,
               error: statusData.resultDesc ?? "Payment was declined or cancelled",
@@ -282,12 +315,14 @@ export function useTradingPortfolio() {
           }
         }
 
+        log("poll:timeout", { checkoutRequestId });
         return {
           ok: false,
           error:
             "Payment is still pending. If you completed M-Pesa, your balance will update shortly.",
         };
-      } catch {
+      } catch (err) {
+        console.error("[mpesa-client] stk-push:exception", err);
         return { ok: false, error: "Unable to start M-Pesa payment" };
       }
     },

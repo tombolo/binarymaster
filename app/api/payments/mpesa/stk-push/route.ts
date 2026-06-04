@@ -2,13 +2,24 @@ import { NextResponse } from "next/server";
 
 import { getSessionUser } from "@/lib/auth/session";
 import { isMpesaConfigured, getMpesaConfig, kesToUsd } from "@/lib/mpesa/config";
+import { maskPhone, mpesaLog, mpesaWarn, mpesaError } from "@/lib/mpesa/logger";
 import { normalizeMpesaPhone } from "@/lib/mpesa/phone";
 import { initiateStkPush } from "@/lib/mpesa/stk-push";
 import { createMpesaDeposit } from "@/lib/payments/mpesa-deposits";
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
+  mpesaLog("api/stk-push:start");
+
   try {
     if (!isMpesaConfigured()) {
+      mpesaWarn("api/stk-push:not-configured", {
+        hasKey: Boolean(process.env.MPESA_CONSUMER_KEY),
+        hasSecret: Boolean(process.env.MPESA_CONSUMER_SECRET),
+        hasShortcode: Boolean(process.env.MPESA_SHORTCODE),
+        hasPasskey: Boolean(process.env.MPESA_PASSKEY),
+        hasCallback: Boolean(process.env.MPESA_CALLBACK_URL),
+      });
       return NextResponse.json(
         {
           error:
@@ -20,14 +31,24 @@ export async function POST(request: Request) {
 
     const user = await getSessionUser();
     if (!user) {
+      mpesaLog("api/stk-push:unauthorized");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = (await request.json()) as { phone?: string; amountKes?: number };
-    const phone = normalizeMpesaPhone(body.phone ?? "");
+    const rawPhone = body.phone ?? "";
+    const phone = normalizeMpesaPhone(rawPhone);
     const amountKes = Math.round(Number(body.amountKes));
 
+    mpesaLog("api/stk-push:input", {
+      userId: user.id,
+      rawPhone: maskPhone(rawPhone.replace(/\D/g, "") || "empty"),
+      normalizedPhone: phone ? maskPhone(phone) : null,
+      amountKes,
+    });
+
     if (!phone) {
+      mpesaLog("api/stk-push:invalid-phone", { rawPhone: rawPhone.slice(0, 20) });
       return NextResponse.json(
         { error: "Enter a valid M-Pesa number (e.g. 0712345678 or 254712345678)" },
         { status: 400 },
@@ -48,6 +69,8 @@ export async function POST(request: Request) {
     const config = getMpesaConfig();
     const amountUsd = kesToUsd(amountKes, config.kesPerUsd);
 
+    mpesaLog("api/stk-push:calling-daraja", { amountKes, amountUsd, kesPerUsd: config.kesPerUsd });
+
     const stk = await initiateStkPush({
       phone,
       amountKes,
@@ -64,6 +87,14 @@ export async function POST(request: Request) {
       amountUsd,
     });
 
+    mpesaLog("api/stk-push:success", {
+      depositId: deposit.id,
+      checkoutRequestId: stk.checkoutRequestId,
+      merchantRequestId: stk.merchantRequestId,
+      customerMessage: stk.customerMessage,
+      durationMs: Date.now() - startedAt,
+    });
+
     return NextResponse.json({
       checkoutRequestId: deposit.checkoutRequestId,
       customerMessage: stk.customerMessage,
@@ -71,7 +102,7 @@ export async function POST(request: Request) {
       amountUsd,
     });
   } catch (error) {
-    console.error("[mpesa/stk-push]", error);
+    mpesaError("api/stk-push:failed", error, { durationMs: Date.now() - startedAt });
     const message = error instanceof Error ? error.message : "STK push failed";
     return NextResponse.json({ error: message }, { status: 500 });
   }

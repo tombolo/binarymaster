@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getSessionUser } from "@/lib/auth/session";
+import { mpesaLog, mpesaError } from "@/lib/mpesa/logger";
 import { getMpesaDepositForUser } from "@/lib/payments/mpesa-deposits";
 import { getRealBalance } from "@/lib/account/real-balance";
 
@@ -18,7 +19,17 @@ export async function GET(request: Request) {
 
     const deposit = await getMpesaDepositForUser(user.id, checkoutRequestId);
     if (!deposit) {
+      mpesaLog("api/status:not-found", { userId: user.id, checkoutRequestId });
       return NextResponse.json({ error: "Deposit not found" }, { status: 404 });
+    }
+
+    if (deposit.status !== "pending") {
+      mpesaLog("api/status:resolved", {
+        checkoutRequestId,
+        status: deposit.status,
+        resultCode: deposit.resultCode,
+        resultDesc: deposit.resultDesc,
+      });
     }
 
     const balance =
@@ -33,7 +44,7 @@ export async function GET(request: Request) {
       balance,
     });
   } catch (error) {
-    console.error("[mpesa/status]", error);
+    mpesaError("api/status:failed", error);
     const message = error instanceof Error ? error.message : "Unable to load status";
     return NextResponse.json({ error: message }, { status: 500 });
   }
