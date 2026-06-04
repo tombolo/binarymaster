@@ -1697,7 +1697,7 @@
 @media (max-width: 900px) {
   .dash {
     --dash-header-h: 52px;
-    --dash-mobile-bar-h: 64px;
+    --dash-mobile-bar-h: 52px;
     --dash-mobile-content-h: calc(100dvh - var(--dash-header-h) - var(--dash-mobile-bar-h));
     --dash-mobile-chart-h: calc(var(--dash-mobile-content-h) * 0.5);
     --dash-mobile-trade-h: calc(var(--dash-mobile-content-h) * 0.5);
@@ -2200,7 +2200,7 @@
     right: 0;
     bottom: 0;
     z-index: 100;
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0));
+    padding: 5px 10px calc(5px + env(safe-area-inset-bottom, 0));
     background: rgba(12, 18, 25, 0.96);
     border-top: 1px solid var(--dash-border);
     box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.45);
@@ -2210,9 +2210,9 @@
   .dash-mobile-bar-inner {
     display: flex;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
-    min-height: 48px;
+    min-height: 40px;
   }
 
   .dash-mobile-bar-item {
@@ -2221,8 +2221,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 8px 10px;
+    gap: 3px;
+    padding: 5px 8px;
     border: 1px solid transparent;
     border-radius: 12px;
     background: var(--dash-panel2);
@@ -2268,18 +2268,19 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
   }
 
   .dash-mobile-bar-svg {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     color: var(--dash-muted);
     transition: color 0.2s ease;
   }
 
   .dash-mobile-bar-label {
+    font-size: 10px;
     line-height: 1.2;
     white-space: nowrap;
   }
@@ -2878,6 +2879,11 @@
 
 .dash--light .dash-profile-menu-icon {
   background: rgba(15, 23, 42, 0.04);
+}
+
+.dash--light .dash-digit-svg,
+.dash--light .dash-digit-cursor {
+  filter: none;
 }
 
 /* Hide TradingView attribution link only (not the chart — root uses tv-lightweight-charts) */

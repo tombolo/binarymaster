@@ -71,7 +71,9 @@ export function DashboardHeader({
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleClick = (event: MouseEvent) => {
+    if (!accountOpen && !notifOpen && !profileOpen) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
       const target = event.target as Node;
       if (accountOpen && !accountRef.current?.contains(target)) onToggleAccount();
       if (notifOpen && !notifRef.current?.contains(target)) onToggleNotif();
@@ -83,8 +85,15 @@ export function DashboardHeader({
         onToggleProfile();
       }
     };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+
+    const timer = window.setTimeout(() => {
+      document.addEventListener("click", handleOutsideClick, true);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("click", handleOutsideClick, true);
+    };
   }, [accountOpen, notifOpen, profileOpen, onToggleAccount, onToggleNotif, onToggleProfile]);
 
   useEffect(() => {
@@ -303,7 +312,11 @@ export function DashboardHeader({
               aria-label="Account menu"
               aria-expanded={profileOpen}
               aria-haspopup="menu"
-              onClick={onToggleProfile}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleProfile();
+              }}
             >
               <span className="dash-profile-avatar" aria-hidden>
                 {userInitial}

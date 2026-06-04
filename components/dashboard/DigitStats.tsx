@@ -17,9 +17,10 @@ const ARC_COLORS = {
 type DigitRingProps = {
   stat: DigitStat;
   active: boolean;
+  theme: "dark" | "light";
 };
 
-function DigitRing({ stat, active }: DigitRingProps) {
+function DigitRing({ stat, active, theme }: DigitRingProps) {
   const { n, pct, tone } = stat;
   const size = 50;
   const stroke = 3;
@@ -28,6 +29,8 @@ function DigitRing({ stat, active }: DigitRingProps) {
   const cy = size / 2;
   const circumference = 2 * Math.PI * r;
   const arcLength = circumference * 0.38;
+  const ringFill = theme === "light" ? "#ffffff" : "#0f1620";
+  const ringStroke = theme === "light" ? "rgba(15, 23, 42, 0.12)" : "rgba(255, 255, 255, 0.12)";
 
   return (
     <div className={`dash-digit${active ? " is-active" : ""}`}>
@@ -37,8 +40,8 @@ function DigitRing({ stat, active }: DigitRingProps) {
             cx={cx}
             cy={cy}
             r={r}
-            fill="#f8fafc"
-            stroke="#e2e8f0"
+            fill={ringFill}
+            stroke={ringStroke}
             strokeWidth={stroke}
           />
           <circle
@@ -63,9 +66,10 @@ function DigitRing({ stat, active }: DigitRingProps) {
 type DigitStatsProps = {
   stats: DigitStat[];
   lastDigit: number;
+  theme?: "dark" | "light";
 };
 
-export function DigitStats({ stats, lastDigit }: DigitStatsProps) {
+export function DigitStats({ stats, lastDigit, theme = "dark" }: DigitStatsProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [cursorX, setCursorX] = useState(0);
@@ -103,7 +107,7 @@ export function DigitStats({ stats, lastDigit }: DigitStatsProps) {
               }}
               className="dash-digit-slot"
             >
-              <DigitRing stat={stat} active={stat.n === lastDigit} />
+              <DigitRing stat={stat} active={stat.n === lastDigit} theme={theme} />
             </div>
           ))}
         </div>

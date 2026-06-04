@@ -296,7 +296,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
                 theme={ui.theme}
                 loading={loadingHistory}
               />
-              <DigitStats stats={digitStats} lastDigit={lastDigit} />
+              <DigitStats stats={digitStats} lastDigit={lastDigit} theme={ui.theme} />
             </div>
           </div>
         </main>
