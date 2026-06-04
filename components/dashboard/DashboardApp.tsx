@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatAssistant } from "./ChatAssistant";
 import { ChartMarketBar } from "./ChartMarketBar";
 import { ChartToolbar } from "./ChartToolbar";
@@ -25,6 +25,7 @@ import {
 } from "@/lib/dashboard/chart-settings";
 import type { SessionUser } from "@/lib/auth/types";
 import type { Position } from "@/lib/dashboard/portfolio";
+import type { DashTheme } from "@/lib/dashboard/theme-preference";
 
 type SideTab = "open" | "closed" | "transactions";
 type TradeMode = "auto" | "manual";
@@ -47,6 +48,7 @@ const TRADE_DIRECTION_LABELS: Record<Position["direction"], string> = {
 
 type DashboardAppProps = {
   user: SessionUser;
+  initialTheme?: DashTheme;
 };
 
 function userInitial(user: SessionUser) {
@@ -54,7 +56,7 @@ function userInitial(user: SessionUser) {
   return source.charAt(0).toUpperCase();
 }
 
-export function DashboardApp({ user }: DashboardAppProps) {
+export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps) {
   const [sideTab, setSideTab] = useState<SideTab>("open");
   const [tradeMode, setTradeMode] = useState<TradeMode>("auto");
   const [tradeType, setTradeType] = useState<TradeType>("even-odd");
@@ -73,8 +75,14 @@ export function DashboardApp({ user }: DashboardAppProps) {
   const [chartSettings, setChartSettings] = useState<ChartSettings>(DEFAULT_CHART_SETTINGS);
   const chartRef = useRef<DashboardChartHandle>(null);
 
-  const ui = useDashboardUi();
+  const ui = useDashboardUi(initialTheme);
   const portfolio = useTradingPortfolio();
+
+  useLayoutEffect(() => {
+    document.body.style.overflow = "";
+    document.body.style.height = "";
+    document.documentElement.style.height = "";
+  }, []);
 
   const {
     markets,

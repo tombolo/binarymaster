@@ -1,10 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 export function useAuthSubmit(redirectTo: string) {
-  const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -28,15 +26,14 @@ export function useAuthSubmit(redirectTo: string) {
           return;
         }
 
-        router.push(redirectTo);
-        router.refresh();
+        window.location.assign(redirectTo);
       } catch {
         setError("Unable to sign in right now. Please try again.");
       } finally {
         setLoading(false);
       }
     },
-    [redirectTo, router],
+    [redirectTo],
   );
 
   const signUp = useCallback(
@@ -63,15 +60,14 @@ export function useAuthSubmit(redirectTo: string) {
           return;
         }
 
-        router.push(redirectTo);
-        router.refresh();
+        window.location.assign(redirectTo);
       } catch {
         setError("Unable to create account right now. Please try again.");
       } finally {
         setLoading(false);
       }
     },
-    [redirectTo, router],
+    [redirectTo],
   );
 
   return { signIn, signUp, error, setError, loading };

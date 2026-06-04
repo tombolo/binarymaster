@@ -30,7 +30,8 @@ function DigitRing({ stat, active, theme }: DigitRingProps) {
   const circumference = 2 * Math.PI * r;
   const arcLength = circumference * 0.38;
   const ringFill = theme === "light" ? "#ffffff" : "#0f1620";
-  const ringStroke = theme === "light" ? "rgba(15, 23, 42, 0.12)" : "rgba(255, 255, 255, 0.12)";
+  const ringStroke =
+    theme === "light" ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.12)";
 
   return (
     <div className={`dash-digit${active ? " is-active" : ""}`}>

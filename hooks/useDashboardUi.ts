@@ -2,6 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import {
+  readThemeFromStorage,
+  setThemeCookie,
+  STORAGE_THEME,
+  type DashTheme,
+} from "@/lib/dashboard/theme-preference";
+
 export type DashNotification = {
   id: string;
   title: string;
@@ -11,11 +18,10 @@ export type DashNotification = {
 
 export type DashModal = "deposit" | "withdraw" | null;
 
-const STORAGE_THEME = "passtrades-dash-theme";
 const STORAGE_SOUND = "passtrades-dash-sound";
 
-export function useDashboardUi() {
-  const [theme, setThemeState] = useState<"dark" | "light">("dark");
+export function useDashboardUi(initialTheme: DashTheme = "dark") {
+  const [theme, setThemeState] = useState<DashTheme>(initialTheme);
   const [soundOn, setSoundOnState] = useState(true);
   const [notifications, setNotifications] = useState<DashNotification[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -29,13 +35,21 @@ export function useDashboardUi() {
   );
 
   useEffect(() => {
-    setThemeState((localStorage.getItem(STORAGE_THEME) as "dark" | "light") || "dark");
+    const storedTheme = readThemeFromStorage();
+    if (storedTheme) {
+      setThemeState(storedTheme);
+      setThemeCookie(storedTheme);
+    } else {
+      localStorage.setItem(STORAGE_THEME, initialTheme);
+      setThemeCookie(initialTheme);
+    }
     setSoundOnState(localStorage.getItem(STORAGE_SOUND) !== "off");
-  }, []);
+  }, [initialTheme]);
 
-  const setTheme = useCallback((next: "dark" | "light") => {
+  const setTheme = useCallback((next: DashTheme) => {
     setThemeState(next);
     localStorage.setItem(STORAGE_THEME, next);
+    setThemeCookie(next);
   }, []);
 
   const toggleTheme = useCallback(() => {
