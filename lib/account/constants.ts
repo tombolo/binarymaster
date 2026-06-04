@@ -1,0 +1,1 @@
+export const DEMO_STARTING_BALANCE = 10_000;

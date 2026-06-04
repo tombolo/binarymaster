@@ -513,8 +513,24 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--dash-text);
-  padding: 0 4px;
+  padding: 6px 10px;
   white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.dash-balance:hover,
+.dash-balance.is-open {
+  border-color: var(--dash-border);
+  background: var(--dash-panel2);
+  color: var(--dash-blue);
 }
 
 .dash-deposit-btn {
@@ -1585,10 +1601,24 @@
 
 .dash-header-balance-mobile {
   display: none;
+  margin-left: auto;
+  margin-right: 4px;
+  padding: 4px 8px;
   font-size: 13px;
   font-weight: 700;
   color: var(--dash-green);
   white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.dash-header-balance-mobile:hover,
+.dash-header-balance-mobile.is-open {
+  border-color: var(--dash-border);
+  background: var(--dash-panel2);
 }
 
 .dash-account-label {
@@ -2587,6 +2617,74 @@
 
 .dash-header-menu--wide {
   min-width: 280px;
+}
+
+.dash-header-menu--account {
+  min-width: 260px;
+  padding: 8px;
+}
+
+.dash-account-menu-panel {
+  padding: 10px 12px;
+  border: 1px solid var(--dash-border);
+  border-radius: 10px;
+  background: var(--dash-panel2);
+  margin-bottom: 6px;
+}
+
+.dash-account-menu-panel.is-active {
+  border-color: rgba(59, 130, 246, 0.45);
+  background: var(--dash-blue-dim);
+}
+
+.dash-account-menu-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.dash-account-menu-panel-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dash-muted);
+}
+
+.dash-account-menu-panel-balance {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--dash-text);
+}
+
+.dash-account-reset-btn {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--dash-border);
+  border-radius: 8px;
+  background: var(--dash-panel);
+  color: var(--dash-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.dash-account-reset-btn:hover:not(:disabled) {
+  border-color: var(--dash-blue);
+  color: var(--dash-blue);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.dash-account-reset-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .dash-header-menu-head {

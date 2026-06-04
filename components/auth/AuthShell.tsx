@@ -1,7 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
 import { LogoMark, LogoText } from "@/components/home/Logo";
-import { HERO_FOREX_IMAGE } from "@/lib/assets";
 
 type AuthShellProps = {
   children: React.ReactNode;
@@ -49,21 +47,9 @@ export function AuthShell({ children, title, subtitle, badge = "Secure access" }
           </li>
           <li>
             <span className="auth-feature-icon">🛡</span>
-            Demo accounts for safe practice
+            Secure MongoDB-backed accounts
           </li>
         </ul>
-
-        <div className="auth-brand-visual">
-          <Image
-            src={HERO_FOREX_IMAGE}
-            alt=""
-            width={400}
-            height={400}
-            className="auth-brand-img"
-            unoptimized
-            priority
-          />
-        </div>
       </aside>
 
       <main className="auth-main">

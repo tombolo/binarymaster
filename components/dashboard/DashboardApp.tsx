@@ -146,7 +146,21 @@ export function DashboardApp({ user }: DashboardAppProps) {
   }, [portfolio.closedPositions, ui]);
 
   const payoutPreview = stake * portfolio.payoutRate;
-  const canTrade = stake > 0 && stake <= portfolio.balance && !portfolio.placing;
+  const canTrade =
+    portfolio.balanceReady && stake > 0 && stake <= portfolio.balance && !portfolio.placing;
+
+  const handleResetDemoBalance = async () => {
+    const result = await portfolio.resetDemoBalance();
+    if (result.ok) {
+      ui.setAccountOpen(false);
+      ui.pushNotification(
+        "Demo balance reset",
+        `Your demo account is restored to $${portfolio.demoStartingBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`,
+      );
+    } else {
+      ui.pushNotification("Reset failed", result.error);
+    }
+  };
 
   const handleBuy = (direction: Position["direction"]) => {
     if (!canTrade || price <= 0) return;
@@ -224,6 +238,9 @@ export function DashboardApp({ user }: DashboardAppProps) {
         onToggleNotif={() => ui.setNotifOpen((open) => !open)}
         onClearNotifications={ui.clearNotifications}
         onToggleAccount={() => ui.setAccountOpen((open) => !open)}
+        onResetDemoBalance={() => void handleResetDemoBalance()}
+        resettingDemo={portfolio.resettingDemo}
+        demoStartingBalance={portfolio.demoStartingBalance}
         onProfileOpenChange={ui.setProfileOpen}
         onToggleMobileNav={() => setMobileNavOpen((open) => !open)}
         onCloseMobileNav={() => setMobileNavOpen(false)}

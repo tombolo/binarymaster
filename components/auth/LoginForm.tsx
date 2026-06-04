@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { DemoAccountCards } from "./DemoAccountCards";
 import { useAuthSubmit } from "./useAuthSubmit";
 
 export function LoginForm() {
@@ -22,12 +21,6 @@ export function LoginForm() {
 
   return (
     <>
-      <DemoAccountCards loading={loading} onSelect={signIn} />
-
-      <div className="auth-divider">
-        <span>or sign in with email</span>
-      </div>
-
       <form className="auth-form" onSubmit={handleSubmit}>
         {error && <div className="auth-error">{error}</div>}
 
@@ -41,7 +34,7 @@ export function LoginForm() {
               id="login-email"
               type="email"
               autoComplete="email"
-              placeholder="demo@passtrades.com"
+              placeholder="you@example.com"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required

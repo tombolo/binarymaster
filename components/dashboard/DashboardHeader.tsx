@@ -27,6 +27,9 @@ type DashboardHeaderProps = {
   onToggleNotif: () => void;
   onClearNotifications: () => void;
   onToggleAccount: () => void;
+  onResetDemoBalance: () => void;
+  resettingDemo: boolean;
+  demoStartingBalance: number;
   onProfileOpenChange: (open: boolean) => void;
   onToggleAi: () => void;
   onToggleMobileNav: () => void;
@@ -58,6 +61,9 @@ export function DashboardHeader({
   onToggleNotif,
   onClearNotifications,
   onToggleAccount,
+  onResetDemoBalance,
+  resettingDemo,
+  demoStartingBalance,
   onProfileOpenChange,
   onToggleAi,
   onToggleMobileNav,
@@ -196,9 +202,14 @@ export function DashboardHeader({
             <LogoMark size={34} />
           </Link>
 
-          <span className="dash-header-balance-mobile">
+          <button
+            type="button"
+            className={`dash-header-balance-mobile${accountOpen ? " is-open" : ""}`}
+            aria-expanded={accountOpen}
+            onClick={onToggleAccount}
+          >
             $ {formatMoney(balance)}
-          </span>
+          </button>
 
           <nav className="dash-nav" aria-label="Dashboard">
             <Link
@@ -270,10 +281,25 @@ export function DashboardHeader({
               </span>
             </button>
             {accountOpen && (
-              <div className="dash-header-menu">
-                <button type="button" className="dash-header-menu-item is-active">
-                  Demo USD
-                </button>
+              <div className="dash-header-menu dash-header-menu--account">
+                <div className="dash-account-menu-panel is-active">
+                  <div className="dash-account-menu-panel-head">
+                    <span className="dash-account-menu-panel-label">Demo USD</span>
+                    <strong className="dash-account-menu-panel-balance">
+                      $ {formatMoney(balance)}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="dash-account-reset-btn"
+                    disabled={resettingDemo}
+                    onClick={onResetDemoBalance}
+                  >
+                    {resettingDemo
+                      ? "Resetting…"
+                      : `Reset balance (${formatMoney(demoStartingBalance)})`}
+                  </button>
+                </div>
                 <button type="button" className="dash-header-menu-item" disabled>
                   Real USD (connect Deriv)
                 </button>
@@ -308,7 +334,15 @@ export function DashboardHeader({
             {theme === "dark" ? "☀" : "☾"}
           </button>
 
-          <span className="dash-balance dash-header-extra">$ {formatMoney(balance)}</span>
+          <button
+            type="button"
+            className={`dash-balance dash-header-extra${accountOpen ? " is-open" : ""}`}
+            aria-expanded={accountOpen}
+            aria-label="Demo account balance and switcher"
+            onClick={onToggleAccount}
+          >
+            $ {formatMoney(balance)}
+          </button>
 
           <button
             type="button"

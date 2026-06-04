@@ -23,6 +23,8 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     console.error("[auth/login]", error);
-    return NextResponse.json({ error: "Unable to sign in right now" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Unable to sign in right now";
+    const status = message.includes("not configured") ? 503 : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }
