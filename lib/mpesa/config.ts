@@ -1,3 +1,5 @@
+import { sanitizeEnvValue } from "@/lib/mpesa/env-sanitize";
+
 export type MpesaEnvironment = "sandbox" | "production";
 
 export type MpesaConfig = {
@@ -19,14 +21,14 @@ const BASE_URLS: Record<MpesaEnvironment, string> = {
   production: "https://api.safaricom.co.ke",
 };
 
-/** Trim env values; strip accidental quotes from Vercel UI paste. */
+/** Trim env values; strip accidental quotes and invisible characters. */
 export function readEnv(name: string): string {
-  let value = process.env[name]?.trim() ?? "";
+  let value = sanitizeEnvValue(process.env[name] ?? "");
   if (
     (value.startsWith('"') && value.endsWith('"')) ||
     (value.startsWith("'") && value.endsWith("'"))
   ) {
-    value = value.slice(1, -1).trim();
+    value = sanitizeEnvValue(value.slice(1, -1));
   }
   return value;
 }

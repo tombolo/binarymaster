@@ -1,4 +1,5 @@
 import { readEnv, getMpesaConfig, isMpesaConfigured, type MpesaEnvironment } from "@/lib/mpesa/config";
+import { charCodeSample } from "@/lib/mpesa/env-sanitize";
 import { credentialFingerprint, maskSecret } from "@/lib/mpesa/logger";
 import { probeMpesaOAuthBoth } from "@/lib/mpesa/oauth-probe";
 
@@ -7,8 +8,21 @@ export type MpesaEnvSnapshot = {
   mpesaEnvRaw: string;
   mpesaEnvResolved: MpesaEnvironment;
   vars: {
-    MPESA_CONSUMER_KEY: { set: boolean; length: number; mask: string; fingerprint: string };
-    MPESA_CONSUMER_SECRET: { set: boolean; length: number; mask: string; fingerprint: string };
+    MPESA_CONSUMER_KEY: {
+      set: boolean;
+      length: number;
+      mask: string;
+      fingerprint: string;
+      prefix: string;
+      charCodes: number[];
+    };
+    MPESA_CONSUMER_SECRET: {
+      set: boolean;
+      length: number;
+      mask: string;
+      fingerprint: string;
+      charCodes: number[];
+    };
     MPESA_CALLBACK_URL: { set: boolean; value: string };
     MPESA_SHORTCODE: { set: boolean; value: string };
     MPESA_PASSKEY: { set: boolean; length: number; mask: string };
@@ -60,12 +74,15 @@ export function buildMpesaEnvSnapshot(): MpesaEnvSnapshot {
         length: key.length,
         mask: maskSecret(key),
         fingerprint: credentialFingerprint(key),
+        prefix: key.slice(0, 4),
+        charCodes: charCodeSample(key),
       },
       MPESA_CONSUMER_SECRET: {
         set: Boolean(secret),
         length: secret.length,
         mask: maskSecret(secret),
         fingerprint: credentialFingerprint(secret),
+        charCodes: charCodeSample(secret),
       },
       MPESA_CALLBACK_URL: { set: Boolean(callback), value: callback || "(empty)" },
       MPESA_SHORTCODE: { set: Boolean(shortcode), value: shortcode || "(empty → default in sandbox)" },
@@ -97,7 +114,11 @@ export async function buildMpesaFailureDebug(extra?: Record<string, unknown>) {
     envSnapshot,
     oauthProbes,
     hint: oauthProbes
-      ? interpretProbes(envSnapshot.mpesaEnvResolved, oauthProbes)
+      ? interpretProbes(
+          envSnapshot.mpesaEnvResolved,
+          oauthProbes,
+          envSnapshot.vars.MPESA_CONSUMER_KEY.prefix,
+        )
       : "Missing consumer key or secret on server.",
   };
 }
@@ -105,6 +126,7 @@ export async function buildMpesaFailureDebug(extra?: Record<string, unknown>) {
 function interpretProbes(
   configuredEnv: MpesaEnvironment,
   probes: Awaited<ReturnType<typeof probeMpesaOAuthBoth>>,
+  keyPrefix: string,
 ): string {
   const sandbox = probes.find((p) => p.label === "sandbox");
   const production = probes.find((p) => p.label === "production");
@@ -113,7 +135,10 @@ function interpretProbes(
     return "Keys work on SANDBOX but MPESA_ENV resolves to production — set MPESA_ENV=sandbox on Vercel.";
   }
   if (!sandbox?.ok && !production?.ok && sandbox?.status === 400) {
-    return "Keys fail OAuth on both URLs (HTTP 400) — consumer key/secret on server do not match Daraja.";
+    return (
+      `Safaricom rejected Consumer Key/Secret (HTTP 400). Key on server starts with "${keyPrefix}". ` +
+      "Create a new sandbox app on Daraja or paste the pair that works in Daraja → My Apps, then redeploy."
+    );
   }
   if (sandbox?.ok && configuredEnv === "sandbox") {
     return "OAuth works on sandbox with these server credentials. If STK fails, check shortcode/passkey/callback.";
