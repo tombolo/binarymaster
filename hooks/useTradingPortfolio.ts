@@ -13,6 +13,32 @@ const CONTRACT_DURATION_MS = 3000;
 const BALANCE_SYNC_MS = 600;
 const STORAGE_ACCOUNT = "passtrades-account-type";
 
+async function persistClosedTrades(accountType: AccountType, trades: ClosedPosition[]) {
+  try {
+    await fetch("/api/trading/closed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ accountType, trades }),
+    });
+  } catch {
+    /* best-effort sync */
+  }
+}
+
+async function persistTransaction(transaction: Transaction) {
+  try {
+    await fetch("/api/trading/transactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ transaction }),
+    });
+  } catch {
+    /* best-effort sync */
+  }
+}
+
 export type PlaceTradeInput = {
   direction: Position["direction"];
   stake: number;
@@ -63,12 +89,17 @@ export function useTradingPortfolio() {
 
     (async () => {
       try {
-        const [demoRes, realRes] = await Promise.all([
+        const [demoRes, realRes, historyRes] = await Promise.all([
           fetch("/api/account/demo", { credentials: "include" }),
           fetch("/api/account/real", { credentials: "include" }),
+          fetch("/api/trading/history", { credentials: "include" }),
         ]);
         const demoData = (await demoRes.json()) as { balance?: number };
         const realData = (await realRes.json()) as { balance?: number };
+        const historyData = (await historyRes.json()) as {
+          closedPositions?: ClosedPosition[];
+          transactions?: Transaction[];
+        };
 
         if (cancelled) return;
 
@@ -79,6 +110,14 @@ export function useTradingPortfolio() {
         if (realRes.ok && typeof realData.balance === "number") {
           skipRealSyncRef.current = true;
           setRealBalance(realData.balance);
+        }
+        if (historyRes.ok) {
+          if (Array.isArray(historyData.closedPositions)) {
+            setClosedPositions(historyData.closedPositions);
+          }
+          if (Array.isArray(historyData.transactions)) {
+            setTransactions(historyData.transactions);
+          }
         }
         setBalanceReady(true);
       } catch {
@@ -170,10 +209,14 @@ export function useTradingPortfolio() {
 
         skipRealSyncRef.current = true;
         setRealBalance(data.balance);
-        setTransactions((prev) => [
-          { id: crypto.randomUUID(), type: "deposit", amount, createdAt: Date.now() },
-          ...prev,
-        ]);
+        const tx: Transaction = {
+          id: crypto.randomUUID(),
+          type: "deposit",
+          amount,
+          createdAt: Date.now(),
+        };
+        setTransactions((prev) => [tx, ...prev]);
+        void persistTransaction(tx);
         return { ok: true };
       } catch {
         return { ok: false, error: "Unable to deposit" };
@@ -207,10 +250,14 @@ export function useTradingPortfolio() {
 
         skipRealSyncRef.current = true;
         setRealBalance(data.balance);
-        setTransactions((prev) => [
-          { id: crypto.randomUUID(), type: "withdraw", amount, createdAt: Date.now() },
-          ...prev,
-        ]);
+        const tx: Transaction = {
+          id: crypto.randomUUID(),
+          type: "withdraw",
+          amount,
+          createdAt: Date.now(),
+        };
+        setTransactions((prev) => [tx, ...prev]);
+        void persistTransaction(tx);
         return { ok: true };
       } catch {
         return { ok: false, error: "Unable to withdraw" };
@@ -276,6 +323,7 @@ export function useTradingPortfolio() {
 
         const closed = toClose.map((p) => resolvePosition(p, currentPrice));
         setClosedPositions((c) => [...closed, ...c]);
+        void persistClosedTrades(accountTypeRef.current, closed);
 
         for (const p of closed) {
           if (p.profit > 0) {

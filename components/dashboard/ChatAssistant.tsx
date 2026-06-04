@@ -14,6 +14,7 @@ type ChatMessage = {
 type ChatAssistantProps = {
   open: boolean;
   onClose: () => void;
+  theme: "dark" | "light";
   displayName: string;
   price: number;
   lastDigit: number;
@@ -66,6 +67,7 @@ function buildAssistantReply(
 export function ChatAssistant({
   open,
   onClose,
+  theme,
   displayName,
   price,
   lastDigit,
@@ -127,7 +129,7 @@ export function ChatAssistant({
   if (!open) return null;
 
   return (
-    <aside className="dash-chat" aria-label="Trading assistant chat">
+    <aside className={`dash-chat dash-chat--${theme}`} aria-label="Trading assistant chat">
       <div className="dash-chat-glow" aria-hidden />
       <header className="dash-chat-head">
         <div className="dash-chat-head-info">

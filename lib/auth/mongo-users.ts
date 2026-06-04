@@ -94,4 +94,7 @@ export async function createMongoUser(input: {
 export async function ensureUserIndexes() {
   const db = await getDb();
   await db.collection(USERS_COLLECTION).createIndex({ email: 1 }, { unique: true });
+
+  const { ensureTradingIndexes } = await import("@/lib/trading/mongo-history");
+  await ensureTradingIndexes();
 }

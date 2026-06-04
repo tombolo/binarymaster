@@ -3843,3 +3843,90 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Chat assistant — light theme */
+.dash--light .dash-chat,
+.dash-chat--light {
+  border-color: var(--dash-border);
+  background: linear-gradient(165deg, #ffffff 0%, #f8fafc 55%, #f1f5f9 100%);
+  box-shadow:
+    0 24px 48px rgba(15, 23, 42, 0.12),
+    0 0 0 1px rgba(15, 23, 42, 0.06) inset;
+}
+
+.dash--light .dash-chat-glow,
+.dash-chat--light .dash-chat-glow {
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.12), transparent 70%);
+}
+
+.dash--light .dash-chat-head,
+.dash-chat--light .dash-chat-head {
+  border-bottom-color: var(--dash-border);
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.08), transparent);
+}
+
+.dash--light .dash-chat-close,
+.dash-chat--light .dash-chat-close {
+  background: #f1f5f9;
+  color: var(--dash-muted);
+}
+
+.dash--light .dash-chat-close:hover,
+.dash-chat--light .dash-chat-close:hover {
+  background: #e2e8f0;
+  color: var(--dash-text);
+}
+
+.dash--light .dash-chat-prompt,
+.dash-chat--light .dash-chat-prompt {
+  border-color: rgba(37, 99, 235, 0.22);
+  background: rgba(37, 99, 235, 0.06);
+  color: #1d4ed8;
+}
+
+.dash--light .dash-chat-prompt:hover,
+.dash-chat--light .dash-chat-prompt:hover {
+  background: rgba(37, 99, 235, 0.12);
+  border-color: rgba(37, 99, 235, 0.35);
+}
+
+.dash--light .dash-chat-bubble,
+.dash-chat--light .dash-chat-bubble {
+  background: #f1f5f9;
+  border-color: var(--dash-border);
+}
+
+.dash--light .dash-chat-msg--user .dash-chat-bubble,
+.dash-chat--light .dash-chat-msg--user .dash-chat-bubble {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(37, 99, 235, 0.1));
+  border-color: rgba(37, 99, 235, 0.25);
+}
+
+.dash--light .dash-chat-bubble p,
+.dash-chat--light .dash-chat-bubble p {
+  color: var(--dash-text);
+}
+
+.dash--light .dash-chat-compose,
+.dash-chat--light .dash-chat-compose {
+  border-top-color: var(--dash-border);
+  background: #f8fafc;
+}
+
+.dash--light .dash-chat-compose input,
+.dash-chat--light .dash-chat-compose input {
+  border-color: var(--dash-border);
+  background: #ffffff;
+  color: var(--dash-text);
+}
+
+.dash--light .dash-chat-compose input::placeholder,
+.dash-chat--light .dash-chat-compose input::placeholder {
+  color: var(--dash-muted);
+}
+
+.dash--light .dash-chat-compose input:focus,
+.dash-chat--light .dash-chat-compose input:focus {
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}

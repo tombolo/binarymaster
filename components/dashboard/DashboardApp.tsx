@@ -497,6 +497,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
       <ChatAssistant
         open={ui.chatOpen}
         onClose={() => ui.setChatOpen(false)}
+        theme={ui.theme}
         displayName={displayName}
         price={price}
         lastDigit={lastDigit}
