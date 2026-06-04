@@ -12,9 +12,19 @@
 
 /* Lock page scroll — dashboard fills viewport */
 .dash-route {
-  height: 100dvh;
-  max-height: 100dvh;
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: var(--dash-vh, 100dvh);
+  min-height: var(--dash-vh, 100dvh);
+  max-height: var(--dash-vh, 100dvh);
   overflow: hidden;
+}
+
+body.dash-page {
+  overflow: hidden;
+  height: var(--dash-vh, 100dvh);
+  min-height: var(--dash-vh, 100dvh);
 }
 
 /* Pass Trades — trading dashboard (TagOption-style layout) */
@@ -41,8 +51,8 @@
   position: fixed;
   inset: 0;
   width: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: var(--dash-vh, 100dvh);
+  max-height: var(--dash-vh, 100dvh);
   background: var(--dash-bg);
   color: var(--dash-text);
   font-family: var(--dash-font);
@@ -2422,13 +2432,83 @@ a.dash-mobile-nav-item {
 /* Bottom tab bar (mobile) */
 .dash-mobile-bar {
   display: none;
+  flex-shrink: 0;
+}
+
+/* JS-synced mobile layout (useLayoutEffect) — mirrors @media so first paint is correct */
+.dash.dash--mobile {
+  --dash-header-h: 52px;
+  --dash-mobile-bar-h: 52px;
+  --dash-mobile-content-h: calc(var(--dash-vh, 100dvh) - var(--dash-header-h) - var(--dash-mobile-bar-h));
+  --dash-mobile-chart-h: calc(var(--dash-mobile-content-h) * 0.45);
+  --dash-mobile-trade-h: calc(var(--dash-mobile-content-h) * 0.55);
+}
+
+.dash.dash--mobile .dash-mobile-menu-btn {
+  display: flex;
+}
+
+.dash.dash--mobile .dash-header-nav,
+.dash.dash--mobile .dash-header-dropdown--desktop,
+.dash.dash--mobile .dash-header-extra,
+.dash.dash--mobile .dash-account-label,
+.dash.dash--mobile .dash-deposit-btn-text {
+  display: none !important;
+}
+
+.dash.dash--mobile .dash-header {
+  display: flex;
+  position: relative;
+  flex-shrink: 0;
+  height: var(--dash-header-h);
+  min-height: var(--dash-header-h);
+  max-height: var(--dash-header-h);
+}
+
+.dash.dash--mobile .dash-header-balance-mobile {
+  display: block;
+}
+
+.dash.dash--mobile .dash-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 0;
+}
+
+.dash.dash--mobile .dash-mobile-bar {
+  display: flex;
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  z-index: 100;
+}
+
+.dash.dash--mobile .dash-mobile-trading {
+  display: none !important;
+}
+
+.dash.dash--mobile .dash-mobile-trading.dash-mobile-active {
+  display: flex !important;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.dash.dash--mobile .dash-side:not(.dash-mobile-active) {
+  display: none !important;
+}
+
+.dash.dash--mobile .dash-side.dash-mobile-active {
+  display: flex !important;
 }
 
 @media (max-width: 900px) {
   .dash {
     --dash-header-h: 52px;
     --dash-mobile-bar-h: 52px;
-    --dash-mobile-content-h: calc(100dvh - var(--dash-header-h) - var(--dash-mobile-bar-h));
+    --dash-mobile-content-h: calc(var(--dash-vh, 100dvh) - var(--dash-header-h) - var(--dash-mobile-bar-h));
     --dash-mobile-chart-h: calc(var(--dash-mobile-content-h) * 0.45);
     --dash-mobile-trade-h: calc(var(--dash-mobile-content-h) * 0.55);
     display: flex;
@@ -2456,8 +2536,8 @@ a.dash-mobile-nav-item {
 
   .dash-header {
     display: flex;
-    position: sticky;
-    top: 0;
+    position: relative;
+    top: auto;
     z-index: 120;
     flex-shrink: 0;
     height: var(--dash-header-h);
@@ -2505,7 +2585,7 @@ a.dash-mobile-nav-item {
     min-height: 0;
     position: relative;
     overflow: hidden;
-    margin-bottom: var(--dash-mobile-bar-h);
+    margin-bottom: 0;
   }
 
   .dash-panel-toggle {
@@ -2964,10 +3044,9 @@ a.dash-mobile-nav-item {
 
   .dash-mobile-bar {
     display: flex;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    position: relative;
+    flex-shrink: 0;
+    width: 100%;
     z-index: 100;
     padding: 5px 10px calc(5px + env(safe-area-inset-bottom, 0));
     background: rgba(12, 18, 25, 0.96);

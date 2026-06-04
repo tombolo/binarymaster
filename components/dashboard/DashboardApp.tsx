@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatAssistant } from "./ChatAssistant";
 import { ChartMarketBar } from "./ChartMarketBar";
 import { ChartToolbar } from "./ChartToolbar";
@@ -13,6 +13,7 @@ import { PositionsPanel } from "./PositionsPanel";
 import { TradePanel, TradePanelActions } from "./TradePanel";
 import { useContractPayouts } from "@/hooks/useContractPayouts";
 import { useDashboardUi } from "@/hooks/useDashboardUi";
+import { useMobileDashLayout } from "@/hooks/useMobileDashLayout";
 import { useDerivMarket } from "@/hooks/useDerivMarket";
 import { TICK_DURATION_MS, useTradingPortfolio } from "@/hooks/useTradingPortfolio";
 import { DEFAULT_TRADE_BARRIERS, type TradeBarriers } from "@/lib/deriv/contracts";
@@ -74,6 +75,7 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
   const [marketOpen, setMarketOpen] = useState(false);
   const [chartSettings, setChartSettings] = useState<ChartSettings>(DEFAULT_CHART_SETTINGS);
   const chartRef = useRef<DashboardChartHandle>(null);
+  const dashRef = useRef<HTMLDivElement>(null);
   const [autoTradeDirection, setAutoTradeDirection] = useState<Position["direction"] | null>(null);
   const autoTradeDirectionRef = useRef<Position["direction"] | null>(null);
   const autoTradeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -81,11 +83,12 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
   const ui = useDashboardUi(initialTheme);
   const portfolio = useTradingPortfolio();
 
-  useLayoutEffect(() => {
-    document.body.style.overflow = "";
-    document.body.style.height = "";
-    document.documentElement.style.height = "";
-  }, []);
+  useMobileDashLayout(dashRef, {
+    onMobile: () => {
+      setLeftOpen(false);
+      setRightOpen(true);
+    },
+  });
 
   const {
     markets,
@@ -126,19 +129,6 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
       ui.pushNotification("Market connected", `Live stream active on ${displayName}`);
     }
   }, [status, displayName, ui]);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 900px)");
-    const applyLayout = () => {
-      if (mq.matches) {
-        setLeftOpen(false);
-        setRightOpen(true);
-      }
-    };
-    applyLayout();
-    mq.addEventListener("change", applyLayout);
-    return () => mq.removeEventListener("change", applyLayout);
-  }, []);
 
   useEffect(() => {
     if (ui.activeNav === "history") {
@@ -433,6 +423,7 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
 
   return (
     <div
+      ref={dashRef}
       className={`dash dash--${ui.theme}${ui.aiOpen ? " dash--ai-open" : ""}${mobileNavOpen ? " dash--mobile-nav-open" : ""}`}
     >
       <DashboardHeader
