@@ -1,6 +1,6 @@
 "use client";
 
-export type MobileDashView = "positions" | "chart" | "trade";
+export type MobileDashView = "trade" | "positions";
 
 type MobileDashTabsProps = {
   active: MobileDashView;
@@ -9,9 +9,8 @@ type MobileDashTabsProps = {
 };
 
 const TABS: { id: MobileDashView; label: string; icon: string }[] = [
+  { id: "trade", label: "Trade", icon: "📈" },
   { id: "positions", label: "Positions", icon: "☰" },
-  { id: "chart", label: "Chart", icon: "📈" },
-  { id: "trade", label: "Trade", icon: "⚡" },
 ];
 
 export function MobileDashTabs({ active, openCount = 0, onChange }: MobileDashTabsProps) {

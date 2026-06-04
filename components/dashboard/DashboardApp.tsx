@@ -44,7 +44,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
   const [amountMode, setAmountMode] = useState<"stake" | "payout">("stake");
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
-  const [mobileView, setMobileView] = useState<MobileDashView>("chart");
+  const [mobileView, setMobileView] = useState<MobileDashView>("trade");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
   const [chartSettings, setChartSettings] = useState<ChartSettings>(DEFAULT_CHART_SETTINGS);
@@ -112,7 +112,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
       ui.setChatOpen(true);
     }
     if (ui.activeNav === "hub") {
-      setMobileView("chart");
+      setMobileView("trade");
     }
   }, [ui.activeNav]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -254,7 +254,10 @@ export function DashboardApp({ user }: DashboardAppProps) {
           </div>
         </aside>
 
-        <main className={`dash-center${mobileView === "chart" ? " dash-mobile-active" : ""}`}>
+        <div
+          className={`dash-mobile-trading${mobileView === "trade" ? " dash-mobile-active" : ""}`}
+        >
+        <main className="dash-center">
           <div className="dash-chart-head">
             <div className="dash-market-picker" ref={marketRef}>
               <button
@@ -327,9 +330,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
           </div>
         </main>
 
-        <aside
-          className={`dash-trade${rightOpen ? "" : " is-collapsed"}${mobileView === "trade" ? " dash-mobile-active" : ""}`}
-        >
+        <aside className={`dash-trade${rightOpen ? "" : " is-collapsed"}`}>
           <button
             type="button"
             className="dash-panel-toggle dash-panel-toggle--right"
@@ -376,6 +377,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
             onBuyOdd={() => handleBuy("odd")}
           />
         </aside>
+        </div>
       </div>
 
       <MobileDashTabs
