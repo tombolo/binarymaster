@@ -149,10 +149,24 @@ export function DashboardApp({ user }: DashboardAppProps) {
   const canTrade =
     portfolio.balanceReady && stake > 0 && stake <= portfolio.balance && !portfolio.placing;
 
+  const handleSelectAccount = (type: "demo" | "real") => {
+    if (portfolio.accountType === type) {
+      ui.setAccountOpen(false);
+      ui.setProfileOpen(false);
+      return;
+    }
+    portfolio.switchAccount(type);
+    ui.setAccountOpen(false);
+    ui.setProfileOpen(false);
+    ui.pushNotification(
+      type === "demo" ? "Demo account" : "Real account",
+      `You are now trading on your ${type === "demo" ? "demo" : "real"} USD wallet.`,
+    );
+  };
+
   const handleResetDemoBalance = async () => {
     const result = await portfolio.resetDemoBalance();
     if (result.ok) {
-      ui.setAccountOpen(false);
       ui.pushNotification(
         "Demo balance reset",
         `Your demo account is restored to $${portfolio.demoStartingBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`,
@@ -221,7 +235,10 @@ export function DashboardApp({ user }: DashboardAppProps) {
       <DashboardHeader
         theme={ui.theme}
         soundOn={ui.soundOn}
+        accountType={portfolio.accountType}
         balance={portfolio.balance}
+        demoBalance={portfolio.demoBalance}
+        realBalance={portfolio.realBalance}
         userName={user.name}
         userEmail={user.email}
         userInitial={userInitial(user)}
@@ -238,6 +255,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
         onToggleNotif={() => ui.setNotifOpen((open) => !open)}
         onClearNotifications={ui.clearNotifications}
         onToggleAccount={() => ui.setAccountOpen((open) => !open)}
+        onSelectAccount={handleSelectAccount}
         onResetDemoBalance={() => void handleResetDemoBalance()}
         resettingDemo={portfolio.resettingDemo}
         demoStartingBalance={portfolio.demoStartingBalance}
@@ -379,13 +397,26 @@ export function DashboardApp({ user }: DashboardAppProps) {
         <DashModal
           type={ui.modal}
           onClose={() => ui.setModal(null)}
-          onSubmit={(amount) => {
-            portfolio.addTransaction(ui.modal === "deposit" ? "deposit" : "withdraw", amount);
-            ui.pushNotification(
-              ui.modal === "deposit" ? "Deposit recorded" : "Withdrawal recorded",
-              `$${amount.toFixed(2)} added to your demo ${ui.modal === "deposit" ? "balance" : "history"}.`,
-            );
-            ui.setModal(null);
+          onSubmit={async (amount) => {
+            const result =
+              ui.modal === "deposit"
+                ? await portfolio.depositReal(amount)
+                : await portfolio.withdrawReal(amount);
+
+            if (result.ok) {
+              ui.pushNotification(
+                ui.modal === "deposit" ? "Deposit recorded" : "Withdrawal recorded",
+                ui.modal === "deposit"
+                  ? `$${amount.toFixed(2)} added to your real USD balance.`
+                  : `$${amount.toFixed(2)} withdrawn from your real USD balance.`,
+              );
+              ui.setModal(null);
+            } else {
+              ui.pushNotification(
+                ui.modal === "deposit" ? "Deposit failed" : "Withdrawal failed",
+                result.error,
+              );
+            }
           }}
         />
       )}

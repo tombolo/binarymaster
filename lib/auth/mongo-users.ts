@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 
-import { DEMO_STARTING_BALANCE } from "@/lib/account/constants";
+import { DEMO_STARTING_BALANCE, REAL_STARTING_BALANCE } from "@/lib/account/constants";
 import { getDb, isMongoConfigured } from "@/lib/db/mongodb";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import type { SessionUser } from "@/lib/auth/types";
@@ -13,6 +13,7 @@ type UserDocument = {
   name: string;
   passwordHash: string;
   demoBalance?: number;
+  realBalance?: number;
   createdAt: Date;
 };
 
@@ -79,6 +80,7 @@ export async function createMongoUser(input: {
     name,
     passwordHash: hashPassword(password),
     demoBalance: DEMO_STARTING_BALANCE,
+    realBalance: REAL_STARTING_BALANCE,
     createdAt: new Date(),
   });
 

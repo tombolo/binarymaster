@@ -168,13 +168,26 @@
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: var(--dash-blue);
   color: #fff;
   font-size: 10px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+.dash-account-badge--demo {
+  background: var(--dash-green);
+}
+
+.dash-account-badge--real {
+  background: var(--dash-blue);
+}
+
+.dash-account-select.is-open {
+  border-color: rgba(59, 130, 246, 0.45);
+  background: var(--dash-panel2);
 }
 
 .dash-chevron {
@@ -235,6 +248,24 @@
 /* Profile trigger & menu */
 .dash-header-dropdown--profile {
   position: relative;
+}
+
+@media (min-width: 901px) {
+  .dash-profile-meta {
+    max-width: 200px;
+  }
+
+  .dash-profile-name {
+    font-size: 14px;
+  }
+
+  .dash-profile-role {
+    font-size: 11px;
+  }
+
+  .dash-profile-trigger {
+    padding: 5px 12px 5px 5px;
+  }
 }
 
 .dash-profile-trigger {
@@ -354,6 +385,10 @@
   --dash-panel: #ffffff;
   --dash-panel2: #f8fafc;
   --dash-border: rgba(15, 23, 42, 0.1);
+  --dash-blue: #2563eb;
+  --dash-blue-dim: rgba(37, 99, 235, 0.1);
+  --dash-green: #16a34a;
+  --dash-red: #dc2626;
   --dash-text: #0f172a;
   --dash-muted: #64748b;
 }
@@ -377,9 +412,61 @@
     0 20px 50px rgba(0, 0, 0, 0.5);
 }
 
-.dash-profile-menu-surface.dash--light .dash-profile-menu--portal {
-  border-color: rgba(15, 23, 42, 0.1);
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+.dash-profile-menu-surface.dash--light.dash-profile-menu--portal {
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-menu-head {
+  background: linear-gradient(160deg, rgba(37, 99, 235, 0.1) 0%, #f8fafc 100%);
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-menu-balance {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-menu-item:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-menu-icon {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: var(--dash-border);
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-menu-item--danger {
+  color: #dc2626;
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-menu-item--danger:hover {
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-menu-item--danger .dash-profile-menu-icon {
+  border-color: rgba(220, 38, 38, 0.25);
+  background: rgba(220, 38, 38, 0.06);
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-menu-tag--demo {
+  background: rgba(22, 163, 74, 0.1);
+  border-color: rgba(22, 163, 74, 0.35);
+  color: #15803d;
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-menu-tag--real {
+  background: rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.35);
+  color: #1d4ed8;
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-account-row:hover {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.dash-profile-menu-surface.dash--light .dash-profile-account-row.is-active {
+  background: var(--dash-blue-dim);
+  border-color: rgba(37, 99, 235, 0.35);
 }
 
 .dash-profile-menu-head {
@@ -422,13 +509,69 @@
   margin-top: 4px;
   padding: 3px 8px;
   border-radius: 100px;
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.35);
-  color: var(--dash-green);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.dash-profile-menu-tag--demo {
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: var(--dash-green);
+}
+
+.dash-profile-menu-tag--real {
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  color: var(--dash-blue);
+}
+
+.dash-profile-menu-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dash-border);
+}
+
+.dash-profile-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--dash-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dash-text);
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.dash-profile-account-row span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dash-muted);
+}
+
+.dash-profile-account-row strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--dash-text);
+}
+
+.dash-profile-account-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.dash-profile-account-row.is-active {
+  border-color: rgba(59, 130, 246, 0.45);
+  background: var(--dash-blue-dim);
 }
 
 .dash-profile-menu-balance {
@@ -2390,6 +2533,8 @@
   .dash-profile-trigger {
     padding: 3px;
     border-radius: 50%;
+    background: var(--dash-panel);
+    box-shadow: none;
   }
 
   .dash-profile-chevron {
@@ -2624,17 +2769,105 @@
   padding: 8px;
 }
 
+.dash-account-menu-surface {
+  --dash-bg: #0a0f16;
+  --dash-panel: #0f1620;
+  --dash-panel2: #141c28;
+  --dash-border: rgba(255, 255, 255, 0.07);
+  --dash-blue: #3b82f6;
+  --dash-blue-dim: rgba(59, 130, 246, 0.15);
+  --dash-green: #22c55e;
+  --dash-text: #e8edf8;
+  --dash-muted: #6b7a99;
+  --dash-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--dash-text);
+  font-family: var(--dash-font);
+}
+
+.dash-account-menu-surface.dash--light {
+  --dash-panel: #ffffff;
+  --dash-panel2: #f8fafc;
+  --dash-border: rgba(15, 23, 42, 0.1);
+  --dash-blue: #2563eb;
+  --dash-blue-dim: rgba(37, 99, 235, 0.1);
+  --dash-green: #16a34a;
+  --dash-text: #0f172a;
+  --dash-muted: #64748b;
+}
+
+.dash-header-menu--portal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  margin: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dash-account-menu-surface.dash-header-menu--portal {
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.dash-account-menu-surface.dash--light.dash-header-menu--portal {
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+}
+
+.dash-account-menu-title {
+  margin: 0 0 8px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dash-muted);
+}
+
+.dash-account-menu-entry {
+  margin-bottom: 8px;
+}
+
+.dash-account-menu-entry:last-child {
+  margin-bottom: 0;
+}
+
+.dash-account-menu-entry.is-active .dash-account-menu-panel {
+  border-color: rgba(59, 130, 246, 0.45);
+  background: var(--dash-blue-dim);
+}
+
 .dash-account-menu-panel {
   padding: 10px 12px;
   border: 1px solid var(--dash-border);
   border-radius: 10px;
   background: var(--dash-panel2);
-  margin-bottom: 6px;
+  margin-bottom: 0;
 }
 
-.dash-account-menu-panel.is-active {
-  border-color: rgba(59, 130, 246, 0.45);
-  background: var(--dash-blue-dim);
+.dash-account-menu-panel--selectable {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.dash-account-menu-panel--selectable:hover {
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+.dash-account-menu-entry .dash-account-reset-btn {
+  margin-top: 8px;
+}
+
+.dash-account-menu-hint {
+  margin: 8px 4px 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--dash-muted);
 }
 
 .dash-account-menu-panel-head {
@@ -3008,25 +3241,24 @@
   border-color: #fff;
 }
 
-.dash--light .dash-profile-menu {
-  border-color: rgba(15, 23, 42, 0.1);
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+.dash--light .dash-profile-trigger {
+  background: linear-gradient(145deg, rgba(37, 99, 235, 0.08), #ffffff);
+  border-color: var(--dash-border);
+  box-shadow: none;
 }
 
-.dash--light .dash-profile-menu-head {
-  background: linear-gradient(160deg, rgba(59, 130, 246, 0.1) 0%, rgba(248, 250, 252, 0.95) 100%);
+.dash--light .dash-profile-trigger:hover,
+.dash--light .dash-profile-trigger.is-open {
+  border-color: rgba(37, 99, 235, 0.35);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
 }
 
-.dash--light .dash-profile-menu-balance {
-  background: rgba(15, 23, 42, 0.04);
+.dash--light .dash-profile-role {
+  color: var(--dash-muted);
 }
 
-.dash--light .dash-profile-menu-item:hover {
-  background: rgba(15, 23, 42, 0.05);
-}
-
-.dash--light .dash-profile-menu-icon {
-  background: rgba(15, 23, 42, 0.04);
+.dash--light .dash-account-select.is-open {
+  border-color: rgba(37, 99, 235, 0.35);
 }
 
 .dash--light .dash-digit-svg,

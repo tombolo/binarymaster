@@ -1,1 +1,2 @@
 export const DEMO_STARTING_BALANCE = 10_000;
+export const REAL_STARTING_BALANCE = 0;

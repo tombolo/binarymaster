@@ -38,7 +38,9 @@ export function DashModal({ type, onClose, onSubmit }: DashModalProps) {
             <input name="amount" type="number" min="1" step="1" defaultValue="100" required />
           </label>
           <p className="dash-modal-note">
-            Demo balance only. Connect your Deriv account to move real funds.
+            {type === "deposit"
+              ? "Deposits are credited to your Real USD account. Switch to Real in the account menu to trade with deposited funds."
+              : "Withdrawals are taken from your Real USD balance only."}
           </p>
           <div className="dash-modal-actions">
             <button type="button" className="dash-modal-btn dash-modal-btn--ghost" onClick={onClose}>

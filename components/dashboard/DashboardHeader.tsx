@@ -6,11 +6,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { LogoMark } from "@/components/home/Logo";
 import type { DashModal, DashNotification } from "@/hooks/useDashboardUi";
+import type { AccountType } from "@/lib/account/types";
 
 type DashboardHeaderProps = {
   theme: "dark" | "light";
   soundOn: boolean;
+  accountType: AccountType;
   balance: number;
+  demoBalance: number;
+  realBalance: number;
   userName: string;
   userEmail: string;
   userInitial: string;
@@ -27,6 +31,7 @@ type DashboardHeaderProps = {
   onToggleNotif: () => void;
   onClearNotifications: () => void;
   onToggleAccount: () => void;
+  onSelectAccount: (type: AccountType) => void;
   onResetDemoBalance: () => void;
   resettingDemo: boolean;
   demoStartingBalance: number;
@@ -41,10 +46,17 @@ function formatMoney(value: number) {
   return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function accountLabel(type: AccountType) {
+  return type === "demo" ? "Demo USD" : "Real USD";
+}
+
 export function DashboardHeader({
   theme,
   soundOn,
+  accountType,
   balance,
+  demoBalance,
+  realBalance,
   userName,
   userEmail,
   userInitial,
@@ -61,6 +73,7 @@ export function DashboardHeader({
   onToggleNotif,
   onClearNotifications,
   onToggleAccount,
+  onSelectAccount,
   onResetDemoBalance,
   resettingDemo,
   demoStartingBalance,
@@ -71,11 +84,18 @@ export function DashboardHeader({
   onOpenModal,
 }: DashboardHeaderProps) {
   const router = useRouter();
-  const accountRef = useRef<HTMLDivElement>(null);
+  const accountWrapRef = useRef<HTMLDivElement>(null);
+  const accountDesktopRef = useRef<HTMLButtonElement>(null);
+  const accountMobileRef = useRef<HTMLButtonElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const profileWrapRef = useRef<HTMLDivElement>(null);
   const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  const activeAccountLabel = accountLabel(accountType);
+  const profileRole =
+    accountType === "demo" ? "Demo account" : "Real account";
 
   const positionProfileMenu = useCallback(() => {
     const trigger = profileTriggerRef.current;
@@ -88,7 +108,7 @@ export function DashboardHeader({
     const gap = 8;
     const edge = 12;
     const mobile = vw <= 900;
-    const menuWidth = mobile ? vw - edge * 2 : Math.min(280, vw - edge * 2);
+    const menuWidth = mobile ? vw - edge * 2 : Math.min(300, vw - edge * 2);
 
     let top = rect.bottom + gap;
     let left = mobile ? edge : rect.right - menuWidth;
@@ -115,15 +135,76 @@ export function DashboardHeader({
     };
   }, [profileOpen, positionProfileMenu]);
 
+  const positionAccountMenu = useCallback(() => {
+    const trigger =
+      window.innerWidth <= 900 ? accountMobileRef.current : accountDesktopRef.current;
+    const menu = accountMenuRef.current;
+    if (!trigger || !menu) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const gap = 8;
+    const edge = 12;
+    const menuWidth = Math.min(280, vw - edge * 2);
+
+    let top = rect.bottom + gap;
+    let left = rect.right - menuWidth;
+    left = Math.max(edge, Math.min(left, vw - menuWidth - edge));
+
+    const maxHeight = Math.max(200, vh - top - edge);
+    menu.style.top = `${top}px`;
+    menu.style.left = `${left}px`;
+    menu.style.width = `${menuWidth}px`;
+    menu.style.maxHeight = `${maxHeight}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!accountOpen) return;
+    positionAccountMenu();
+    const raf = window.requestAnimationFrame(positionAccountMenu);
+    window.addEventListener("resize", positionAccountMenu);
+    window.addEventListener("scroll", positionAccountMenu, true);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", positionAccountMenu);
+      window.removeEventListener("scroll", positionAccountMenu, true);
+    };
+  }, [accountOpen, positionAccountMenu]);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+
+    const handleOutside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (
+        accountWrapRef.current?.contains(target) ||
+        accountMobileRef.current?.contains(target) ||
+        accountMenuRef.current?.contains(target)
+      ) {
+        return;
+      }
+      onToggleAccount();
+    };
+
+    const timer = window.setTimeout(() => {
+      document.addEventListener("pointerdown", handleOutside);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("pointerdown", handleOutside);
+    };
+  }, [accountOpen, onToggleAccount]);
+
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
       const target = event.target as Node;
-      if (accountOpen && !accountRef.current?.contains(target)) onToggleAccount();
       if (notifOpen && !notifRef.current?.contains(target)) onToggleNotif();
     };
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
-  }, [accountOpen, notifOpen, onToggleAccount, onToggleNotif]);
+  }, [notifOpen, onToggleNotif]);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -203,9 +284,11 @@ export function DashboardHeader({
           </Link>
 
           <button
+            ref={accountMobileRef}
             type="button"
             className={`dash-header-balance-mobile${accountOpen ? " is-open" : ""}`}
             aria-expanded={accountOpen}
+            aria-label={`${activeAccountLabel} balance and account switcher`}
             onClick={onToggleAccount}
           >
             $ {formatMoney(balance)}
@@ -272,39 +355,22 @@ export function DashboardHeader({
         </div>
 
         <div className="dash-header-right">
-          <div className="dash-header-dropdown dash-header-dropdown--desktop" ref={accountRef}>
-            <button type="button" className="dash-account-select" onClick={onToggleAccount}>
-              <span className="dash-account-badge">PT</span>
-              <span className="dash-account-label">Demo USD</span>
+          <div className="dash-header-dropdown dash-header-dropdown--desktop" ref={accountWrapRef}>
+            <button
+              ref={accountDesktopRef}
+              type="button"
+              className={`dash-account-select${accountOpen ? " is-open" : ""}`}
+              aria-expanded={accountOpen}
+              onClick={onToggleAccount}
+            >
+              <span className={`dash-account-badge dash-account-badge--${accountType}`}>
+                {accountType === "demo" ? "D" : "R"}
+              </span>
+              <span className="dash-account-label">{activeAccountLabel}</span>
               <span className="dash-chevron" aria-hidden>
                 ▾
               </span>
             </button>
-            {accountOpen && (
-              <div className="dash-header-menu dash-header-menu--account">
-                <div className="dash-account-menu-panel is-active">
-                  <div className="dash-account-menu-panel-head">
-                    <span className="dash-account-menu-panel-label">Demo USD</span>
-                    <strong className="dash-account-menu-panel-balance">
-                      $ {formatMoney(balance)}
-                    </strong>
-                  </div>
-                  <button
-                    type="button"
-                    className="dash-account-reset-btn"
-                    disabled={resettingDemo}
-                    onClick={onResetDemoBalance}
-                  >
-                    {resettingDemo
-                      ? "Resetting…"
-                      : `Reset balance (${formatMoney(demoStartingBalance)})`}
-                  </button>
-                </div>
-                <button type="button" className="dash-header-menu-item" disabled>
-                  Real USD (connect Deriv)
-                </button>
-              </div>
-            )}
           </div>
 
           <button
@@ -338,7 +404,7 @@ export function DashboardHeader({
             type="button"
             className={`dash-balance dash-header-extra${accountOpen ? " is-open" : ""}`}
             aria-expanded={accountOpen}
-            aria-label="Demo account balance and switcher"
+            aria-label={`${activeAccountLabel} balance and account switcher`}
             onClick={onToggleAccount}
           >
             $ {formatMoney(balance)}
@@ -410,7 +476,7 @@ export function DashboardHeader({
               </span>
               <span className="dash-profile-meta">
                 <span className="dash-profile-name">{userName}</span>
-                <span className="dash-profile-role">Demo account</span>
+                <span className="dash-profile-role">{profileRole}</span>
               </span>
               <span className="dash-profile-chevron" aria-hidden>
                 ▾
@@ -429,11 +495,33 @@ export function DashboardHeader({
                     <div className="dash-profile-menu-user">
                       <strong>{userName}</strong>
                       <span>{userEmail}</span>
-                      <span className="dash-profile-menu-tag">Demo USD</span>
+                      <span
+                        className={`dash-profile-menu-tag dash-profile-menu-tag--${accountType}`}
+                      >
+                        {activeAccountLabel}
+                      </span>
                     </div>
                   </div>
+                  <div className="dash-profile-menu-accounts">
+                    <button
+                      type="button"
+                      className={`dash-profile-account-row${accountType === "demo" ? " is-active" : ""}`}
+                      onClick={() => onSelectAccount("demo")}
+                    >
+                      <span>Demo</span>
+                      <strong>$ {formatMoney(demoBalance)}</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className={`dash-profile-account-row${accountType === "real" ? " is-active" : ""}`}
+                      onClick={() => onSelectAccount("real")}
+                    >
+                      <span>Real</span>
+                      <strong>$ {formatMoney(realBalance)}</strong>
+                    </button>
+                  </div>
                   <div className="dash-profile-menu-balance">
-                    <span>Balance</span>
+                    <span>Active balance</span>
                     <strong>$ {formatMoney(balance)}</strong>
                   </div>
                   <div className="dash-profile-menu-divider" />
@@ -539,6 +627,67 @@ export function DashboardHeader({
           </div>
         </aside>
       </div>
+
+      {accountOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={accountMenuRef}
+            className={`dash-account-menu-surface dash--${theme} dash-header-menu dash-header-menu--account dash-header-menu--portal`}
+            role="dialog"
+            aria-label="Account switcher"
+          >
+            <p className="dash-account-menu-title">Accounts</p>
+            <div
+              className={`dash-account-menu-entry${accountType === "demo" ? " is-active" : ""}`}
+            >
+              <button
+                type="button"
+                className="dash-account-menu-panel dash-account-menu-panel--selectable"
+                onClick={() => onSelectAccount("demo")}
+              >
+                <div className="dash-account-menu-panel-head">
+                  <span className="dash-account-menu-panel-label">Demo USD</span>
+                  <strong className="dash-account-menu-panel-balance">
+                    $ {formatMoney(demoBalance)}
+                  </strong>
+                </div>
+              </button>
+              {accountType === "demo" && (
+                <button
+                  type="button"
+                  className="dash-account-reset-btn"
+                  disabled={resettingDemo}
+                  onClick={onResetDemoBalance}
+                >
+                  {resettingDemo
+                    ? "Resetting…"
+                    : `Reset balance (${formatMoney(demoStartingBalance)})`}
+                </button>
+              )}
+            </div>
+            <div
+              className={`dash-account-menu-entry${accountType === "real" ? " is-active" : ""}`}
+            >
+              <button
+                type="button"
+                className="dash-account-menu-panel dash-account-menu-panel--selectable"
+                onClick={() => onSelectAccount("real")}
+              >
+                <div className="dash-account-menu-panel-head">
+                  <span className="dash-account-menu-panel-label">Real USD</span>
+                  <strong className="dash-account-menu-panel-balance">
+                    $ {formatMoney(realBalance)}
+                  </strong>
+                </div>
+              </button>
+              {accountType === "real" && realBalance === 0 && (
+                <p className="dash-account-menu-hint">Deposit funds to start trading on real.</p>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

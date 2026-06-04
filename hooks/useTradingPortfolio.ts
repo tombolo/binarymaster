@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEMO_STARTING_BALANCE } from "@/lib/account/constants";
+import type { AccountType } from "@/lib/account/types";
 import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/dashboard/portfolio";
 import { emptySessionStats, sessionStatsFromClosed } from "@/lib/dashboard/portfolio";
 import { getLastDigit } from "@/lib/deriv/digits";
@@ -9,6 +10,7 @@ import { getLastDigit } from "@/lib/deriv/digits";
 const PAYOUT_RATE = 0.9522;
 const CONTRACT_DURATION_MS = 3000;
 const BALANCE_SYNC_MS = 600;
+const STORAGE_ACCOUNT = "passtrades-account-type";
 
 export type PlaceTradeInput = {
   direction: Position["direction"];
@@ -21,34 +23,60 @@ export type PlaceTradeInput = {
 };
 
 export function useTradingPortfolio() {
+  const [accountType, setAccountType] = useState<AccountType>("demo");
   const [openPositions, setOpenPositions] = useState<Position[]>([]);
   const [closedPositions, setClosedPositions] = useState<ClosedPosition[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [balance, setBalance] = useState(DEMO_STARTING_BALANCE);
+  const [demoBalance, setDemoBalance] = useState(DEMO_STARTING_BALANCE);
+  const [realBalance, setRealBalance] = useState(0);
   const [balanceReady, setBalanceReady] = useState(false);
   const [resettingDemo, setResettingDemo] = useState(false);
   const [placing, setPlacing] = useState(false);
-  const skipNextSyncRef = useRef(false);
-  const balanceRef = useRef(balance);
 
-  balanceRef.current = balance;
+  const skipDemoSyncRef = useRef(false);
+  const skipRealSyncRef = useRef(false);
+  const demoBalanceRef = useRef(demoBalance);
+  const realBalanceRef = useRef(realBalance);
+  const accountTypeRef = useRef(accountType);
+
+  demoBalanceRef.current = demoBalance;
+  realBalanceRef.current = realBalance;
+  accountTypeRef.current = accountType;
+
+  const balance = accountType === "demo" ? demoBalance : realBalance;
 
   const sessionStats: SessionStats =
     closedPositions.length > 0 ? sessionStatsFromClosed(closedPositions) : emptySessionStats();
+
+  useEffect(() => {
+    const stored = localStorage.getItem(STORAGE_ACCOUNT);
+    if (stored === "demo" || stored === "real") {
+      setAccountType(stored);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
       try {
-        const response = await fetch("/api/account/demo", { credentials: "include" });
-        const data = (await response.json()) as { balance?: number; error?: string };
-        if (!response.ok || typeof data.balance !== "number") {
-          throw new Error(data.error ?? "Unable to load demo balance");
-        }
+        const [demoRes, realRes] = await Promise.all([
+          fetch("/api/account/demo", { credentials: "include" }),
+          fetch("/api/account/real", { credentials: "include" }),
+        ]);
+        const demoData = (await demoRes.json()) as { balance?: number };
+        const realData = (await realRes.json()) as { balance?: number };
+
         if (cancelled) return;
-        skipNextSyncRef.current = true;
-        setBalance(data.balance);
+
+        if (demoRes.ok && typeof demoData.balance === "number") {
+          skipDemoSyncRef.current = true;
+          setDemoBalance(demoData.balance);
+        }
+        if (realRes.ok && typeof realData.balance === "number") {
+          skipRealSyncRef.current = true;
+          setRealBalance(realData.balance);
+        }
         setBalanceReady(true);
       } catch {
         if (!cancelled) {
@@ -65,8 +93,8 @@ export function useTradingPortfolio() {
   useEffect(() => {
     if (!balanceReady) return;
 
-    if (skipNextSyncRef.current) {
-      skipNextSyncRef.current = false;
+    if (skipDemoSyncRef.current) {
+      skipDemoSyncRef.current = false;
       return;
     }
 
@@ -75,29 +103,129 @@ export function useTradingPortfolio() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ balance: balanceRef.current }),
+        body: JSON.stringify({ balance: demoBalanceRef.current }),
       });
     }, BALANCE_SYNC_MS);
 
     return () => window.clearTimeout(timer);
-  }, [balance, balanceReady]);
+  }, [demoBalance, balanceReady]);
 
-  const addTransaction = useCallback((type: Transaction["type"], amount: number) => {
-    setTransactions((prev) => [
-      { id: crypto.randomUUID(), type, amount, createdAt: Date.now() },
-      ...prev,
-    ]);
-    setBalance((prev) => (type === "deposit" ? prev + amount : Math.max(0, prev - amount)));
+  useEffect(() => {
+    if (!balanceReady) return;
+
+    if (skipRealSyncRef.current) {
+      skipRealSyncRef.current = false;
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void fetch("/api/account/real", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ balance: realBalanceRef.current }),
+      });
+    }, BALANCE_SYNC_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [realBalance, balanceReady]);
+
+  const adjustActiveBalance = useCallback((updater: (prev: number) => number) => {
+    if (accountTypeRef.current === "demo") {
+      setDemoBalance(updater);
+    } else {
+      setRealBalance(updater);
+    }
   }, []);
+
+  const switchAccount = useCallback((type: AccountType) => {
+    setAccountType(type);
+    accountTypeRef.current = type;
+    localStorage.setItem(STORAGE_ACCOUNT, type);
+    setOpenPositions([]);
+  }, []);
+
+  const depositReal = useCallback(
+    async (amount: number): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!balanceReady) return { ok: false, error: "Balance is still loading" };
+      if (amount <= 0) return { ok: false, error: "Amount must be greater than zero" };
+
+      const nextBalance = realBalanceRef.current + amount;
+
+      try {
+        const response = await fetch("/api/account/real", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ balance: nextBalance }),
+        });
+        const data = (await response.json()) as { balance?: number; error?: string };
+
+        if (!response.ok || typeof data.balance !== "number") {
+          return { ok: false, error: data.error ?? "Unable to deposit" };
+        }
+
+        skipRealSyncRef.current = true;
+        setRealBalance(data.balance);
+        setTransactions((prev) => [
+          { id: crypto.randomUUID(), type: "deposit", amount, createdAt: Date.now() },
+          ...prev,
+        ]);
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Unable to deposit" };
+      }
+    },
+    [balanceReady],
+  );
+
+  const withdrawReal = useCallback(
+    async (amount: number): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!balanceReady) return { ok: false, error: "Balance is still loading" };
+      if (amount <= 0) return { ok: false, error: "Amount must be greater than zero" };
+      if (amount > realBalanceRef.current) {
+        return { ok: false, error: "Insufficient real balance" };
+      }
+
+      const nextBalance = realBalanceRef.current - amount;
+
+      try {
+        const response = await fetch("/api/account/real", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ balance: nextBalance }),
+        });
+        const data = (await response.json()) as { balance?: number; error?: string };
+
+        if (!response.ok || typeof data.balance !== "number") {
+          return { ok: false, error: data.error ?? "Unable to withdraw" };
+        }
+
+        skipRealSyncRef.current = true;
+        setRealBalance(data.balance);
+        setTransactions((prev) => [
+          { id: crypto.randomUUID(), type: "withdraw", amount, createdAt: Date.now() },
+          ...prev,
+        ]);
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Unable to withdraw" };
+      }
+    },
+    [balanceReady],
+  );
 
   const placeTrade = useCallback(
     (input: PlaceTradeInput): { ok: true } | { ok: false; error: string } => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
       if (input.stake <= 0) return { ok: false, error: "Stake must be greater than zero" };
-      if (input.stake > balance) return { ok: false, error: "Insufficient balance" };
+
+      const activeBalance = accountTypeRef.current === "demo" ? demoBalanceRef.current : realBalanceRef.current;
+      if (input.stake > activeBalance) return { ok: false, error: "Insufficient balance" };
 
       setPlacing(true);
-      setBalance((prev) => prev - input.stake);
+      adjustActiveBalance((prev) => prev - input.stake);
 
       const position: Position = {
         id: crypto.randomUUID(),
@@ -117,7 +245,7 @@ export function useTradingPortfolio() {
       setPlacing(false);
       return { ok: true };
     },
-    [balance, balanceReady],
+    [adjustActiveBalance, balanceReady],
   );
 
   const resolvePosition = useCallback((position: Position, exitPrice: number): ClosedPosition => {
@@ -169,14 +297,14 @@ export function useTradingPortfolio() {
 
         for (const p of closed) {
           if (p.profit > 0) {
-            setBalance((b) => b + p.stake + p.profit);
+            adjustActiveBalance((b) => b + p.stake + p.profit);
           }
         }
 
         return prev.filter((p) => p.expiresAt > now);
       });
     },
-    [resolvePosition],
+    [adjustActiveBalance, resolvePosition],
   );
 
   const resetDemoBalance = useCallback(async (): Promise<{ ok: true } | { ok: false; error: string }> => {
@@ -192,9 +320,11 @@ export function useTradingPortfolio() {
         return { ok: false, error: data.error ?? "Unable to reset demo balance" };
       }
 
-      skipNextSyncRef.current = true;
-      setBalance(data.balance);
-      setOpenPositions([]);
+      skipDemoSyncRef.current = true;
+      setDemoBalance(data.balance);
+      if (accountTypeRef.current === "demo") {
+        setOpenPositions([]);
+      }
       return { ok: true };
     } catch {
       return { ok: false, error: "Unable to reset demo balance" };
@@ -204,17 +334,22 @@ export function useTradingPortfolio() {
   }, []);
 
   return {
+    accountType,
     openPositions,
     closedPositions,
     transactions,
     balance,
+    demoBalance,
+    realBalance,
     balanceReady,
     resettingDemo,
     sessionStats,
     placing,
     payoutRate: PAYOUT_RATE,
     demoStartingBalance: DEMO_STARTING_BALANCE,
-    addTransaction,
+    switchAccount,
+    depositReal,
+    withdrawReal,
     placeTrade,
     settleExpired,
     resetDemoBalance,
