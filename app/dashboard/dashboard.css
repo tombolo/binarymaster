@@ -2932,8 +2932,8 @@ a.dash-mobile-nav-item {
     flex-shrink: 0;
     flex-direction: row;
     align-items: stretch;
-    gap: 8px;
-    padding: 6px 0 8px;
+    gap: 6px;
+    padding: 4px 0 6px;
   }
 
   .dash-mobile-trading .dash-trade-actions .dash-trade-btn {
@@ -2947,29 +2947,30 @@ a.dash-mobile-nav-item {
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 2px 6px;
-    padding: 10px 8px;
-    border-radius: 10px;
+    gap: 1px 5px;
+    padding: 6px 6px;
+    border-radius: 8px;
+    min-height: 0;
   }
 
   .dash-mobile-trading .dash-trade-btn-top {
-    gap: 4px;
+    gap: 3px;
   }
 
   .dash-mobile-trading .dash-trade-btn-label {
-    font-size: 12px;
-  }
-
-  .dash-mobile-trading .dash-trade-btn-amt {
     font-size: 11px;
   }
 
-  .dash-mobile-trading .dash-trade-btn-pct {
+  .dash-mobile-trading .dash-trade-btn-amt {
     font-size: 10px;
   }
 
+  .dash-mobile-trading .dash-trade-btn-pct {
+    font-size: 9px;
+  }
+
   .dash-mobile-trading .dash-trade-btn {
-    border-radius: 10px;
+    border-radius: 8px;
   }
 
   .dash-mobile-trading .dash-panel-toggle--right {
@@ -3379,8 +3380,8 @@ a.dash-mobile-nav-item {
 
   .dash-trade-actions {
     flex-direction: row;
-    gap: 8px;
-    padding: 6px 0 8px;
+    gap: 6px;
+    padding: 4px 0 6px;
   }
 
   .dash-trade-actions .dash-trade-btn {
@@ -3393,21 +3394,22 @@ a.dash-mobile-nav-item {
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 2px 6px;
-    padding: 6px 8px;
-    border-radius: 10px;
+    gap: 1px 5px;
+    padding: 5px 6px;
+    border-radius: 8px;
+    min-height: 0;
   }
 
   .dash-trade-btn-label {
-    font-size: 11px;
-  }
-
-  .dash-trade-btn-amt {
     font-size: 10px;
   }
 
-  .dash-trade-btn-pct {
+  .dash-trade-btn-amt {
     font-size: 9px;
+  }
+
+  .dash-trade-btn-pct {
+    font-size: 8px;
   }
 }
 

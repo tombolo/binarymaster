@@ -28,7 +28,10 @@ function DigitRing({ stat, active, theme }: DigitRingProps) {
   const cx = size / 2;
   const cy = size / 2;
   const circumference = 2 * Math.PI * r;
-  const arcLength = circumference * 0.38;
+  const arcFraction = Math.min(1, Math.max(0, pct / 100));
+  const arcLength = circumference * arcFraction;
+  // Center the percentage arc at the bottom of the ring (6 o'clock).
+  const arcStartRotation = arcFraction > 0 ? 90 - (360 * arcFraction) / 2 : 90;
   const ringFill = theme === "light" ? "#ffffff" : "#0f1620";
   const ringStroke =
     theme === "light" ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.12)";
@@ -55,7 +58,7 @@ function DigitRing({ stat, active, theme }: DigitRingProps) {
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${arcLength} ${circumference - arcLength}`}
-            transform={`rotate(90 ${cx} ${cy})`}
+            transform={`rotate(${arcStartRotation} ${cx} ${cy})`}
           />
         </svg>
         <span className="dash-digit-num">{n}</span>
