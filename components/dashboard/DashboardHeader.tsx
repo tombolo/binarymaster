@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { LogoMark } from "@/components/home/Logo";
+import { MobileNavPanel } from "./MobileNavPanel";
 import type { DashModal, DashNotification } from "@/hooks/useDashboardUi";
 import type { AccountType } from "@/lib/account/types";
 
@@ -569,65 +570,22 @@ export function DashboardHeader({
           tabIndex={mobileNavOpen ? 0 : -1}
           onClick={onCloseMobileNav}
         />
-        <aside className="dash-mobile-nav-panel">
-          <div className="dash-mobile-nav-head">
-            <span className="dash-user-badge">{userInitial}</span>
-            <div>
-              <strong>Pass Trades</strong>
-              <span className="dash-mobile-nav-balance">$ {formatMoney(balance)}</span>
-            </div>
-          </div>
-
-          <nav className="dash-mobile-nav-links">
-            <button
-              type="button"
-              className={`dash-mobile-nav-item${activeNav === "hub" ? " is-active" : ""}`}
-              onClick={() => handleNavClick("hub")}
-            >
-              <span aria-hidden>⌂</span> Trader&apos;s Hub
-            </button>
-            <button
-              type="button"
-              className={`dash-mobile-nav-item${activeNav === "deposit" ? " is-active" : ""}`}
-              onClick={() => handleNavClick("deposit", () => onOpenModal("deposit"))}
-            >
-              <span aria-hidden>↓</span> Deposit
-            </button>
-            <button
-              type="button"
-              className={`dash-mobile-nav-item${activeNav === "withdraw" ? " is-active" : ""}`}
-              onClick={() => handleNavClick("withdraw", () => onOpenModal("withdraw"))}
-            >
-              <span aria-hidden>↑</span> Withdraw
-            </button>
-            <button
-              type="button"
-              className={`dash-mobile-nav-item${activeNav === "history" ? " is-active" : ""}`}
-              onClick={() => handleNavClick("history")}
-            >
-              <span aria-hidden>🕐</span> History
-            </button>
-            <button
-              type="button"
-              className={`dash-mobile-nav-item${activeNav === "chat" ? " is-active" : ""}`}
-              onClick={() => handleNavClick("chat", onToggleAi)}
-            >
-              <span aria-hidden>💬</span> AI Chat
-            </button>
-          </nav>
-
-          <div className="dash-mobile-nav-actions">
-            <button type="button" className="dash-mobile-nav-action" onClick={onToggleTheme}>
-              {theme === "dark" ? "☀ Light theme" : "☾ Dark theme"}
-            </button>
-            <button type="button" className="dash-mobile-nav-action" onClick={onToggleSound}>
-              {soundOn ? "🔊 Sound on" : "🔇 Sound off"}
-            </button>
-            <button type="button" className="dash-mobile-nav-action" onClick={handleSignOut}>
-              Sign out
-            </button>
-          </div>
-        </aside>
+        <MobileNavPanel
+          userInitial={userInitial}
+          userName={userName}
+          userEmail={userEmail}
+          theme={theme}
+          activeNav={activeNav}
+          onClose={onCloseMobileNav}
+          onNav={handleNavClick}
+          onToggleTheme={onToggleTheme}
+          onOpenModal={onOpenModal}
+          onToggleAccount={() => {
+            onCloseMobileNav();
+            onToggleAccount();
+          }}
+          onToggleAi={onToggleAi}
+        />
       </div>
 
       {accountOpen &&
