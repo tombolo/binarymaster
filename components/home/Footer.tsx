@@ -7,30 +7,28 @@ export function Footer() {
 
   return (
     <footer className="site-footer">
-      <div className="footer-glow" aria-hidden />
-      <div className="footer-accent-bar" aria-hidden />
-
       <div className="footer-inner">
         <div className="footer-grid">
           <div className="footer-brand">
             <ScrollLink href="#top" className="footer-logo-link">
-              <LogoMark size={44} className="footer-logo-mark" />
+              <LogoMark size={40} className="footer-logo-mark" />
               <LogoWordmark className="logo-wordmark footer-wordmark" />
             </ScrollLink>
             <p className="footer-tagline">
-              Fast execution, global markets, and payouts up to 95% — built for traders who move with the market.
+              Fast execution, global markets, and payouts up to 95% — built for traders who move
+              with the market.
             </p>
             <ScrollLink href="#cta" className="footer-cta-btn">
-              Start Trading Free →
+              Start Trading Free
             </ScrollLink>
           </div>
 
           <nav className="footer-nav" aria-label="Site links">
             <p className="footer-nav-label">Explore</p>
-            <ul className="footer-tabs">
+            <ul className="footer-links">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.label}>
-                  <ScrollLink href={link.href} className="footer-tab">
+                  <ScrollLink href={link.href} className="footer-link">
                     {link.label}
                   </ScrollLink>
                 </li>
@@ -39,17 +37,18 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="footer-divider" aria-hidden />
-
         <div className="footer-bottom">
           <p className="footer-copy">© {year} Pass Trades. All rights reserved.</p>
-          <div className="footer-legal-tabs" role="list">
-            {FOOTER_LEGAL_LINKS.map((link) => (
-              <ScrollLink key={link.label} href={link.href} className="footer-legal-tab" role="listitem">
-                {link.label}
-              </ScrollLink>
+          <nav className="footer-legal" aria-label="Legal">
+            {FOOTER_LEGAL_LINKS.map((link, index) => (
+              <span key={link.label} className="footer-legal-item">
+                {index > 0 && <span className="footer-legal-sep" aria-hidden />}
+                <ScrollLink href={link.href} className="footer-legal-link">
+                  {link.label}
+                </ScrollLink>
+              </span>
             ))}
-          </div>
+          </nav>
         </div>
       </div>
     </footer>
