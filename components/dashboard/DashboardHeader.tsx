@@ -293,8 +293,10 @@ export function DashboardHeader({
           >
             $ {formatMoney(balance)}
           </button>
+        </div>
 
-          <nav className="dash-nav" aria-label="Dashboard">
+        <nav className="dash-header-nav" aria-label="Dashboard">
+          <div className="dash-nav">
             <Link
               href="/dashboard"
               className={`dash-nav-item${activeNav === "hub" ? " dash-nav-item--active" : ""}`}
@@ -303,7 +305,7 @@ export function DashboardHeader({
               <span className="dash-nav-icon" aria-hidden>
                 ⌂
               </span>
-              Trader&apos;s Hub
+              <span className="dash-nav-label">Trader&apos;s Hub</span>
             </Link>
             <button
               type="button"
@@ -316,7 +318,7 @@ export function DashboardHeader({
               <span className="dash-nav-icon" aria-hidden>
                 ↓
               </span>
-              Deposit
+              <span className="dash-nav-label">Deposit</span>
             </button>
             <button
               type="button"
@@ -329,7 +331,7 @@ export function DashboardHeader({
               <span className="dash-nav-icon" aria-hidden>
                 ↑
               </span>
-              Withdraw
+              <span className="dash-nav-label">Withdraw</span>
             </button>
             <button
               type="button"
@@ -339,7 +341,7 @@ export function DashboardHeader({
               <span className="dash-nav-icon" aria-hidden>
                 🕐
               </span>
-              History
+              <span className="dash-nav-label">History</span>
             </button>
             <button
               type="button"
@@ -349,10 +351,10 @@ export function DashboardHeader({
               <span className="dash-nav-icon" aria-hidden>
                 💬
               </span>
-              Chat
+              <span className="dash-nav-label">Chat</span>
             </button>
-          </nav>
-        </div>
+          </div>
+        </nav>
 
         <div className="dash-header-right">
           <div className="dash-header-dropdown dash-header-dropdown--desktop" ref={accountWrapRef}>
