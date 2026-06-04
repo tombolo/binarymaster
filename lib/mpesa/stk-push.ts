@@ -1,7 +1,14 @@
 import { getMpesaConfig } from "@/lib/mpesa/config";
 import { clearMpesaTokenCache, getMpesaAccessToken, isInvalidAccessTokenError } from "@/lib/mpesa/auth";
 import { mpesaTimestamp } from "@/lib/mpesa/timestamp";
-import { maskPhone, mpesaLog, mpesaError } from "@/lib/mpesa/logger";
+import {
+  credentialFingerprint,
+  headersSnapshot,
+  maskPhone,
+  maskSecret,
+  mpesaLog,
+  mpesaError,
+} from "@/lib/mpesa/logger";
 
 export type StkPushResult = {
   merchantRequestId: string;
@@ -27,8 +34,32 @@ async function postStkPush(
   token: string,
   payload: Record<string, string | number>,
   baseUrl: string,
-): Promise<{ response: Response; data: StkResponseData; rawText: string }> {
+  reqId?: string,
+): Promise<{ response: Response; data: StkResponseData; rawText: string; durationMs: number }> {
   const url = `${baseUrl}/mpesa/stkpush/v1/processrequest`;
+  const started = Date.now();
+
+  mpesaLog(
+    "stk:http-post",
+    {
+      url,
+      bearerTokenFingerprint: credentialFingerprint(token),
+      payloadSummary: {
+        BusinessShortCode: payload.BusinessShortCode,
+        Amount: payload.Amount,
+        PhoneNumber: maskPhone(String(payload.PhoneNumber)),
+        PartyA: maskPhone(String(payload.PartyA)),
+        PartyB: payload.PartyB,
+        Timestamp: payload.Timestamp,
+        CallBackURL: payload.CallBackURL,
+        AccountReference: payload.AccountReference,
+        TransactionDesc: payload.TransactionDesc,
+        PasswordLength: String(payload.Password).length,
+      },
+    },
+    reqId,
+  );
+
   const response = await fetch(url, {
     method: "POST",
     headers: {
@@ -39,18 +70,26 @@ async function postStkPush(
   });
 
   const rawText = await response.text();
+  const durationMs = Date.now() - started;
   let data: StkResponseData;
   try {
     data = JSON.parse(rawText) as StkResponseData;
   } catch {
-    mpesaError("stk:invalid-json", new Error("Non-JSON response"), {
-      status: response.status,
-      bodyPreview: rawText.slice(0, 500),
-    });
+    mpesaError(
+      "stk:invalid-json",
+      new Error("Non-JSON response"),
+      {
+        status: response.status,
+        headers: headersSnapshot(response),
+        bodyPreview: rawText.slice(0, 500),
+        durationMs,
+      },
+      reqId,
+    );
     throw new Error("Invalid STK push response from M-Pesa");
   }
 
-  return { response, data, rawText };
+  return { response, data, rawText, durationMs };
 }
 
 function stkFailureDetail(data: StkResponseData): string {
@@ -68,38 +107,55 @@ function logStkResponse(
   response: Response,
   data: StkResponseData,
   rawText: string,
+  durationMs: number,
+  reqId?: string,
 ) {
-  mpesaLog(label, {
-    status: response.status,
-    ok: response.ok,
-    responseCode: data.ResponseCode ?? null,
-    responseDescription: data.ResponseDescription ?? null,
-    merchantRequestId: data.MerchantRequestID ?? null,
-    checkoutRequestId: data.CheckoutRequestID ?? null,
-    customerMessage: data.CustomerMessage ?? null,
-    errorCode: data.errorCode ?? null,
-    errorMessage: data.errorMessage ?? null,
-    rawPreview: rawText.slice(0, 500),
-  });
+  mpesaLog(
+    label,
+    {
+      status: response.status,
+      statusText: response.statusText,
+      ok: response.ok,
+      durationMs,
+      headers: headersSnapshot(response),
+      responseCode: data.ResponseCode ?? null,
+      responseDescription: data.ResponseDescription ?? null,
+      merchantRequestId: data.MerchantRequestID ?? null,
+      checkoutRequestId: data.CheckoutRequestID ?? null,
+      customerMessage: data.CustomerMessage ?? null,
+      errorCode: data.errorCode ?? null,
+      errorMessage: data.errorMessage ?? null,
+      rawPreview: rawText.slice(0, 500),
+    },
+    reqId,
+  );
 }
 
-export async function initiateStkPush(input: {
-  phone: string;
-  amountKes: number;
-  accountReference: string;
-  transactionDesc: string;
-}): Promise<StkPushResult> {
+export async function initiateStkPush(
+  input: {
+    phone: string;
+    amountKes: number;
+    accountReference: string;
+    transactionDesc: string;
+  },
+  reqId?: string,
+): Promise<StkPushResult> {
   const config = getMpesaConfig();
-  mpesaLog("stk:init", {
-    env: config.env,
-    baseUrl: config.baseUrl,
-    shortCode: config.shortCode,
-    usingSandboxDefaults: config.usingSandboxDefaults,
-    callbackUrl: config.callbackUrl,
-    phone: maskPhone(input.phone),
-    amountKes: input.amountKes,
-    accountReference: input.accountReference,
-  });
+  mpesaLog(
+    "stk:init",
+    {
+      env: config.env,
+      baseUrl: config.baseUrl,
+      shortCode: config.shortCode,
+      passkey: maskSecret(config.passkey),
+      usingSandboxDefaults: config.usingSandboxDefaults,
+      callbackUrl: config.callbackUrl,
+      phone: maskPhone(input.phone),
+      amountKes: input.amountKes,
+      accountReference: input.accountReference,
+    },
+    reqId,
+  );
 
   const timestamp = mpesaTimestamp();
   const payload = {
@@ -116,28 +172,33 @@ export async function initiateStkPush(input: {
     TransactionDesc: input.transactionDesc.slice(0, 13),
   };
 
-  mpesaLog("stk:request", {
-    timestamp,
-    amount: payload.Amount,
-    phone: maskPhone(input.phone),
-    partyB: payload.PartyB,
-    callbackUrl: payload.CallBackURL,
-  });
+  mpesaLog(
+    "stk:request",
+    {
+      timestamp,
+      amount: payload.Amount,
+      phone: maskPhone(input.phone),
+      partyB: payload.PartyB,
+      callbackUrl: payload.CallBackURL,
+      passwordPreview: maskSecret(String(payload.Password).slice(0, 16)),
+    },
+    reqId,
+  );
 
-  let token = await getMpesaAccessToken();
-  let { response, data, rawText } = await postStkPush(token, payload, config.baseUrl);
-  logStkResponse("stk:response", response, data, rawText);
+  let token = await getMpesaAccessToken({ reqId });
+  let { response, data, rawText, durationMs } = await postStkPush(token, payload, config.baseUrl, reqId);
+  logStkResponse("stk:response", response, data, rawText, durationMs, reqId);
 
   let detail = stkFailureDetail(data);
   if (
     (!response.ok || !data.MerchantRequestID || !data.CheckoutRequestID) &&
     isInvalidAccessTokenError(detail)
   ) {
-    mpesaLog("stk:retry-after-token-refresh");
+    mpesaLog("stk:retry-after-token-refresh", {}, reqId);
     clearMpesaTokenCache();
-    token = await getMpesaAccessToken({ forceRefresh: true });
-    ({ response, data, rawText } = await postStkPush(token, payload, config.baseUrl));
-    logStkResponse("stk:response-retry", response, data, rawText);
+    token = await getMpesaAccessToken({ forceRefresh: true, reqId });
+    ({ response, data, rawText, durationMs } = await postStkPush(token, payload, config.baseUrl, reqId));
+    logStkResponse("stk:response-retry", response, data, rawText, durationMs, reqId);
     detail = stkFailureDetail(data);
   }
 

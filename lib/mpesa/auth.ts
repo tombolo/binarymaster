@@ -1,5 +1,11 @@
 import { getMpesaConfig, type MpesaConfig } from "@/lib/mpesa/config";
-import { maskSecret, mpesaLog, mpesaError } from "@/lib/mpesa/logger";
+import {
+  credentialFingerprint,
+  headersSnapshot,
+  maskSecret,
+  mpesaLog,
+  mpesaError,
+} from "@/lib/mpesa/logger";
 
 type TokenCache = {
   cacheKey: string;
@@ -64,28 +70,56 @@ function oauthFailureMessage(
     return `M-Pesa OAuth returned HTML instead of JSON (HTTP ${response.status}). Safaricom may be blocking the server IP, or the request URL is wrong.`;
   }
 
+  if (response.status === 400 && !preview) {
+    const urlHint =
+      config.env === "production"
+        ? "api.safaricom.co.ke (production)"
+        : "sandbox.safaricom.co.ke (sandbox)";
+    return (
+      `M-Pesa OAuth rejected your credentials (HTTP 400, ${urlHint}). ` +
+      `Wrong Consumer Key/Secret on Vercel, OR sandbox keys with MPESA_ENV=production. ` +
+      `Set MPESA_ENV=sandbox for Daraja test keys, redeploy, then open /api/payments/mpesa/diagnose.`
+    );
+  }
+
   return preview
     ? `M-Pesa OAuth returned non-JSON (HTTP ${response.status}): ${preview}`
-    : `M-Pesa OAuth returned an empty response (HTTP ${response.status}). Check env vars are set on Vercel and redeploy.`;
+    : `M-Pesa OAuth returned an empty response (HTTP ${response.status}, env=${config.env}, url=${config.baseUrl}). Check Vercel env vars and redeploy.`;
 }
 
-async function fetchAccessToken(config: MpesaConfig): Promise<string> {
+async function fetchAccessToken(config: MpesaConfig, reqId?: string): Promise<string> {
   const url = `${config.baseUrl}/oauth/v1/generate?grant_type=client_credentials`;
-  mpesaLog("oauth:request", {
-    env: config.env,
-    url,
-    consumerKey: maskSecret(config.consumerKey),
-    shortCode: config.shortCode,
-    keyLength: config.consumerKey.length,
-    secretLength: config.consumerSecret.length,
-  });
-
   const credentials = Buffer.from(`${config.consumerKey}:${config.consumerSecret}`, "utf8").toString(
     "base64",
   );
 
+  mpesaLog(
+    "oauth:request",
+    {
+      env: config.env,
+      url,
+      consumerKey: maskSecret(config.consumerKey),
+      keyFingerprint: credentialFingerprint(config.consumerKey),
+      secretFingerprint: credentialFingerprint(config.consumerSecret),
+      shortCode: config.shortCode,
+      usingSandboxDefaults: config.usingSandboxDefaults,
+      keyLength: config.consumerKey.length,
+      secretLength: config.consumerSecret.length,
+      authHeaderLength: `Basic ${credentials}`.length,
+      callbackHost: (() => {
+        try {
+          return new URL(config.callbackUrl).host;
+        } catch {
+          return "invalid-callback-url";
+        }
+      })(),
+    },
+    reqId,
+  );
+
   let response: Response;
   let rawText: string;
+  const fetchStarted = Date.now();
 
   try {
     response = await fetch(url, {
@@ -98,7 +132,7 @@ async function fetchAccessToken(config: MpesaConfig): Promise<string> {
     });
     rawText = await response.text();
   } catch (error) {
-    mpesaError("oauth:network-error", error);
+    mpesaError("oauth:network-error", error, { url, durationMs: Date.now() - fetchStarted }, reqId);
     throw new Error(
       `Could not reach M-Pesa OAuth (${config.baseUrl}). Network error from server — try again or check Safaricom status.`,
     );
@@ -107,17 +141,30 @@ async function fetchAccessToken(config: MpesaConfig): Promise<string> {
   const data = parseOAuthBody(rawText);
   const token = data?.access_token?.trim();
 
-  mpesaLog("oauth:response", {
-    status: response.status,
-    ok: response.ok,
-    contentType: response.headers.get("content-type"),
-    bodyLength: rawText.length,
-    hasToken: Boolean(token),
-    tokenLength: token?.length ?? 0,
-    parsed: Boolean(data),
-    error: data?.error ?? data?.errorMessage ?? data?.error_description ?? null,
-    bodyPreview: rawText.replace(/\s+/g, " ").trim().slice(0, 200),
-  });
+  mpesaLog(
+    "oauth:response",
+    {
+      status: response.status,
+      statusText: response.statusText,
+      ok: response.ok,
+      durationMs: Date.now() - fetchStarted,
+      headers: headersSnapshot(response),
+      contentType: response.headers.get("content-type"),
+      bodyLength: rawText.length,
+      hasToken: Boolean(token),
+      tokenLength: token?.length ?? 0,
+      tokenFingerprint: token ? credentialFingerprint(token) : null,
+      parsed: Boolean(data),
+      expiresIn: data?.expires_in ?? null,
+      error: data?.error ?? data?.errorMessage ?? data?.error_description ?? null,
+      bodyPreview: rawText.replace(/\s+/g, " ").trim().slice(0, 400),
+      bodyHexPreview:
+        rawText.length === 0
+          ? null
+          : Buffer.from(rawText.slice(0, 40), "utf8").toString("hex"),
+    },
+    reqId,
+  );
 
   if (!response.ok || !token) {
     throw new Error(oauthFailureMessage(config, response, rawText, data));
@@ -126,10 +173,14 @@ async function fetchAccessToken(config: MpesaConfig): Promise<string> {
   return token;
 }
 
-export async function getMpesaAccessToken(options?: { forceRefresh?: boolean }): Promise<string> {
+export async function getMpesaAccessToken(options?: {
+  forceRefresh?: boolean;
+  reqId?: string;
+}): Promise<string> {
   const config = getMpesaConfig();
   const key = cacheKeyFor(config);
   const now = Date.now();
+  const reqId = options?.reqId;
 
   if (
     !options?.forceRefresh &&
@@ -137,16 +188,30 @@ export async function getMpesaAccessToken(options?: { forceRefresh?: boolean }):
     cache.cacheKey === key &&
     cache.expiresAt > now + 30_000
   ) {
-    mpesaLog("oauth:cache-hit", {
-      expiresInSec: Math.round((cache.expiresAt - now) / 1000),
-    });
+    mpesaLog(
+      "oauth:cache-hit",
+      {
+        cacheKey: key,
+        expiresInSec: Math.round((cache.expiresAt - now) / 1000),
+        tokenFingerprint: credentialFingerprint(cache.token),
+      },
+      reqId,
+    );
     return cache.token;
   }
 
-  mpesaLog("oauth:cache-miss", { forceRefresh: Boolean(options?.forceRefresh) });
-  const token = await fetchAccessToken(config);
+  mpesaLog(
+    "oauth:cache-miss",
+    { forceRefresh: Boolean(options?.forceRefresh), cacheKey: key },
+    reqId,
+  );
+  const token = await fetchAccessToken(config, reqId);
   cache = { cacheKey: key, token, expiresAt: now + 3_300_000 };
-  mpesaLog("oauth:token-cached", { expiresInSec: 3300, tokenLength: token.length });
+  mpesaLog(
+    "oauth:token-cached",
+    { expiresInSec: 3300, tokenLength: token.length, tokenFingerprint: credentialFingerprint(token) },
+    reqId,
+  );
   return token;
 }
 

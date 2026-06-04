@@ -229,11 +229,14 @@ export function useTradingPortfolio() {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
 
       const log = (step: string, details?: Record<string, unknown>) => {
-        console.log(`[mpesa-client] ${step}`, details ?? "");
+        console.log(`[mpesa-client] ${step}`, {
+          at: new Date().toISOString(),
+          ...(details ?? {}),
+        });
       };
 
       try {
-        log("stk-push:start", { amountKes: input.amountKes });
+        log("stk-push:start", { amountKes: input.amountKes, phoneLength: input.phone.length });
 
         const response = await fetch("/api/payments/mpesa/stk-push", {
           method: "POST",
@@ -241,23 +244,58 @@ export function useTradingPortfolio() {
           credentials: "include",
           body: JSON.stringify(input),
         });
-        const data = (await response.json()) as {
+        const rawJson = await response.text();
+        let data: {
           checkoutRequestId?: string;
           customerMessage?: string;
           amountUsd?: number;
           error?: string;
+          debug?: Record<string, unknown>;
         };
+        try {
+          data = JSON.parse(rawJson) as typeof data;
+        } catch {
+          log("stk-push:invalid-json", { status: response.status, rawPreview: rawJson.slice(0, 300) });
+          return { ok: false, error: "Invalid response from payment server" };
+        }
 
-        log("stk-push:response", {
+        log("stk-push:response-full", {
           status: response.status,
           ok: response.ok,
-          checkoutRequestId: data.checkoutRequestId ?? null,
-          error: data.error ?? null,
-          customerMessage: data.customerMessage ?? null,
+          body: data,
         });
 
         if (!response.ok || !data.checkoutRequestId) {
-          return { ok: false, error: data.error ?? "STK push failed" };
+          log("stk-push:failed", {
+            error: data.error,
+            debug: data.debug ?? null,
+          });
+
+          try {
+            const diagRes = await fetch("/api/payments/mpesa/diagnose", { credentials: "include" });
+            const diagText = await diagRes.text();
+            log("stk-push:diagnose", {
+              status: diagRes.status,
+              body: (() => {
+                try {
+                  return JSON.parse(diagText) as Record<string, unknown>;
+                } catch {
+                  return { rawPreview: diagText.slice(0, 400) };
+                }
+              })(),
+            });
+          } catch (diagErr) {
+            console.error("[mpesa-client] diagnose:failed", diagErr);
+          }
+
+          const hint =
+            typeof data.debug === "object" && data.debug && "hint" in data.debug
+              ? String(data.debug.hint)
+              : null;
+          return {
+            ok: false,
+            error: hint ? `${data.error ?? "STK push failed"} — ${hint}` : (data.error ?? "STK push failed"),
+          };
         }
 
         const checkoutRequestId = data.checkoutRequestId;

@@ -5,29 +5,50 @@ export const runtime = "nodejs";
 import { getSessionUser } from "@/lib/auth/session";
 import { getMpesaConfig, isMpesaConfigured, readEnv } from "@/lib/mpesa/config";
 import { getMpesaAccessToken, clearMpesaTokenCache } from "@/lib/mpesa/auth";
-import { maskSecret, mpesaLog, mpesaError } from "@/lib/mpesa/logger";
+import { oauthProbeHint, probeMpesaOAuthBoth } from "@/lib/mpesa/oauth-probe";
+import { buildMpesaEnvSnapshot } from "@/lib/mpesa/env-debug";
+import { maskSecret, mpesaLog, mpesaError, mpesaRequestId } from "@/lib/mpesa/logger";
 
 /** Authenticated OAuth smoke test — use Vercel logs for full detail. */
 export async function GET() {
+  const reqId = mpesaRequestId();
   try {
+    mpesaLog("api/diagnose:start", buildMpesaEnvSnapshot() as unknown as Record<string, unknown>, reqId);
+
     const user = await getSessionUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!isMpesaConfigured()) {
+    const consumerKey = readEnv("MPESA_CONSUMER_KEY");
+    const consumerSecret = readEnv("MPESA_CONSUMER_SECRET");
+    const mpesaEnvRaw = readEnv("MPESA_ENV") || "sandbox";
+
+    if (!consumerKey || !consumerSecret || !readEnv("MPESA_CALLBACK_URL")) {
       return NextResponse.json({
         configured: false,
         oauthOk: false,
         envCheck: {
-          hasKey: Boolean(readEnv("MPESA_CONSUMER_KEY")),
-          hasSecret: Boolean(readEnv("MPESA_CONSUMER_SECRET")),
+          hasKey: Boolean(consumerKey),
+          hasSecret: Boolean(consumerSecret),
           hasCallback: Boolean(readEnv("MPESA_CALLBACK_URL")),
-          keyLength: readEnv("MPESA_CONSUMER_KEY").length,
-          secretLength: readEnv("MPESA_CONSUMER_SECRET").length,
-          mpesaEnv: readEnv("MPESA_ENV") || "sandbox",
+          keyLength: consumerKey.length,
+          secretLength: consumerSecret.length,
+          mpesaEnv: mpesaEnvRaw,
         },
         hint: "Set MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET, and MPESA_CALLBACK_URL on Vercel, then redeploy.",
+      });
+    }
+
+    const probes = await probeMpesaOAuthBoth(consumerKey, consumerSecret);
+    const probeHint = oauthProbeHint(mpesaEnvRaw.toLowerCase(), probes);
+
+    if (!isMpesaConfigured()) {
+      return NextResponse.json({
+        configured: false,
+        oauthOk: false,
+        probes,
+        hint: probeHint,
       });
     }
 
@@ -48,15 +69,22 @@ export async function GET() {
       mpesaError("diagnose:oauth-failed", error);
     }
 
+    const envSnapshot = buildMpesaEnvSnapshot();
+
     return NextResponse.json({
+      reqId,
       configured: true,
       oauthOk,
       oauthError,
       tokenLength,
+      probes,
+      envSnapshot,
       envCheck: {
         keyLength: config.consumerKey.length,
         secretLength: config.consumerSecret.length,
         callbackUrl: config.callbackUrl,
+        mpesaEnvConfigured: mpesaEnvRaw,
+        mpesaEnvResolved: config.env,
       },
       env: config.env,
       baseUrl: config.baseUrl,
@@ -64,11 +92,7 @@ export async function GET() {
       usingSandboxDefaults: config.usingSandboxDefaults,
       consumerKey: maskSecret(config.consumerKey),
       callbackUrl: config.callbackUrl,
-      hint: oauthOk
-        ? config.usingSandboxDefaults
-          ? "OAuth works. Using Safaricom sandbox shortcode 174379 + shared passkey with your app keys."
-          : "OAuth works. If STK fails, verify shortcode/passkey match your Daraja app."
-        : "Fix consumer key/secret and MPESA_ENV (sandbox vs production) on Vercel.",
+      hint: oauthOk ? "OAuth works for your configured MPESA_ENV." : probeHint,
     });
   } catch (error) {
     mpesaError("diagnose:failed", error);
