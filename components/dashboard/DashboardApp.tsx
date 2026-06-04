@@ -80,6 +80,7 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
   const autoTradeDirectionRef = useRef<Position["direction"] | null>(null);
   const autoTradeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const executeSingleTradeRef = useRef<typeof executeSingleTrade | null>(null);
+  const scheduleNextAutoTradeRef = useRef<(direction: Position["direction"]) => void | null>(null);
 
   const ui = useDashboardUi(initialTheme);
   const portfolio = useTradingPortfolio();
@@ -383,41 +384,42 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
     executeSingleTradeRef.current = executeSingleTrade;
   }, [executeSingleTrade]);
 
-  const scheduleNextAutoTrade = useCallback(
-    (direction: Position["direction"]) => {
-      const delay = contractDurationTicks * TICK_DURATION_MS + 80;
-      console.log("[auto-trade] scheduling next trade in", delay, 'ms for direction:', direction);
-      autoTradeTimerRef.current = setTimeout(() => {
-        console.log("[auto-trade] timeout fired, attempting next trade for direction:", direction);
-        autoTradeTimerRef.current = null;
-        
-        if (autoTradeDirectionRef.current !== direction) {
-          console.log("[auto-trade] direction mismatch, stopping. current:", autoTradeDirectionRef.current, "expected:", direction);
-          return;
-        }
-        
-        if (tradeMode !== "auto") {
-          console.log("[auto-trade] mode is not auto anymore:", tradeMode);
-          return;
-        }
+  // Define scheduleNextAutoTrade without useCallback to avoid stale closure in recursion
+  const scheduleNextAutoTrade = (direction: Position["direction"]) => {
+    const delay = contractDurationTicks * TICK_DURATION_MS + 80;
+    console.log("[auto-trade] scheduling next trade in", delay, "ms for direction:", direction);
+    
+    autoTradeTimerRef.current = setTimeout(() => {
+      console.log("[auto-trade] timeout fired for direction:", direction);
+      autoTradeTimerRef.current = null;
+      
+      // Check if we should still be trading
+      if (autoTradeDirectionRef.current !== direction) {
+        console.log("[auto-trade] direction changed, stopping");
+        return;
+      }
+      
+      if (tradeMode !== "auto") {
+        console.log("[auto-trade] mode changed to:", tradeMode);
+        return;
+      }
 
-        console.log("[auto-trade] executing trade...");
-        if (!executeSingleTradeRef.current?.(direction, { notify: false, revealPositions: false })) {
-          console.log("[auto-trade] trade failed, stopping");
-          stopAutoTrade("Trade could not be placed.");
-          return;
-        }
+      console.log("[auto-trade] executing trade...");
+      if (!executeSingleTradeRef.current?.(direction, { notify: false, revealPositions: false })) {
+        console.log("[auto-trade] trade failed, stopping auto");
+        stopAutoTrade("Trade could not be placed.");
+        return;
+      }
 
-        console.log("[auto-trade] trade success, scheduling next...");
-        scheduleNextAutoTrade(direction);
-      }, delay);
-    },
-    [
-      contractDurationTicks,
-      stopAutoTrade,
-      tradeMode,
-    ],
-  );
+      console.log("[auto-trade] trade placed, scheduling next...");
+      scheduleNextAutoTrade(direction);
+    }, delay);
+  };
+
+  // Update ref so recursive calls get latest version
+  useEffect(() => {
+    scheduleNextAutoTradeRef.current = scheduleNextAutoTrade;
+  }, [scheduleNextAutoTrade, contractDurationTicks, tradeMode]);
 
   const handleBuy = (direction: Position["direction"]) => {
     if (tradeMode === "manual") {
