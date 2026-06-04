@@ -2500,6 +2500,7 @@
     padding: 4px 26px 0 4px;
     bottom: 16px;
     gap: 4px;
+    transform: translateY(20px);
   }
 
   .dash-digits-track {
