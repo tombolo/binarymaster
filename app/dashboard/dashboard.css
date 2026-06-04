@@ -2080,8 +2080,8 @@
     --dash-header-h: 52px;
     --dash-mobile-bar-h: 52px;
     --dash-mobile-content-h: calc(100dvh - var(--dash-header-h) - var(--dash-mobile-bar-h));
-    --dash-mobile-chart-h: calc(var(--dash-mobile-content-h) * 0.5);
-    --dash-mobile-trade-h: calc(var(--dash-mobile-content-h) * 0.5);
+    --dash-mobile-chart-h: calc(var(--dash-mobile-content-h) * 0.45);
+    --dash-mobile-trade-h: calc(var(--dash-mobile-content-h) * 0.55);
     display: flex;
     flex-direction: column;
     padding-bottom: 0;

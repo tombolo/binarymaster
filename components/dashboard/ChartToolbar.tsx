@@ -155,16 +155,18 @@ export function ChartToolbar({
         ⊕
       </button>
 
-      <button
-        type="button"
-        className="dash-tool-btn"
-        disabled={disabled}
-        aria-label="Download chart"
-        title="Download chart PNG"
-        onClick={onDownload}
-      >
-        ↓
-      </button>
+      {!isMobile && (
+        <button
+          type="button"
+          className="dash-tool-btn"
+          disabled={disabled}
+          aria-label="Download chart"
+          title="Download chart PNG"
+          onClick={onDownload}
+        >
+          ↓
+        </button>
+      )}
     </div>
   );
 }
