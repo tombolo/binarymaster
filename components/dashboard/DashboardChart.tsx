@@ -30,6 +30,24 @@ type DashboardChartProps = {
   loading?: boolean;
 };
 
+function chartOptionsForWidth(width: number) {
+  const compact = width < 480;
+  const narrow = width < 900;
+  const fontSize = compact ? 9 : narrow ? 10 : 12;
+
+  return {
+    layout: { fontSize },
+    rightPriceScale: {
+      scaleMargins: { top: 0.1, bottom: compact ? 0.2 : narrow ? 0.17 : 0.14 },
+    },
+    timeScale: {
+      barSpacing: compact ? 3 : narrow ? 4 : 5,
+      rightOffset: compact ? 4 : narrow ? 8 : 12,
+      secondsVisible: !compact,
+    },
+  };
+}
+
 function downloadBlob(filename: string, content: string, type: string) {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
@@ -81,12 +99,16 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
       const container = containerRef.current;
       if (!container) return;
 
+      const initialWidth = container.clientWidth || window.innerWidth;
+      const responsive = chartOptionsForWidth(initialWidth);
+
       const chart = createChart(container, {
         autoSize: true,
         layout: {
           background: { type: ColorType.Solid, color: "transparent" },
           textColor: "#8b9dc3",
           fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+          fontSize: responsive.layout.fontSize,
           attributionLogo: false,
         } as Record<string, unknown>,
         grid: {
@@ -95,17 +117,15 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
         },
         rightPriceScale: {
           borderColor: "rgba(255, 255, 255, 0.08)",
-          scaleMargins: { top: 0.1, bottom: 0.14 },
+          ...responsive.rightPriceScale,
         },
         timeScale: {
           borderColor: "rgba(255, 255, 255, 0.08)",
           timeVisible: true,
-          secondsVisible: true,
-          rightOffset: 12,
-          barSpacing: 5,
           minBarSpacing: 2,
           fixLeftEdge: false,
           fixRightEdge: true,
+          ...responsive.timeScale,
         },
         crosshair: {
           mode: CrosshairMode.Normal,
@@ -118,7 +138,9 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
 
       chartRef.current = chart;
 
-      const resizeObserver = new ResizeObserver(() => {
+      const resizeObserver = new ResizeObserver((entries) => {
+        const width = entries[0]?.contentRect.width ?? container.clientWidth;
+        chart.applyOptions(chartOptionsForWidth(width));
         chart.timeScale().scrollToRealTime();
       });
       resizeObserver.observe(container);
@@ -187,21 +209,23 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
             wickDownColor: "#ef4444",
           });
         } else if (kind === "line") {
+          const narrow = (containerRef.current?.clientWidth ?? 900) < 900;
           seriesRef.current = chart.addSeries(LineSeries, {
             color: "#60a5fa",
-            lineWidth: 2,
-            crosshairMarkerRadius: 5,
+            lineWidth: narrow ? 1 : 2,
+            crosshairMarkerRadius: narrow ? 3 : 5,
             crosshairMarkerBorderColor: "#3b82f6",
             crosshairMarkerBackgroundColor: "#0a0f16",
             lastPriceAnimation: LastPriceAnimationMode.Continuous,
           });
         } else {
+          const narrow = (containerRef.current?.clientWidth ?? 900) < 900;
           seriesRef.current = chart.addSeries(AreaSeries, {
             lineColor: "#60a5fa",
             topColor: "rgba(59, 130, 246, 0.28)",
             bottomColor: "rgba(59, 130, 246, 0.02)",
-            lineWidth: 2,
-            crosshairMarkerRadius: 5,
+            lineWidth: narrow ? 1 : 2,
+            crosshairMarkerRadius: narrow ? 3 : 5,
             crosshairMarkerBorderColor: "#3b82f6",
             crosshairMarkerBackgroundColor: "#0a0f16",
             lastValueVisible: true,

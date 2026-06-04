@@ -706,39 +706,34 @@
 
 .dash-chart-head {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--dash-border);
+  flex-direction: row;
+  align-items: stretch;
+  min-width: 0;
+  margin: 10px 14px;
+  border: 1px solid var(--dash-border);
+  border-radius: 8px;
+  background: var(--dash-panel);
+  overflow: hidden;
   flex-shrink: 0;
 }
 
-.dash-chart-head-row {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  min-width: 0;
-}
-
-.dash-chart-head-row .dash-market-picker {
+.dash-chart-head .dash-market-picker {
   flex: 0 0 auto;
-  max-width: 42%;
+  max-width: 46%;
+  border-right: 1px solid var(--dash-border);
 }
 
-.dash-live-stream {
+.dash-head-ticks {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border: 1px solid var(--dash-border);
-  border-radius: 8px;
-  background: var(--dash-panel2);
+  gap: 10px;
+  padding: 8px 12px;
   overflow: hidden;
 }
 
-.dash-live-stream-badge {
+.dash-head-ticks-live {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -771,11 +766,14 @@
   }
 }
 
-.dash-live-stream-track {
+.dash-head-ticks-track {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  gap: 32px;
+  gap: 40px;
   white-space: nowrap;
   overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   animation: dashLiveTicker 22s linear infinite;
 }
 
@@ -788,28 +786,23 @@
   }
 }
 
-.dash-live-stream-tick {
+.dash-head-tick {
   font-size: 11px;
   font-weight: 600;
   color: var(--dash-text);
   letter-spacing: 0.02em;
 }
 
-.dash-price-block--head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .dash-asset-pill {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  width: 100%;
   padding: 8px 14px;
-  border: 1px solid var(--dash-border);
-  border-radius: 8px;
-  background: var(--dash-panel);
+  border: none;
+  border-radius: 0;
+  background: transparent;
   color: var(--dash-text);
   font-family: inherit;
   font-size: 12px;
@@ -1750,7 +1743,7 @@
 
   .dash-mobile-trading .dash-trade-inner {
     flex: 0 0 auto;
-    max-height: 100px;
+    max-height: 130px;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
@@ -1836,49 +1829,29 @@
   }
 
   .dash-chart-head {
-    padding: 6px 8px;
-    gap: 6px;
+    margin: 6px 8px;
+    border-radius: 6px;
   }
 
-  .dash-chart-head-row {
-    flex-direction: row;
-    align-items: stretch;
-    gap: 6px;
-  }
-
-  .dash-chart-head-row .dash-market-picker {
-    max-width: 38%;
+  .dash-chart-head .dash-market-picker {
+    max-width: 40%;
   }
 
   .dash-asset-pill {
     padding: 6px 10px;
     font-size: 10px;
-    width: 100%;
-    justify-content: space-between;
   }
 
-  .dash-live-stream {
-    padding: 5px 8px;
-    min-height: 32px;
-  }
-
-  .dash-live-stream-badge {
-    font-size: 8px;
-  }
-
-  .dash-live-stream-tick {
-    font-size: 10px;
-  }
-
-  .dash-price-block--head {
+  .dash-head-ticks {
+    padding: 6px 8px;
     gap: 6px;
   }
 
-  .dash-price-block--head .dash-price {
-    font-size: 14px;
+  .dash-head-ticks-live {
+    font-size: 8px;
   }
 
-  .dash-price-block--head .dash-price-change {
+  .dash-head-tick {
     font-size: 10px;
   }
 
@@ -1997,19 +1970,78 @@
   }
 
   .dash-digits {
-    padding: 6px 4px 10px;
+    padding: 4px 26px 0 4px;
+    bottom: 16px;
+    gap: 4px;
+  }
+
+  .dash-digits-track {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .dash-digits-row {
-    gap: 1px;
-    overflow-x: auto;
-    max-width: 100%;
-    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    gap: 0;
+    overflow: hidden;
     padding-bottom: 2px;
   }
 
-  .dash-digit-slot {
-    flex-shrink: 0;
+  .dash-digit-cursor-lane {
+    gap: 0;
+    height: 10px;
+  }
+
+  .dash-digit-slot,
+  .dash-digit-slot--tick {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    max-width: 34px;
+  }
+
+  .dash-digit-ring {
+    width: 28px;
+    height: 28px;
+    margin: 0 auto;
+  }
+
+  .dash-digit.is-active .dash-digit-ring {
+    width: 32px;
+    height: 32px;
+  }
+
+  .dash-digit-num {
+    font-size: 10px;
+    transform: translate(-50%, calc(-50% - 4px));
+  }
+
+  .dash-digit.is-active .dash-digit-num {
+    font-size: 11px;
+  }
+
+  .dash-digit-pct {
+    font-size: 6.5px;
+    transform: translate(-50%, calc(-50% + 7px));
+  }
+
+  .dash-digit.is-active .dash-digit-pct {
+    font-size: 7px;
+  }
+
+  .dash-digit-cursor {
+    border-left-width: 4px;
+    border-right-width: 4px;
+    border-bottom-width: 6px;
+  }
+
+  .dash-digits-info {
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
+    right: 6px;
+    bottom: 2px;
   }
 
   .dash-mobile-bar {
@@ -2142,13 +2174,63 @@
     text-overflow: ellipsis;
   }
 
-  .dash-price-block--head {
-    flex-wrap: wrap;
-  }
-
   .dash-asset-pill {
     max-width: 100%;
     font-size: 11px;
+  }
+
+  .dash-digits {
+    padding-right: 22px;
+    bottom: 14px;
+  }
+
+  .dash-digit-slot,
+  .dash-digit-slot--tick {
+    max-width: 28px;
+  }
+
+  .dash-digit-ring {
+    width: 24px;
+    height: 24px;
+  }
+
+  .dash-digit.is-active .dash-digit-ring {
+    width: 27px;
+    height: 27px;
+  }
+
+  .dash-digit-num {
+    font-size: 9px;
+    transform: translate(-50%, calc(-50% - 3px));
+  }
+
+  .dash-digit.is-active .dash-digit-num {
+    font-size: 10px;
+  }
+
+  .dash-digit-pct {
+    font-size: 6px;
+    transform: translate(-50%, calc(-50% + 6px));
+  }
+
+  .dash-digit.is-active .dash-digit-pct {
+    font-size: 6.5px;
+  }
+
+  .dash-digit-cursor-lane {
+    height: 8px;
+  }
+
+  .dash-digit-cursor {
+    border-left-width: 3px;
+    border-right-width: 3px;
+    border-bottom-width: 5px;
+  }
+
+  .dash-digits-info {
+    width: 14px;
+    height: 14px;
+    font-size: 8px;
   }
 
   .dash-trade-actions {

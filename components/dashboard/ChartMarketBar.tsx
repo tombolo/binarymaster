@@ -48,74 +48,53 @@ export function ChartMarketBar({
   const changeClass = priceChange >= 0 ? "dash-price-change--up" : "dash-price-change--down";
   const tickerLabel =
     status === "connected"
-      ? `${displayName} ${formatPrice(price)} ${changeSign}${Math.abs(priceChangePct).toFixed(2)}%`
+      ? `${formatPrice(price)} ${changeSign}${formatPrice(Math.abs(priceChange))} (${changeSign}${Math.abs(priceChangePct).toFixed(2)}%)`
       : status === "connecting"
         ? "Connecting…"
         : error || "Offline";
 
   return (
     <div className="dash-chart-head">
-      <div className="dash-chart-head-row">
-        <div className="dash-market-picker" ref={marketRef}>
-          <button
-            type="button"
-            className="dash-asset-pill"
-            onClick={() => onMarketOpenChange(!marketOpen)}
-            aria-expanded={marketOpen}
-            aria-haspopup="listbox"
-          >
-            {displayName}
-            <span className="dash-chevron">▾</span>
-          </button>
-          {marketOpen && (
-            <ul className="dash-market-menu" role="listbox" aria-label="Volatility markets">
-              {markets.map((market) => (
-                <li key={market.symbol} role="option" aria-selected={market.symbol === symbol}>
-                  <button
-                    type="button"
-                    className={`dash-market-option${market.symbol === symbol ? " is-active" : ""}`}
-                    onClick={() => {
-                      onSelectMarket(market.symbol);
-                      onMarketOpenChange(false);
-                    }}
-                  >
-                    {market.displayName}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="dash-live-stream" aria-live="polite">
-          <span className="dash-live-stream-badge">
-            <span className="dash-live-dot" />
-            Live
-          </span>
-          <div className="dash-live-stream-track" aria-hidden>
-            <span className="dash-live-stream-tick">{tickerLabel}</span>
-            <span className="dash-live-stream-tick">{tickerLabel}</span>
-          </div>
-        </div>
+      <div className="dash-market-picker" ref={marketRef}>
+        <button
+          type="button"
+          className="dash-asset-pill"
+          onClick={() => onMarketOpenChange(!marketOpen)}
+          aria-expanded={marketOpen}
+          aria-haspopup="listbox"
+        >
+          {displayName}
+          <span className="dash-chevron">▾</span>
+        </button>
+        {marketOpen && (
+          <ul className="dash-market-menu" role="listbox" aria-label="Volatility markets">
+            {markets.map((market) => (
+              <li key={market.symbol} role="option" aria-selected={market.symbol === symbol}>
+                <button
+                  type="button"
+                  className={`dash-market-option${market.symbol === symbol ? " is-active" : ""}`}
+                  onClick={() => {
+                    onSelectMarket(market.symbol);
+                    onMarketOpenChange(false);
+                  }}
+                >
+                  {market.displayName}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      <div className="dash-price-block dash-price-block--head">
-        <span className="dash-price">
-          {status === "connected" ? formatPrice(price) : status === "connecting" ? "…" : "—"}
+      <div className="dash-head-ticks" aria-live="polite">
+        <span className="dash-head-ticks-live">
+          <span className="dash-live-dot" aria-hidden />
+          Live
         </span>
-        <span className={`dash-price-change ${changeClass}`}>
-          {status === "connected" ? (
-            <>
-              {changeSign}
-              {formatPrice(Math.abs(priceChange))} ({changeSign}
-              {Math.abs(priceChangePct).toFixed(2)}%)
-            </>
-          ) : error ? (
-            error
-          ) : (
-            "Connecting…"
-          )}
-        </span>
+        <div className="dash-head-ticks-track" aria-hidden>
+          <span className={`dash-head-tick ${changeClass}`}>{tickerLabel}</span>
+          <span className={`dash-head-tick ${changeClass}`}>{tickerLabel}</span>
+        </div>
       </div>
     </div>
   );
