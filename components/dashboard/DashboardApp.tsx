@@ -79,6 +79,7 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
   const [autoTradeDirection, setAutoTradeDirection] = useState<Position["direction"] | null>(null);
   const autoTradeDirectionRef = useRef<Position["direction"] | null>(null);
   const autoTradeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const executeSingleTradeRef = useRef<typeof executeSingleTrade | null>(null);
 
   const ui = useDashboardUi(initialTheme);
   const portfolio = useTradingPortfolio();
@@ -378,24 +379,41 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
     ],
   );
 
+  useEffect(() => {
+    executeSingleTradeRef.current = executeSingleTrade;
+  }, [executeSingleTrade]);
+
   const scheduleNextAutoTrade = useCallback(
     (direction: Position["direction"]) => {
       const delay = contractDurationTicks * TICK_DURATION_MS + 80;
+      console.log("[auto-trade] scheduling next trade in", delay, 'ms for direction:', direction);
       autoTradeTimerRef.current = setTimeout(() => {
+        console.log("[auto-trade] timeout fired, attempting next trade for direction:", direction);
         autoTradeTimerRef.current = null;
-        if (autoTradeDirectionRef.current !== direction || tradeMode !== "auto") return;
+        
+        if (autoTradeDirectionRef.current !== direction) {
+          console.log("[auto-trade] direction mismatch, stopping. current:", autoTradeDirectionRef.current, "expected:", direction);
+          return;
+        }
+        
+        if (tradeMode !== "auto") {
+          console.log("[auto-trade] mode is not auto anymore:", tradeMode);
+          return;
+        }
 
-        if (!executeSingleTrade(direction, { notify: false, revealPositions: false })) {
+        console.log("[auto-trade] executing trade...");
+        if (!executeSingleTradeRef.current?.(direction, { notify: false, revealPositions: false })) {
+          console.log("[auto-trade] trade failed, stopping");
           stopAutoTrade("Trade could not be placed.");
           return;
         }
 
+        console.log("[auto-trade] trade success, scheduling next...");
         scheduleNextAutoTrade(direction);
       }, delay);
     },
     [
       contractDurationTicks,
-      executeSingleTrade,
       stopAutoTrade,
       tradeMode,
     ],
