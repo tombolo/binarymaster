@@ -567,7 +567,7 @@ export function DashboardHeader({
       </header>
 
       <div
-        className={`dash-mobile-nav${mobileNavOpen ? " is-open" : ""}`}
+        className={`dash-mobile-nav dash-mobile-nav--${theme}${mobileNavOpen ? " is-open" : ""}`}
         aria-hidden={!mobileNavOpen}
       >
         <button

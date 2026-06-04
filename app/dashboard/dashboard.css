@@ -2537,6 +2537,80 @@ a.dash-mobile-nav-item {
   flex-shrink: 0;
 }
 
+/* Mobile nav — light theme */
+.dash--light .dash-mobile-nav,
+.dash-mobile-nav--light {
+  --mob-nav-bg: #ffffff;
+  --mob-nav-bg-footer: #f1f5f9;
+  --mob-nav-border: rgba(15, 23, 42, 0.1);
+  --mob-nav-text: #0f172a;
+  --mob-nav-muted: #64748b;
+  --mob-nav-active-bg: rgba(59, 130, 246, 0.12);
+  --mob-nav-active-text: #2563eb;
+  --mob-nav-avatar: #3b82f6;
+}
+
+.dash--light .dash-mobile-nav-backdrop,
+.dash-mobile-nav--light .dash-mobile-nav-backdrop {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.dash--light .dash-mobile-nav-panel,
+.dash-mobile-nav--light .dash-mobile-nav-panel {
+  box-shadow: 16px 0 48px rgba(15, 23, 42, 0.12);
+}
+
+.dash--light .dash-mobile-nav-close:hover,
+.dash-mobile-nav--light .dash-mobile-nav-close:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.dash--light .dash-mobile-nav-item:hover,
+.dash-mobile-nav--light .dash-mobile-nav-item:hover {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.dash--light .dash-mobile-nav-setting:hover,
+.dash-mobile-nav--light .dash-mobile-nav-setting:hover {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.dash--light .dash-mobile-nav-accounts,
+.dash-mobile-nav--light .dash-mobile-nav-accounts {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.dash--light .dash-mobile-nav-account,
+.dash-mobile-nav--light .dash-mobile-nav-account {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.dash--light .dash-mobile-nav-account:hover,
+.dash-mobile-nav--light .dash-mobile-nav-account:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.dash--light .dash-mobile-nav-account.is-active,
+.dash-mobile-nav--light .dash-mobile-nav-account.is-active {
+  border-color: rgba(59, 130, 246, 0.45);
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.dash--light .dash-mobile-nav-account-link:hover,
+.dash-mobile-nav--light .dash-mobile-nav-account-link:hover {
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.dash--light .dash-mobile-nav-toggle,
+.dash-mobile-nav--light .dash-mobile-nav-toggle {
+  background: #cbd5e1;
+}
+
+.dash--light .dash-mobile-nav-toggle.is-on,
+.dash-mobile-nav--light .dash-mobile-nav-toggle.is-on {
+  background: #3b82f6;
+}
+
 /* Bottom tab bar (mobile) */
 .dash-mobile-bar {
   display: none;
@@ -2933,7 +3007,8 @@ a.dash-mobile-nav-item {
     flex-direction: row;
     align-items: stretch;
     gap: 6px;
-    padding: 4px 0 6px;
+    padding: 4px 0 max(12px, env(safe-area-inset-bottom, 0px));
+    margin-bottom: 4px;
   }
 
   .dash-mobile-trading .dash-trade-actions .dash-trade-btn {
@@ -3381,7 +3456,8 @@ a.dash-mobile-nav-item {
   .dash-trade-actions {
     flex-direction: row;
     gap: 6px;
-    padding: 4px 0 6px;
+    padding: 4px 0 max(12px, env(safe-area-inset-bottom, 0px));
+    margin-bottom: 4px;
   }
 
   .dash-trade-actions .dash-trade-btn {
