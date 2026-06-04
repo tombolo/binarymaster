@@ -3547,7 +3547,7 @@ a.dash-mobile-nav-item {
 }
 
 .dash-pos-card {
-  padding: 14px 0 16px;
+  padding: 12px 0 14px;
   border-bottom: 1px solid var(--dash-border);
   background: transparent;
 }
@@ -3559,20 +3559,20 @@ a.dash-mobile-nav-item {
 .dash-pos-card-top {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 6px;
+  gap: 8px;
+  margin-bottom: 5px;
 }
 
 .dash-pos-market-icon {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
 }
 
 .dash-pos-market-icon svg {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
 }
 
 .dash-pos-card-titleblock {
@@ -3584,14 +3584,14 @@ a.dash-mobile-nav-item {
 }
 
 .dash-pos-card-title {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--dash-text);
   line-height: 1.25;
 }
 
 .dash-pos-card-subtitle {
-  font-size: 12px;
+  font-size: 10px;
   color: var(--dash-muted);
   line-height: 1.2;
 }
@@ -3599,16 +3599,16 @@ a.dash-mobile-nav-item {
 .dash-pos-direction {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: 4px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--dash-blue);
   flex-shrink: 0;
 }
 
 .dash-pos-direction-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--dash-blue);
 }
@@ -3622,20 +3622,20 @@ a.dash-mobile-nav-item {
 }
 
 .dash-pos-status {
-  margin: 0 0 8px 42px;
-  font-size: 13px;
+  margin: 0 0 6px 36px;
+  font-size: 11px;
   font-weight: 600;
   color: #60a5fa;
 }
 
 .dash-pos-currency {
   display: inline-block;
-  margin: 0 0 12px 42px;
-  padding: 3px 8px;
+  margin: 0 0 10px 36px;
+  padding: 2px 6px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--dash-muted);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -3643,25 +3643,25 @@ a.dash-mobile-nav-item {
 .dash-pos-metrics {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px 20px;
+  gap: 10px 16px;
   margin-left: 0;
 }
 
 .dash-pos-metric {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
 .dash-pos-metric-label {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--dash-muted);
   line-height: 1.3;
 }
 
 .dash-pos-metric-val {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--dash-text);
   line-height: 1.2;
@@ -3677,15 +3677,15 @@ a.dash-mobile-nav-item {
 
 .dash-pos-card--tx .dash-pos-tx-icon {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 6px;
   background: var(--dash-blue-dim);
   color: var(--dash-blue);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
 }
 
