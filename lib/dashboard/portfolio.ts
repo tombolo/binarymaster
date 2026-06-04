@@ -7,7 +7,10 @@ export type Position = {
   entryPrice: number;
   targetProfit: number;
   stopLoss: number;
-  payout: number;
+  /** Total USD returned on a winning contract (stake + profit). */
+  winPayout: number;
+  /** Profit as % of stake (e.g. 95.22 for Even/Odd). */
+  profitPercent: number;
   openedAt: number;
   expiresAt: number;
 };

@@ -1,5 +1,7 @@
 "use client";
 
+import type { ContractQuoteState } from "@/hooks/useContractPayouts";
+
 type TradePanelProps = {
   tradeMode: "auto" | "manual";
   tradeType: "even-odd" | "match" | "over-under";
@@ -8,7 +10,6 @@ type TradePanelProps = {
   targetProfit: number;
   stopLoss: number;
   multiplier: number;
-  payoutPreview: number;
   placing: boolean;
   balance: number;
   onTradeModeChange: (mode: "auto" | "manual") => void;
@@ -64,7 +65,6 @@ export function TradePanel({
   targetProfit,
   stopLoss,
   multiplier,
-  payoutPreview,
   placing,
   balance,
   onTradeModeChange,
@@ -199,22 +199,34 @@ const TRADE_ACTION_LABELS: Record<
   "over-under": { primary: "Over", secondary: "Under", primaryIcon: "↑", secondaryIcon: "↓" },
 };
 
+function formatPayoutLabel(quote: ContractQuoteState) {
+  if (quote.loading) return { amount: "…", pct: "…" };
+  return {
+    amount: `${quote.payoutTotal.toFixed(2)} USD`,
+    pct: `${quote.profitPercent.toFixed(2)}%`,
+  };
+}
+
 export function TradePanelActions({
   tradeType,
-  payoutPreview,
+  primaryQuote,
+  secondaryQuote,
   placing,
   canTrade,
   onBuyPrimary,
   onBuySecondary,
 }: {
   tradeType: TradePanelProps["tradeType"];
-  payoutPreview: number;
+  primaryQuote: ContractQuoteState;
+  secondaryQuote: ContractQuoteState;
   placing: boolean;
   canTrade: boolean;
   onBuyPrimary: () => void;
   onBuySecondary: () => void;
 }) {
   const labels = TRADE_ACTION_LABELS[tradeType];
+  const primary = formatPayoutLabel(primaryQuote);
+  const secondary = formatPayoutLabel(secondaryQuote);
 
   return (
     <div className="dash-trade-actions">
@@ -230,8 +242,8 @@ export function TradePanelActions({
             <span className="dash-trade-btn-icon">{labels.primaryIcon}</span>
             <span className="dash-trade-btn-label">{labels.primary}</span>
           </span>
-          <span className="dash-trade-btn-amt">{payoutPreview.toFixed(2)} USD</span>
-          <span className="dash-trade-btn-pct">95.22%</span>
+          <span className="dash-trade-btn-amt">{primary.amount}</span>
+          <span className="dash-trade-btn-pct">{primary.pct}</span>
         </span>
         {placing && <span className="dash-trade-btn-loading" aria-hidden />}
       </button>
@@ -248,8 +260,8 @@ export function TradePanelActions({
             <span className="dash-trade-btn-icon">{labels.secondaryIcon}</span>
             <span className="dash-trade-btn-label">{labels.secondary}</span>
           </span>
-          <span className="dash-trade-btn-amt">{payoutPreview.toFixed(2)} USD</span>
-          <span className="dash-trade-btn-pct">95.22%</span>
+          <span className="dash-trade-btn-amt">{secondary.amount}</span>
+          <span className="dash-trade-btn-pct">{secondary.pct}</span>
         </span>
         {placing && <span className="dash-trade-btn-loading" aria-hidden />}
       </button>

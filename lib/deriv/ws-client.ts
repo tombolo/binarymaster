@@ -1,4 +1,8 @@
+import { buildProposalRequest } from "./proposal";
 import { DERIV_WS_URL, TICK_ANALYSIS_COUNT } from "./config";
+import type { DigitContractSpec } from "./contracts";
+import { parseProposalQuote } from "./proposal";
+import type { ContractQuote } from "./proposal";
 import type { DerivActiveSymbol, DerivTick, DerivWsMessage } from "./types";
 
 type SendOptions = {
@@ -308,6 +312,35 @@ export class DerivWsClient {
     );
 
     return response.candles ?? [];
+  }
+
+  async getContractQuote(
+    symbol: string,
+    stake: number,
+    spec: DigitContractSpec,
+  ): Promise<ContractQuote> {
+    await this.connect();
+
+    const response = await this.send(buildProposalRequest(symbol, stake, spec), {
+      expect: "proposal",
+      timeoutMs: 12_000,
+    });
+
+    const askRaw = response.proposal?.ask_price;
+    const payoutRaw = response.proposal?.payout;
+
+    if (askRaw === undefined || payoutRaw === undefined) {
+      throw new Error("Incomplete proposal response");
+    }
+
+    const askPrice = Number(askRaw);
+    const payoutTotal = Number(payoutRaw);
+
+    if (!Number.isFinite(askPrice) || !Number.isFinite(payoutTotal)) {
+      throw new Error("Invalid proposal prices");
+    }
+
+    return parseProposalQuote(askPrice, payoutTotal);
   }
 
   async subscribeTicks(symbol: string, onTick: (tick: DerivTick) => void) {

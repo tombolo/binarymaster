@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEMO_STARTING_BALANCE } from "@/lib/account/constants";
+import type { ContractQuote } from "@/lib/deriv/proposal";
 import type { AccountType } from "@/lib/account/types";
 import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/dashboard/portfolio";
 import { emptySessionStats, sessionStatsFromClosed } from "@/lib/dashboard/portfolio";
 import { getLastDigit } from "@/lib/deriv/digits";
 
-const PAYOUT_RATE = 0.9522;
 const CONTRACT_DURATION_MS = 3000;
 const BALANCE_SYNC_MS = 600;
 const STORAGE_ACCOUNT = "passtrades-account-type";
@@ -20,6 +20,7 @@ export type PlaceTradeInput = {
   entryPrice: number;
   targetProfit: number;
   stopLoss: number;
+  quote: ContractQuote;
 };
 
 export function useTradingPortfolio() {
@@ -236,7 +237,8 @@ export function useTradingPortfolio() {
         entryPrice: input.entryPrice,
         targetProfit: input.targetProfit,
         stopLoss: input.stopLoss,
-        payout: input.stake * PAYOUT_RATE,
+        winPayout: input.quote.payoutTotal,
+        profitPercent: input.quote.profitPercent,
         openedAt: Date.now(),
         expiresAt: Date.now() + CONTRACT_DURATION_MS,
       };
@@ -271,11 +273,11 @@ export function useTradingPortfolio() {
         won = lastDigit > 4;
         break;
       case "under":
-        won = lastDigit <= 4;
+        won = lastDigit < 4;
         break;
     }
 
-    const profit = won ? position.stake * PAYOUT_RATE : -position.stake;
+    const profit = won ? position.winPayout - position.stake : -position.stake;
 
     return {
       ...position,
@@ -297,7 +299,7 @@ export function useTradingPortfolio() {
 
         for (const p of closed) {
           if (p.profit > 0) {
-            adjustActiveBalance((b) => b + p.stake + p.profit);
+            adjustActiveBalance((b) => b + p.winPayout);
           }
         }
 
@@ -345,7 +347,6 @@ export function useTradingPortfolio() {
     resettingDemo,
     sessionStats,
     placing,
-    payoutRate: PAYOUT_RATE,
     demoStartingBalance: DEMO_STARTING_BALANCE,
     switchAccount,
     depositReal,

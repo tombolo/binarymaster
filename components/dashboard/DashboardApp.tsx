@@ -11,9 +11,11 @@ import { DigitStats } from "./DigitStats";
 import { MobileDashTabs, type MobileDashView } from "./MobileDashTabs";
 import { PositionsPanel } from "./PositionsPanel";
 import { TradePanel, TradePanelActions } from "./TradePanel";
+import { useContractPayouts } from "@/hooks/useContractPayouts";
 import { useDashboardUi } from "@/hooks/useDashboardUi";
 import { useDerivMarket } from "@/hooks/useDerivMarket";
 import { useTradingPortfolio } from "@/hooks/useTradingPortfolio";
+import { estimateContractQuote } from "@/lib/deriv/proposal";
 import {
   DEFAULT_CHART_SETTINGS,
   type ChartSettings,
@@ -86,7 +88,18 @@ export function DashboardApp({ user }: DashboardAppProps) {
     recentTicks,
     selectMarket,
     setTimeframe,
+    getContractQuote,
   } = useDerivMarket(chartSettings.timeframe);
+
+  const contractQuotes = useContractPayouts({
+    symbol,
+    stake,
+    matchBarrier: lastDigit,
+    primaryDirection: TRADE_DIRECTIONS[tradeType].primary,
+    secondaryDirection: TRADE_DIRECTIONS[tradeType].secondary,
+    getContractQuote,
+    enabled: status === "connected" && stake > 0,
+  });
 
   const connectedNotifiedRef = useRef(false);
 
@@ -145,9 +158,22 @@ export function DashboardApp({ user }: DashboardAppProps) {
     prevClosedRef.current = portfolio.closedPositions.length;
   }, [portfolio.closedPositions, ui]);
 
-  const payoutPreview = stake * portfolio.payoutRate;
+  useEffect(() => {
+    if (contractQuotes.primary.loading || stake <= 0) return;
+    setTargetProfit(Math.round(contractQuotes.primary.profitAmount * 100) / 100);
+  }, [
+    contractQuotes.primary.loading,
+    contractQuotes.primary.profitAmount,
+    tradeType,
+    stake,
+  ]);
+
   const canTrade =
-    portfolio.balanceReady && stake > 0 && stake <= portfolio.balance && !portfolio.placing;
+    portfolio.balanceReady &&
+    stake > 0 &&
+    stake <= portfolio.balance &&
+    !portfolio.placing &&
+    !contractQuotes.primary.loading;
 
   const handleSelectAccount = (type: "demo" | "real") => {
     if (portfolio.accountType === type) {
@@ -179,6 +205,12 @@ export function DashboardApp({ user }: DashboardAppProps) {
   const handleBuy = (direction: Position["direction"]) => {
     if (!canTrade || price <= 0) return;
 
+    const isPrimary = direction === TRADE_DIRECTIONS[tradeType].primary;
+    const quoteState = isPrimary ? contractQuotes.primary : contractQuotes.secondary;
+    const quote = quoteState.loading
+      ? estimateContractQuote(direction, stake, lastDigit)
+      : quoteState;
+
     const result = portfolio.placeTrade({
       direction,
       stake,
@@ -187,6 +219,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
       entryPrice: price,
       targetProfit,
       stopLoss,
+      quote,
     });
 
     if (result.ok) {
@@ -195,7 +228,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
       setMobileView("positions");
       ui.pushNotification(
         `${TRADE_DIRECTION_LABELS[direction]} contract placed`,
-        `$${stake.toFixed(2)} stake on ${displayName}. Settles in 3 seconds.`,
+        `$${stake.toFixed(2)} stake on ${displayName} · ${quote.profitPercent.toFixed(2)}% payout. Settles in 3 seconds.`,
       );
       if (ui.soundOn) {
         try {
@@ -358,7 +391,6 @@ export function DashboardApp({ user }: DashboardAppProps) {
               targetProfit={targetProfit}
               stopLoss={stopLoss}
               multiplier={multiplier}
-              payoutPreview={payoutPreview}
               placing={portfolio.placing}
               balance={portfolio.balance}
               onTradeModeChange={setTradeMode}
@@ -366,7 +398,8 @@ export function DashboardApp({ user }: DashboardAppProps) {
               onAmountModeChange={setAmountMode}
               onStakeChange={(value) => {
                 setStake(value);
-                setTargetProfit(Math.round(value * portfolio.payoutRate * 100) / 100);
+                const profitRate = contractQuotes.primary.profitPercent / 100;
+                setTargetProfit(Math.round(value * profitRate * 100) / 100);
                 setStopLoss(value);
               }}
               onTargetProfitChange={setTargetProfit}
@@ -377,7 +410,8 @@ export function DashboardApp({ user }: DashboardAppProps) {
 
           <TradePanelActions
             tradeType={tradeType}
-            payoutPreview={payoutPreview}
+            primaryQuote={contractQuotes.primary}
+            secondaryQuote={contractQuotes.secondary}
             placing={portfolio.placing}
             canTrade={canTrade}
             onBuyPrimary={() => handleBuy(TRADE_DIRECTIONS[tradeType].primary)}

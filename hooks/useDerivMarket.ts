@@ -6,7 +6,10 @@ import { timeframeToGranularity } from "@/lib/dashboard/chart-settings";
 import { parseDerivCandles, updateCandleWithTick } from "@/lib/deriv/candles";
 import { DEFAULT_SYMBOL, TICK_ANALYSIS_COUNT } from "@/lib/deriv/config";
 import { analyzeDigitStats, emptyDigitStats, getLastDigit } from "@/lib/deriv/digits";
+import { directionToContract } from "@/lib/deriv/contracts";
+import { estimateContractQuote, type ContractQuote } from "@/lib/deriv/proposal";
 import { parseVolatilityMarkets } from "@/lib/deriv/symbols";
+import type { Position } from "@/lib/dashboard/portfolio";
 import type { CandlePoint, ChartDisplayData, ChartPoint, DerivMarket } from "@/lib/deriv/types";
 import { DerivWsClient } from "@/lib/deriv/ws-client";
 
@@ -286,6 +289,27 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
     [displayName, loadSymbol, symbol, timeframe],
   );
 
+  const getContractQuote = useCallback(
+    async (
+      direction: Position["direction"],
+      stake: number,
+      matchBarrier: number,
+    ): Promise<ContractQuote> => {
+      const client = clientRef.current;
+      if (!client || stake <= 0) {
+        return estimateContractQuote(direction, stake, matchBarrier);
+      }
+
+      const spec = directionToContract(direction, matchBarrier);
+      try {
+        return await client.getContractQuote(symbolRef.current, stake, spec);
+      } catch {
+        return estimateContractQuote(direction, stake, matchBarrier);
+      }
+    },
+    [],
+  );
+
   return {
     markets,
     symbol,
@@ -303,5 +327,6 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
     recentTicks,
     selectMarket,
     setTimeframe,
+    getContractQuote,
   };
 };

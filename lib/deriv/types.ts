@@ -32,6 +32,13 @@ export type ChartDisplayData =
   | { mode: "line"; points: ChartPoint[] }
   | { mode: "candle"; points: CandlePoint[] };
 
+export type DerivProposal = {
+  id?: string;
+  ask_price?: number | string;
+  payout?: number | string;
+  spot?: number | string;
+};
+
 export type DerivWsMessage = {
   msg_type?: string;
   error?: { message: string };
@@ -39,6 +46,7 @@ export type DerivWsMessage = {
   history?: { prices?: number[]; times?: number[] };
   candles?: Array<{ epoch?: number; open?: number; high?: number; low?: number; close?: number }>;
   tick?: DerivTick;
+  proposal?: DerivProposal;
   subscription?: { id: string };
   echo_req?: { ticks?: string; ticks_history?: string };
 };
