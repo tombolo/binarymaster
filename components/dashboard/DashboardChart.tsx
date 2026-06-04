@@ -87,7 +87,8 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
           background: { type: ColorType.Solid, color: "transparent" },
           textColor: "#8b9dc3",
           fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-        },
+          attributionLogo: false,
+        } as Record<string, unknown>,
         grid: {
           vertLines: { color: "rgba(255, 255, 255, 0.04)" },
           horzLines: { color: "rgba(255, 255, 255, 0.04)" },

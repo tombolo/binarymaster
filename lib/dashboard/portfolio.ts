@@ -5,7 +5,11 @@ export type Position = {
   direction: "even" | "odd" | "match" | "differ" | "over" | "under";
   stake: number;
   entryPrice: number;
+  targetProfit: number;
+  stopLoss: number;
+  payout: number;
   openedAt: number;
+  expiresAt: number;
 };
 
 export type ClosedPosition = Position & {

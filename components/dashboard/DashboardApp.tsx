@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ChatAssistant } from "./ChatAssistant";
 import { ChartToolbar } from "./ChartToolbar";
 import { DashModal } from "./DashModal";
 import { DashboardChart, type DashboardChartHandle } from "./DashboardChart";
 import { DashboardHeader } from "./DashboardHeader";
 import { DigitStats } from "./DigitStats";
 import { PositionsPanel } from "./PositionsPanel";
+import { TradePanel, TradePanelActions } from "./TradePanel";
 import { useDashboardUi } from "@/hooks/useDashboardUi";
 import { useDerivMarket } from "@/hooks/useDerivMarket";
 import { useTradingPortfolio } from "@/hooks/useTradingPortfolio";
@@ -15,8 +17,6 @@ import {
   type ChartSettings,
   type ChartTimeframe,
 } from "@/lib/dashboard/chart-settings";
-
-const STAKE_PRESETS = [1, 5, 10, 25, 50, 100];
 
 type SideTab = "open" | "closed" | "transactions";
 type TradeMode = "auto" | "manual";
@@ -27,6 +27,9 @@ export function DashboardApp() {
   const [tradeMode, setTradeMode] = useState<TradeMode>("auto");
   const [tradeType, setTradeType] = useState<TradeType>("even-odd");
   const [stake, setStake] = useState(10);
+  const [targetProfit, setTargetProfit] = useState(9.52);
+  const [stopLoss, setStopLoss] = useState(10);
+  const [multiplier, setMultiplier] = useState(2);
   const [amountMode, setAmountMode] = useState<"stake" | "payout">("stake");
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
@@ -86,8 +89,67 @@ export function DashboardApp() {
   const formatPrice = (value: number) =>
     value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  const changeSign = priceChange >= 0 ? "+" : "-";
-  const changeColorClass = priceChange >= 0 ? "dash-price-change--up" : "dash-price-change--down";
+  useEffect(() => {
+    if (price > 0) {
+      portfolio.settleExpired(price);
+    }
+  }, [price, portfolio.settleExpired]);
+
+  const prevClosedRef = useRef(0);
+  useEffect(() => {
+    if (portfolio.closedPositions.length > prevClosedRef.current) {
+      const latest = portfolio.closedPositions[0];
+      ui.pushNotification(
+        latest.profit > 0 ? "Trade won" : "Trade lost",
+        `${latest.displayName} ${latest.direction} — ${latest.profit >= 0 ? "+" : ""}${latest.profit.toFixed(2)} USD`,
+      );
+    }
+    prevClosedRef.current = portfolio.closedPositions.length;
+  }, [portfolio.closedPositions, ui]);
+
+  const payoutPreview = stake * portfolio.payoutRate;
+  const canTrade =
+    tradeType === "even-odd" && stake > 0 && stake <= portfolio.balance && !portfolio.placing;
+
+  const handleBuy = (direction: "even" | "odd") => {
+    if (!canTrade || price <= 0) return;
+
+    const result = portfolio.placeTrade({
+      direction,
+      stake,
+      symbol,
+      displayName,
+      entryPrice: price,
+      targetProfit,
+      stopLoss,
+    });
+
+    if (result.ok) {
+      setLeftOpen(true);
+      setSideTab("open");
+      ui.pushNotification(
+        `${direction === "even" ? "Even" : "Odd"} contract placed`,
+        `$${stake.toFixed(2)} stake on ${displayName}. Settles in 3 seconds.`,
+      );
+      if (ui.soundOn) {
+        try {
+          const ctx = new AudioContext();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.frequency.value = direction === "even" ? 520 : 620;
+          gain.gain.value = 0.04;
+          osc.start();
+          osc.stop(ctx.currentTime + 0.08);
+        } catch {
+          /* ignore audio errors */
+        }
+      }
+    } else {
+      ui.pushNotification("Trade failed", result.error);
+    }
+  };
 
   const handleTimeframeChange = (timeframe: ChartTimeframe) => {
     setChartSettings((prev) => ({ ...prev, timeframe }));
@@ -97,6 +159,9 @@ export function DashboardApp() {
   const handleChartSettingsChange = (patch: Partial<ChartSettings>) => {
     setChartSettings((prev) => ({ ...prev, ...patch }));
   };
+
+  const changeSign = priceChange >= 0 ? "+" : "-";
+  const changeColorClass = priceChange >= 0 ? "dash-price-change--up" : "dash-price-change--down";
 
   return (
     <div className={`dash dash--${ui.theme}${ui.aiOpen ? " dash--ai-open" : ""}`}>
@@ -117,7 +182,10 @@ export function DashboardApp() {
         onClearNotifications={ui.clearNotifications}
         onToggleAccount={() => ui.setAccountOpen((open) => !open)}
         onToggleProfile={() => ui.setProfileOpen((open) => !open)}
-        onToggleAi={() => ui.setAiOpen((open) => !open)}
+        onToggleAi={() => {
+          ui.setChatOpen(true);
+          ui.setAiOpen(true);
+        }}
         onOpenModal={ui.setModal}
       />
 
@@ -234,122 +302,38 @@ export function DashboardApp() {
           </button>
 
           <div className="dash-trade-inner">
-            <div className="dash-mode-toggle">
-              <button
-                type="button"
-                className={tradeMode === "auto" ? "is-active" : ""}
-                onClick={() => setTradeMode("auto")}
-              >
-                AUTO
-              </button>
-              <button
-                type="button"
-                className={tradeMode === "manual" ? "is-active" : ""}
-                onClick={() => setTradeMode("manual")}
-              >
-                MANUAL
-              </button>
-            </div>
-
-            <div className="dash-type-tabs">
-              <button
-                type="button"
-                className={tradeType === "even-odd" ? "is-active" : ""}
-                onClick={() => setTradeType("even-odd")}
-              >
-                Even / Odd
-              </button>
-              <button
-                type="button"
-                className={tradeType === "match" ? "is-active" : ""}
-                onClick={() => setTradeType("match")}
-              >
-                Match / Differ
-              </button>
-              <button
-                type="button"
-                className={tradeType === "over-under" ? "is-active" : ""}
-                onClick={() => setTradeType("over-under")}
-              >
-                Over / Under
-              </button>
-            </div>
-
-            <div className="dash-stake-section">
-              <div className="dash-stake-toggle">
-                <button
-                  type="button"
-                  className={amountMode === "stake" ? "is-active" : ""}
-                  onClick={() => setAmountMode("stake")}
-                >
-                  Stake
-                </button>
-                <button
-                  type="button"
-                  className={amountMode === "payout" ? "is-active" : ""}
-                  onClick={() => setAmountMode("payout")}
-                >
-                  Payout
-                </button>
-              </div>
-
-              <div className="dash-stake-input">
-                <button type="button" onClick={() => setStake((s) => Math.max(1, s - 1))}>
-                  −
-                </button>
-                <span className="dash-stake-val">
-                  {stake}
-                  <span className="dash-stake-currency">$</span>
-                </span>
-                <button type="button" onClick={() => setStake((s) => s + 1)}>
-                  +
-                </button>
-              </div>
-
-              <div className="dash-stake-presets">
-                {STAKE_PRESETS.map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    className={stake === v ? "is-active" : ""}
-                    onClick={() => setStake(v)}
-                  >
-                    ${v}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="dash-risk-row">
-              <div className="dash-risk-box">
-                <span>Target Profit</span>
-                <strong>—</strong>
-              </div>
-              <div className="dash-risk-box dash-risk-box--loss">
-                <span>Stop Loss</span>
-                <strong>—</strong>
-              </div>
-              <div className="dash-risk-box">
-                <span>Multiplier</span>
-                <strong>—</strong>
-              </div>
-            </div>
+            <TradePanel
+              tradeMode={tradeMode}
+              tradeType={tradeType}
+              amountMode={amountMode}
+              stake={stake}
+              targetProfit={targetProfit}
+              stopLoss={stopLoss}
+              multiplier={multiplier}
+              payoutPreview={payoutPreview}
+              placing={portfolio.placing}
+              balance={portfolio.balance}
+              onTradeModeChange={setTradeMode}
+              onTradeTypeChange={setTradeType}
+              onAmountModeChange={setAmountMode}
+              onStakeChange={(value) => {
+                setStake(value);
+                setTargetProfit(Math.round(value * portfolio.payoutRate * 100) / 100);
+                setStopLoss(value);
+              }}
+              onTargetProfitChange={setTargetProfit}
+              onStopLossChange={setStopLoss}
+              onMultiplierChange={setMultiplier}
+            />
           </div>
 
-          <div className="dash-trade-actions">
-            <button type="button" className="dash-trade-btn dash-trade-btn--even">
-              <span className="dash-trade-btn-icon">▦</span>
-              <span className="dash-trade-btn-label">Even</span>
-              <span className="dash-trade-btn-amt">—</span>
-              <span className="dash-trade-btn-pct">—</span>
-            </button>
-            <button type="button" className="dash-trade-btn dash-trade-btn--odd">
-              <span className="dash-trade-btn-icon">△</span>
-              <span className="dash-trade-btn-label">Odd</span>
-              <span className="dash-trade-btn-amt">—</span>
-              <span className="dash-trade-btn-pct">—</span>
-            </button>
-          </div>
+          <TradePanelActions
+            payoutPreview={payoutPreview}
+            placing={portfolio.placing}
+            canTrade={canTrade}
+            onBuyEven={() => handleBuy("even")}
+            onBuyOdd={() => handleBuy("odd")}
+          />
         </aside>
       </div>
 
@@ -368,7 +352,16 @@ export function DashboardApp() {
         />
       )}
 
-      {ui.aiOpen && (
+      <ChatAssistant
+        open={ui.chatOpen}
+        onClose={() => ui.setChatOpen(false)}
+        displayName={displayName}
+        price={price}
+        lastDigit={lastDigit}
+        digitStats={digitStats}
+      />
+
+      {ui.aiOpen && !ui.chatOpen && (
         <aside className="dash-floating-panel dash-floating-panel--ai">
           <div className="dash-floating-panel-head">
             <strong>AI Assistant</strong>
@@ -377,22 +370,7 @@ export function DashboardApp() {
             </button>
           </div>
           <p className="dash-floating-panel-body">
-            Ask about digit patterns, volatility trends, or stake sizing. Full AI responses will
-            connect here once trading is live.
-          </p>
-        </aside>
-      )}
-
-      {ui.chatOpen && (
-        <aside className="dash-floating-panel dash-floating-panel--chat">
-          <div className="dash-floating-panel-head">
-            <strong>Support Chat</strong>
-            <button type="button" aria-label="Close chat" onClick={() => ui.setChatOpen(false)}>
-              ×
-            </button>
-          </div>
-          <p className="dash-floating-panel-body">
-            Support chat is ready. Send a message once your account is connected.
+            Open the chat panel for the full Pass Trades AI experience with live digit analysis.
           </p>
         </aside>
       )}

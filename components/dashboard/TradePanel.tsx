@@ -1,0 +1,244 @@
+"use client";
+
+type TradePanelProps = {
+  tradeMode: "auto" | "manual";
+  tradeType: "even-odd" | "match" | "over-under";
+  amountMode: "stake" | "payout";
+  stake: number;
+  targetProfit: number;
+  stopLoss: number;
+  multiplier: number;
+  payoutPreview: number;
+  placing: boolean;
+  balance: number;
+  onTradeModeChange: (mode: "auto" | "manual") => void;
+  onTradeTypeChange: (type: "even-odd" | "match" | "over-under") => void;
+  onAmountModeChange: (mode: "stake" | "payout") => void;
+  onStakeChange: (stake: number) => void;
+  onTargetProfitChange: (value: number) => void;
+  onStopLossChange: (value: number) => void;
+  onMultiplierChange: (value: number) => void;
+};
+
+const STAKE_PRESETS = [1, 5, 10, 25, 50, 100];
+
+function RiskInput({
+  label,
+  value,
+  onChange,
+  variant,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  variant?: "loss" | "profit";
+}) {
+  return (
+    <label className={`dash-risk-input${variant ? ` dash-risk-input--${variant}` : ""}`}>
+      <span>{label}</span>
+      <div className="dash-risk-input-wrap">
+        <span className="dash-risk-input-prefix">$</span>
+        <input
+          type="number"
+          min="0"
+          step="1"
+          value={value || ""}
+          onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
+        />
+      </div>
+    </label>
+  );
+}
+
+export function TradePanel({
+  tradeMode,
+  tradeType,
+  amountMode,
+  stake,
+  targetProfit,
+  stopLoss,
+  multiplier,
+  payoutPreview,
+  placing,
+  balance,
+  onTradeModeChange,
+  onTradeTypeChange,
+  onAmountModeChange,
+  onStakeChange,
+  onTargetProfitChange,
+  onStopLossChange,
+  onMultiplierChange,
+}: TradePanelProps) {
+  return (
+    <>
+      <div className="dash-mode-toggle">
+        <button
+          type="button"
+          className={tradeMode === "auto" ? "is-active" : ""}
+          onClick={() => onTradeModeChange("auto")}
+        >
+          AUTO
+        </button>
+        <button
+          type="button"
+          className={tradeMode === "manual" ? "is-active" : ""}
+          onClick={() => onTradeModeChange("manual")}
+        >
+          MANUAL
+        </button>
+      </div>
+
+      <div className="dash-type-tabs">
+        <button
+          type="button"
+          className={tradeType === "even-odd" ? "is-active" : ""}
+          onClick={() => onTradeTypeChange("even-odd")}
+        >
+          Even / Odd
+        </button>
+        <button
+          type="button"
+          className={tradeType === "match" ? "is-active" : ""}
+          onClick={() => onTradeTypeChange("match")}
+        >
+          Match / Differ
+        </button>
+        <button
+          type="button"
+          className={tradeType === "over-under" ? "is-active" : ""}
+          onClick={() => onTradeTypeChange("over-under")}
+        >
+          Over / Under
+        </button>
+      </div>
+
+      <div className="dash-stake-section">
+        <div className="dash-stake-toggle">
+          <button
+            type="button"
+            className={amountMode === "stake" ? "is-active" : ""}
+            onClick={() => onAmountModeChange("stake")}
+          >
+            Stake
+          </button>
+          <button
+            type="button"
+            className={amountMode === "payout" ? "is-active" : ""}
+            onClick={() => onAmountModeChange("payout")}
+          >
+            Payout
+          </button>
+        </div>
+
+        <div className="dash-stake-input">
+          <button type="button" onClick={() => onStakeChange(Math.max(1, stake - 1))}>
+            −
+          </button>
+          <span className="dash-stake-val">
+            {stake}
+            <span className="dash-stake-currency">$</span>
+          </span>
+          <button type="button" onClick={() => onStakeChange(stake + 1)}>
+            +
+          </button>
+        </div>
+
+        <div className="dash-stake-presets">
+          {STAKE_PRESETS.map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={stake === v ? "is-active" : ""}
+              onClick={() => onStakeChange(v)}
+            >
+              ${v}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="dash-risk-row dash-risk-row--inputs">
+        <RiskInput
+          label="Target Profit"
+          value={targetProfit}
+          onChange={onTargetProfitChange}
+          variant="profit"
+        />
+        <RiskInput
+          label="Stop Loss"
+          value={stopLoss}
+          onChange={onStopLossChange}
+          variant="loss"
+        />
+        <label className="dash-risk-input">
+          <span>Multiplier</span>
+          <div className="dash-risk-input-wrap">
+            <span className="dash-risk-input-prefix">x</span>
+            <input
+              type="number"
+              min="1"
+              max="10"
+              step="1"
+              value={multiplier}
+              onChange={(e) => onMultiplierChange(Math.max(1, Number(e.target.value) || 1))}
+            />
+          </div>
+        </label>
+      </div>
+    </>
+  );
+}
+
+export function TradePanelActions({
+  payoutPreview,
+  placing,
+  canTrade,
+  onBuyEven,
+  onBuyOdd,
+}: {
+  payoutPreview: number;
+  placing: boolean;
+  canTrade: boolean;
+  onBuyEven: () => void;
+  onBuyOdd: () => void;
+}) {
+  return (
+    <div className="dash-trade-actions">
+      <button
+        type="button"
+        className="dash-trade-btn dash-trade-btn--even"
+        disabled={!canTrade}
+        onClick={onBuyEven}
+      >
+        <span className="dash-trade-btn-glow" aria-hidden />
+        <span className="dash-trade-btn-content">
+          <span className="dash-trade-btn-top">
+            <span className="dash-trade-btn-icon">▦</span>
+            <span className="dash-trade-btn-label">Even</span>
+          </span>
+          <span className="dash-trade-btn-amt">{payoutPreview.toFixed(2)} USD</span>
+          <span className="dash-trade-btn-pct">95.22%</span>
+        </span>
+        {placing && <span className="dash-trade-btn-loading" aria-hidden />}
+      </button>
+
+      <button
+        type="button"
+        className="dash-trade-btn dash-trade-btn--odd"
+        disabled={!canTrade}
+        onClick={onBuyOdd}
+      >
+        <span className="dash-trade-btn-glow" aria-hidden />
+        <span className="dash-trade-btn-content">
+          <span className="dash-trade-btn-top">
+            <span className="dash-trade-btn-icon">△</span>
+            <span className="dash-trade-btn-label">Odd</span>
+          </span>
+          <span className="dash-trade-btn-amt">{payoutPreview.toFixed(2)} USD</span>
+          <span className="dash-trade-btn-pct">95.22%</span>
+        </span>
+        {placing && <span className="dash-trade-btn-loading" aria-hidden />}
+      </button>
+    </div>
+  );
+}
