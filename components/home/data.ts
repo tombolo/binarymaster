@@ -110,14 +110,14 @@ export const NAV_LINKS: NavItem[] = [
 export const FOOTER_LINKS: NavItem[] = [
   { label: "Markets", href: "#markets" },
   { label: "Platform", href: "#platform" },
-  { label: "How It Works", href: "#education" },
+  { label: "How it works", href: "#education" },
   { label: "FAQ", href: "#faq" },
   { label: "Contact", href: "#contact" },
 ];
 
 export const FOOTER_LEGAL_LINKS: NavItem[] = [
-  { label: "Privacy Policy", href: "#contact" },
-  { label: "Terms of Service", href: "#contact" },
+  { label: "Privacy policy", href: "#contact" },
+  { label: "Terms of service", href: "#contact" },
 ];
 
 export const HERO_STATS = [

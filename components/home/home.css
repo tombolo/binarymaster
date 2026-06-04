@@ -120,7 +120,6 @@
           font-weight: 500;
           letter-spacing: .06em;
           transition: color .2s;
-          text-transform: uppercase;
         }
         .nav-links a:hover { color: var(--gold); }
         .nav-cta {
