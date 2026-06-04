@@ -67,6 +67,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
     chartData,
     digitStats,
     lastDigit,
+    recentTicks,
     selectMarket,
     setTimeframe,
   } = useDerivMarket(chartSettings.timeframe);
@@ -254,9 +255,7 @@ export function DashboardApp({ user }: DashboardAppProps) {
             displayName={displayName}
             status={status}
             error={error}
-            price={price}
-            priceChange={priceChange}
-            priceChangePct={priceChangePct}
+            recentTicks={recentTicks}
             marketOpen={marketOpen}
             onMarketOpenChange={setMarketOpen}
             onSelectMarket={selectMarket}

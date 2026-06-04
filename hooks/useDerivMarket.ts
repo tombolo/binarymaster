@@ -51,6 +51,7 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
   const [chartData, setChartData] = useState<ChartDisplayData>({ mode: "line", points: [] });
   const [digitStats, setDigitStats] = useState(emptyDigitStats());
   const [lastDigit, setLastDigit] = useState(0);
+  const [recentTicks, setRecentTicks] = useState<number[]>([]);
 
   const applyTickWindow = useCallback((prices: number[], times: number[]) => {
     const trimmed = trimTickWindow(prices, times);
@@ -69,6 +70,8 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
     if (!granularityRef.current) {
       setChartData({ mode: "line", points: toChartPoints(trimmed.prices, trimmed.times) });
     }
+
+    setRecentTicks(trimmed.prices.slice(-8));
   }, []);
 
   const applyCandles = useCallback((candles: CandlePoint[]) => {
@@ -108,6 +111,7 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
 
       setLoadingHistory(true);
       setError(null);
+      setRecentTicks([]);
 
       unsubscribeTicksRef.current?.();
       unsubscribeTicksRef.current = null;
@@ -226,6 +230,7 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
     chartData,
     digitStats,
     lastDigit,
+    recentTicks,
     selectMarket,
     setTimeframe,
   };

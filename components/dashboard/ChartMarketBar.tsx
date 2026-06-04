@@ -10,9 +10,7 @@ type ChartMarketBarProps = {
   displayName: string;
   status: string;
   error: string | null;
-  price: number;
-  priceChange: number;
-  priceChangePct: number;
+  recentTicks: number[];
   marketOpen: boolean;
   onMarketOpenChange: (open: boolean) => void;
   onSelectMarket: (symbol: string) => void;
@@ -25,9 +23,7 @@ export function ChartMarketBar({
   displayName,
   status,
   error,
-  price,
-  priceChange,
-  priceChangePct,
+  recentTicks,
   marketOpen,
   onMarketOpenChange,
   onSelectMarket,
@@ -37,25 +33,27 @@ export function ChartMarketBar({
 
   useEffect(() => {
     if (!marketOpen) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!marketRef.current?.contains(event.target as Node)) onMarketOpenChange(false);
+    const handleOutside = (event: MouseEvent) => {
+      if (marketRef.current?.contains(event.target as Node)) return;
+      onMarketOpenChange(false);
     };
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
+    const timer = window.setTimeout(() => {
+      document.addEventListener("mousedown", handleOutside);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("mousedown", handleOutside);
+    };
   }, [marketOpen, onMarketOpenChange]);
 
-  const changeSign = priceChange >= 0 ? "+" : "-";
-  const changeClass = priceChange >= 0 ? "dash-price-change--up" : "dash-price-change--down";
-  const tickerLabel =
-    status === "connected"
-      ? `${formatPrice(price)} ${changeSign}${formatPrice(Math.abs(priceChange))} (${changeSign}${Math.abs(priceChangePct).toFixed(2)}%)`
-      : status === "connecting"
-        ? "Connecting…"
-        : error || "Offline";
+  const streamTicks =
+    status === "connected" && recentTicks.length > 0
+      ? recentTicks
+      : null;
 
   return (
     <div className="dash-chart-head">
-      <div className="dash-market-picker" ref={marketRef}>
+      <div className="dash-volatility-box" ref={marketRef}>
         <button
           type="button"
           className="dash-asset-pill"
@@ -86,14 +84,23 @@ export function ChartMarketBar({
         )}
       </div>
 
-      <div className="dash-head-ticks" aria-live="polite">
-        <span className="dash-head-ticks-live">
+      <div className="dash-live-box" aria-live="polite">
+        <span className="dash-live-box-badge">
           <span className="dash-live-dot" aria-hidden />
           Live
         </span>
-        <div className="dash-head-ticks-track" aria-hidden>
-          <span className={`dash-head-tick ${changeClass}`}>{tickerLabel}</span>
-          <span className={`dash-head-tick ${changeClass}`}>{tickerLabel}</span>
+        <div className="dash-live-ticks">
+          {streamTicks ? (
+            streamTicks.map((tick, index) => (
+              <span key={`${tick}-${index}`} className="dash-live-tick-item">
+                {formatPrice(tick)}
+              </span>
+            ))
+          ) : (
+            <span className="dash-live-tick-item dash-live-tick-item--status">
+              {status === "connecting" ? "Connecting…" : error || "Offline"}
+            </span>
+          )}
         </div>
       </div>
     </div>
