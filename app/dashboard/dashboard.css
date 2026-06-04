@@ -930,6 +930,38 @@
   color: var(--dash-blue);
 }
 
+.dash-tool-tf {
+  position: relative;
+}
+
+.dash-tool-tf-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.dash-tool-tf-chevron {
+  font-size: 8px;
+  line-height: 1;
+  opacity: 0.75;
+}
+
+.dash-tool-tf-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--dash-border);
+  border-radius: 8px;
+  background: rgba(12, 18, 25, 0.96);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
 .dash-chart-wrap {
   position: relative;
   width: 100%;
@@ -1713,7 +1745,7 @@
 
   .dash-mobile-trading.dash-mobile-active {
     display: grid !important;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 88%) auto;
     grid-template-columns: 1fr;
   }
 
@@ -1995,6 +2027,14 @@
     font-size: 11px;
   }
 
+  .dash-tool-tf-toggle {
+    min-width: 40px;
+  }
+
+  .dash-tool-tf-menu .dash-tool-tf-option {
+    width: 40px;
+  }
+
   .dash-chart-wrap {
     min-height: 0;
     height: 100%;
@@ -2029,36 +2069,36 @@
     flex: 1 1 0;
     min-width: 0;
     width: auto;
-    max-width: 34px;
+    max-width: 36px;
   }
 
   .dash-digit-ring {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     margin: 0 auto;
   }
 
   .dash-digit.is-active .dash-digit-ring {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
   }
 
   .dash-digit-num {
-    font-size: 10px;
+    font-size: 11px;
     transform: translate(-50%, calc(-50% - 4px));
   }
 
   .dash-digit.is-active .dash-digit-num {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .dash-digit-pct {
-    font-size: 6.5px;
-    transform: translate(-50%, calc(-50% + 7px));
+    font-size: 7px;
+    transform: translate(-50%, calc(-50% + 8px));
   }
 
   .dash-digit.is-active .dash-digit-pct {
-    font-size: 7px;
+    font-size: 7.5px;
   }
 
   .dash-digit-cursor {
@@ -2218,35 +2258,35 @@
 
   .dash-digit-slot,
   .dash-digit-slot--tick {
-    max-width: 28px;
+    max-width: 32px;
   }
 
   .dash-digit-ring {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
   }
 
   .dash-digit.is-active .dash-digit-ring {
-    width: 27px;
-    height: 27px;
+    width: 31px;
+    height: 31px;
   }
 
   .dash-digit-num {
-    font-size: 9px;
+    font-size: 10px;
     transform: translate(-50%, calc(-50% - 3px));
   }
 
   .dash-digit.is-active .dash-digit-num {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .dash-digit-pct {
-    font-size: 6px;
-    transform: translate(-50%, calc(-50% + 6px));
+    font-size: 6.5px;
+    transform: translate(-50%, calc(-50% + 7px));
   }
 
   .dash-digit.is-active .dash-digit-pct {
-    font-size: 6.5px;
+    font-size: 7px;
   }
 
   .dash-digit-cursor-lane {

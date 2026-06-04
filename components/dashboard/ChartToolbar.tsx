@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { ChartSettings, ChartTimeframe } from "@/lib/dashboard/chart-settings";
 import { nextSeriesType } from "@/lib/dashboard/chart-settings";
 
@@ -17,6 +18,8 @@ const TIMEFRAMES: { id: ChartTimeframe; label: string }[] = [
   { id: "5m", label: "5M" },
 ];
 
+const MOBILE_MQ = "(max-width: 900px)";
+
 export function ChartToolbar({
   settings,
   disabled,
@@ -24,20 +27,90 @@ export function ChartToolbar({
   onSettingsChange,
   onDownload,
 }: ChartToolbarProps) {
+  const [isMobile, setIsMobile] = useState(false);
+  const [tfOpen, setTfOpen] = useState(false);
+  const tfRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_MQ);
+    const apply = () => setIsMobile(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => {
+    if (!tfOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (tfRef.current?.contains(event.target as Node)) return;
+      setTfOpen(false);
+    };
+    const timer = window.setTimeout(() => {
+      document.addEventListener("mousedown", handleOutside);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("mousedown", handleOutside);
+    };
+  }, [tfOpen]);
+
+  const activeTf = TIMEFRAMES.find((tf) => tf.id === settings.timeframe) ?? TIMEFRAMES[0];
+
+  const selectTimeframe = (id: ChartTimeframe) => {
+    onTimeframeChange(id);
+    setTfOpen(false);
+  };
+
   return (
     <div className="dash-chart-toolbar">
-      {TIMEFRAMES.map((tf) => (
-        <button
-          key={tf.id}
-          type="button"
-          className={`dash-tool-btn${settings.timeframe === tf.id ? " is-active" : ""}`}
-          disabled={disabled}
-          onClick={() => onTimeframeChange(tf.id)}
-          title={`${tf.label} timeframe`}
-        >
-          {tf.label}
-        </button>
-      ))}
+      {isMobile ? (
+        <div className="dash-tool-tf" ref={tfRef}>
+          <button
+            type="button"
+            className={`dash-tool-btn dash-tool-tf-toggle${tfOpen ? " is-active" : ""}`}
+            disabled={disabled}
+            aria-expanded={tfOpen}
+            aria-haspopup="menu"
+            title="Timeframe"
+            onClick={() => setTfOpen((open) => !open)}
+          >
+            {activeTf.label}
+            <span className="dash-tool-tf-chevron" aria-hidden>
+              ▾
+            </span>
+          </button>
+          {tfOpen && (
+            <div className="dash-tool-tf-menu" role="menu" aria-label="Chart timeframe">
+              {TIMEFRAMES.map((tf) => (
+                <button
+                  key={tf.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={settings.timeframe === tf.id}
+                  className={`dash-tool-btn dash-tool-tf-option${settings.timeframe === tf.id ? " is-active" : ""}`}
+                  disabled={disabled}
+                  onClick={() => selectTimeframe(tf.id)}
+                >
+                  {tf.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        TIMEFRAMES.map((tf) => (
+          <button
+            key={tf.id}
+            type="button"
+            className={`dash-tool-btn${settings.timeframe === tf.id ? " is-active" : ""}`}
+            disabled={disabled}
+            onClick={() => onTimeframeChange(tf.id)}
+            title={`${tf.label} timeframe`}
+          >
+            {tf.label}
+          </button>
+        ))
+      )}
 
       <button
         type="button"
