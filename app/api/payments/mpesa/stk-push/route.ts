@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 
+export const runtime = "nodejs";
+
 import { getSessionUser } from "@/lib/auth/session";
-import { isMpesaConfigured, getMpesaConfig, kesToUsd } from "@/lib/mpesa/config";
+import { isMpesaConfigured, getMpesaConfig, kesToUsd, readEnv } from "@/lib/mpesa/config";
 import { maskPhone, mpesaLog, mpesaWarn, mpesaError } from "@/lib/mpesa/logger";
 import { normalizeMpesaPhone } from "@/lib/mpesa/phone";
 import { initiateStkPush } from "@/lib/mpesa/stk-push";
@@ -14,11 +16,12 @@ export async function POST(request: Request) {
   try {
     if (!isMpesaConfigured()) {
       mpesaWarn("api/stk-push:not-configured", {
-        hasKey: Boolean(process.env.MPESA_CONSUMER_KEY),
-        hasSecret: Boolean(process.env.MPESA_CONSUMER_SECRET),
-        hasShortcode: Boolean(process.env.MPESA_SHORTCODE),
-        hasPasskey: Boolean(process.env.MPESA_PASSKEY),
-        hasCallback: Boolean(process.env.MPESA_CALLBACK_URL),
+        hasKey: Boolean(readEnv("MPESA_CONSUMER_KEY")),
+        hasSecret: Boolean(readEnv("MPESA_CONSUMER_SECRET")),
+        hasShortcode: Boolean(readEnv("MPESA_SHORTCODE")),
+        hasPasskey: Boolean(readEnv("MPESA_PASSKEY")),
+        hasCallback: Boolean(readEnv("MPESA_CALLBACK_URL")),
+        mpesaEnv: readEnv("MPESA_ENV") || "sandbox",
       });
       return NextResponse.json(
         {

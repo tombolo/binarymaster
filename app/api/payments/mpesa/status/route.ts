@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+export const runtime = "nodejs";
+
 import { getSessionUser } from "@/lib/auth/session";
 import { mpesaLog, mpesaError } from "@/lib/mpesa/logger";
 import { getMpesaDepositForUser } from "@/lib/payments/mpesa-deposits";

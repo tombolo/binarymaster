@@ -19,34 +19,44 @@ const BASE_URLS: Record<MpesaEnvironment, string> = {
   production: "https://api.safaricom.co.ke",
 };
 
+/** Trim env values; strip accidental quotes from Vercel UI paste. */
+export function readEnv(name: string): string {
+  let value = process.env[name]?.trim() ?? "";
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
+
 /** Official Daraja sandbox STK credentials (same for all sandbox apps). */
 export const SANDBOX_DEFAULT_SHORTCODE = "174379";
 export const SANDBOX_DEFAULT_PASSKEY =
   "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919";
 
 function resolveEnv(): MpesaEnvironment {
-  return process.env.MPESA_ENV?.trim() === "production" ? "production" : "sandbox";
+  return readEnv("MPESA_ENV") === "production" ? "production" : "sandbox";
 }
 
 export function isMpesaConfigured(): boolean {
-  const hasAuth = Boolean(
-    process.env.MPESA_CONSUMER_KEY?.trim() && process.env.MPESA_CONSUMER_SECRET?.trim(),
-  );
-  const hasCallback = Boolean(process.env.MPESA_CALLBACK_URL?.trim());
+  const hasAuth = Boolean(readEnv("MPESA_CONSUMER_KEY") && readEnv("MPESA_CONSUMER_SECRET"));
+  const hasCallback = Boolean(readEnv("MPESA_CALLBACK_URL"));
 
   if (!hasAuth || !hasCallback) return false;
 
   if (resolveEnv() === "production") {
-    return Boolean(process.env.MPESA_SHORTCODE?.trim() && process.env.MPESA_PASSKEY?.trim());
+    return Boolean(readEnv("MPESA_SHORTCODE") && readEnv("MPESA_PASSKEY"));
   }
 
   return true;
 }
 
 export function getMpesaConfig(): MpesaConfig {
-  const consumerKey = process.env.MPESA_CONSUMER_KEY?.trim();
-  const consumerSecret = process.env.MPESA_CONSUMER_SECRET?.trim();
-  const callbackUrl = process.env.MPESA_CALLBACK_URL?.trim();
+  const consumerKey = readEnv("MPESA_CONSUMER_KEY");
+  const consumerSecret = readEnv("MPESA_CONSUMER_SECRET");
+  const callbackUrl = readEnv("MPESA_CALLBACK_URL");
   const env = resolveEnv();
 
   if (!consumerKey || !consumerSecret || !callbackUrl) {
@@ -55,8 +65,8 @@ export function getMpesaConfig(): MpesaConfig {
     );
   }
 
-  let shortCode = process.env.MPESA_SHORTCODE?.trim() ?? "";
-  let passkey = process.env.MPESA_PASSKEY?.trim() ?? "";
+  let shortCode = readEnv("MPESA_SHORTCODE");
+  let passkey = readEnv("MPESA_PASSKEY");
   let usingSandboxDefaults = false;
 
   if (env === "sandbox") {
@@ -71,7 +81,7 @@ export function getMpesaConfig(): MpesaConfig {
     );
   }
 
-  const kesPerUsd = Number(process.env.MPESA_KES_PER_USD ?? "130");
+  const kesPerUsd = Number(readEnv("MPESA_KES_PER_USD") || "130");
   if (!Number.isFinite(kesPerUsd) || kesPerUsd <= 0) {
     throw new Error("MPESA_KES_PER_USD must be a positive number");
   }

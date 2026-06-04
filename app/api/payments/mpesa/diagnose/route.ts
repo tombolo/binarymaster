@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 
+export const runtime = "nodejs";
+
 import { getSessionUser } from "@/lib/auth/session";
-import { getMpesaConfig, isMpesaConfigured } from "@/lib/mpesa/config";
+import { getMpesaConfig, isMpesaConfigured, readEnv } from "@/lib/mpesa/config";
 import { getMpesaAccessToken, clearMpesaTokenCache } from "@/lib/mpesa/auth";
 import { maskSecret, mpesaLog, mpesaError } from "@/lib/mpesa/logger";
 
@@ -17,7 +19,15 @@ export async function GET() {
       return NextResponse.json({
         configured: false,
         oauthOk: false,
-        hint: "Set all MPESA_* variables on Vercel (Production).",
+        envCheck: {
+          hasKey: Boolean(readEnv("MPESA_CONSUMER_KEY")),
+          hasSecret: Boolean(readEnv("MPESA_CONSUMER_SECRET")),
+          hasCallback: Boolean(readEnv("MPESA_CALLBACK_URL")),
+          keyLength: readEnv("MPESA_CONSUMER_KEY").length,
+          secretLength: readEnv("MPESA_CONSUMER_SECRET").length,
+          mpesaEnv: readEnv("MPESA_ENV") || "sandbox",
+        },
+        hint: "Set MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET, and MPESA_CALLBACK_URL on Vercel, then redeploy.",
       });
     }
 
@@ -43,6 +53,11 @@ export async function GET() {
       oauthOk,
       oauthError,
       tokenLength,
+      envCheck: {
+        keyLength: config.consumerKey.length,
+        secretLength: config.consumerSecret.length,
+        callbackUrl: config.callbackUrl,
+      },
       env: config.env,
       baseUrl: config.baseUrl,
       shortCode: config.shortCode,

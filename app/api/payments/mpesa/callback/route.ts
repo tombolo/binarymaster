@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+export const runtime = "nodejs";
+
 import { mpesaLog, mpesaError } from "@/lib/mpesa/logger";
 import { processMpesaStkCallback } from "@/lib/payments/mpesa-deposits";
 
