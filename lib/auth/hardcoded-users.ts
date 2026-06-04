@@ -36,6 +36,6 @@ export function authenticateHardcodedUser(
   password: string,
 ): SessionUser | null {
   const user = findHardcodedUser(email);
-  if (!user || user.password !== password) return null;
+  if (!user || user.password !== password.trim()) return null;
   return { id: user.id, email: user.email, name: user.name };
 }

@@ -2,17 +2,29 @@ import { getAuthSecret, SESSION_MAX_AGE } from "@/lib/auth/config";
 import type { SessionPayload, SessionUser } from "@/lib/auth/types";
 
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64UrlToBytes(value: string): Uint8Array {
+  const pad = "=".repeat((4 - (value.length % 4)) % 4);
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + pad;
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
 
 function base64UrlEncode(value: string) {
-  return Buffer.from(value, "utf8").toString("base64url");
+  return bytesToBase64Url(encoder.encode(value));
 }
 
 function base64UrlDecode(value: string) {
-  return Buffer.from(value, "base64url").toString("utf8");
-}
-
-function base64UrlToBuffer(value: string) {
-  return Buffer.from(value, "base64url");
+  return decoder.decode(base64UrlToBytes(value));
 }
 
 async function importHmacKey() {
@@ -28,7 +40,7 @@ async function importHmacKey() {
 async function signBody(body: string) {
   const key = await importHmacKey();
   const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
-  return Buffer.from(signature).toString("base64url");
+  return bytesToBase64Url(new Uint8Array(signature));
 }
 
 export async function createSessionToken(user: SessionUser): Promise<string> {
@@ -47,12 +59,8 @@ export async function verifySessionToken(token: string): Promise<SessionUser | n
 
   try {
     const key = await importHmacKey();
-    const valid = await crypto.subtle.verify(
-      "HMAC",
-      key,
-      base64UrlToBuffer(signature),
-      encoder.encode(body),
-    );
+    const sigBytes = Uint8Array.from(base64UrlToBytes(signature));
+    const valid = await crypto.subtle.verify("HMAC", key, sigBytes, encoder.encode(body));
     if (!valid) return null;
 
     const payload = JSON.parse(base64UrlDecode(body)) as SessionPayload;

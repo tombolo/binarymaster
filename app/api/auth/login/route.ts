@@ -6,7 +6,7 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as { email?: string; password?: string };
     const email = body.email?.trim() ?? "";
-    const password = body.password ?? "";
+    const password = body.password?.trim() ?? "";
 
     if (!email || !password) {
       return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
@@ -18,8 +18,11 @@ export async function POST(request: Request) {
     }
 
     await setSessionCookie(user);
-    return NextResponse.json({ user });
-  } catch {
+
+    const response = NextResponse.json({ user });
+    return response;
+  } catch (error) {
+    console.error("[auth/login]", error);
     return NextResponse.json({ error: "Unable to sign in right now" }, { status: 500 });
   }
 }

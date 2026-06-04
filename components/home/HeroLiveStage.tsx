@@ -1,3 +1,4 @@
+import { HERO_FOREX_IMAGE } from "@/lib/assets";
 import { MediaFrame } from "./MediaFrame";
 import { ScrollReveal } from "./ScrollReveal";
 
@@ -40,7 +41,7 @@ export function HeroLiveStage() {
       <div className="hero-visual-stack">
         <div className="hero-visual-image">
           <MediaFrame
-            src="/forextrading.png"
+            src={HERO_FOREX_IMAGE}
             alt="Binary trading — professional trader with global markets"
             variant="hero"
             priority
