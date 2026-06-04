@@ -2082,7 +2082,7 @@
 }
 
 .footer-nav-label {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2097,7 +2097,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 0;
 }
 
 .footer-links li {
@@ -2106,24 +2106,45 @@
 }
 
 .footer-link {
-  display: inline-block;
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  margin: 0 -12px;
   color: rgba(255, 255, 255, 0.72);
   text-decoration: none;
   font-size: 15px;
   font-weight: 500;
   line-height: 1.5;
-  transition: color 0.2s ease, transform 0.2s ease;
+  transition: all 0.2s ease;
+  border-radius: 4px;
+  position: relative;
+}
+
+.footer-link::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 2px;
+  height: 0;
+  background: #f5c542;
+  transition: height 0.2s ease;
+  border-radius: 1px;
 }
 
 .footer-link:hover {
   color: #f5c542;
-  transform: translateX(1px);
+  background: rgba(245, 197, 66, 0.08);
+  padding-left: 16px;
+  margin-left: -16px;
+}
+
+.footer-link:hover::before {
+  height: 16px;
 }
 
 .footer-link:focus-visible {
   outline: 2px solid rgba(245, 197, 66, 0.8);
-  outline-offset: 3px;
-  border-radius: 2px;
+  outline-offset: 2px;
 }
 
 .footer-bottom {
