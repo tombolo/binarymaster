@@ -8,6 +8,7 @@ import type { AccountType } from "@/lib/account/types";
 import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/dashboard/portfolio";
 import { emptySessionStats, sessionStatsFromClosed } from "@/lib/dashboard/portfolio";
 import { getLastDigit } from "@/lib/deriv/digits";
+import { mpesaFailureMessage } from "@/lib/mpesa/user-messages";
 
 /** Simulated contract length per tick (matches UI duration presets). */
 export const TICK_DURATION_MS = 3000;
@@ -312,6 +313,7 @@ export function useTradingPortfolio() {
           const statusData = (await statusRes.json()) as {
             status?: string;
             amountUsd?: number;
+            resultCode?: number | null;
             resultDesc?: string | null;
             error?: string;
           };
@@ -345,11 +347,16 @@ export function useTradingPortfolio() {
           }
 
           if (statusData.status === "failed") {
-            log("poll:failed", { resultDesc: statusData.resultDesc });
-            return {
-              ok: false,
-              error: statusData.resultDesc ?? "Payment was declined or cancelled",
-            };
+            const friendly = mpesaFailureMessage(
+              statusData.resultDesc ?? null,
+              statusData.resultCode ?? null,
+            );
+            log("poll:failed", {
+              resultCode: statusData.resultCode,
+              resultDesc: statusData.resultDesc,
+              friendly,
+            });
+            return { ok: false, error: friendly };
           }
         }
 

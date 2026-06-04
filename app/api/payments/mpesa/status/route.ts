@@ -41,6 +41,7 @@ export async function GET(request: Request) {
       status: deposit.status,
       amountUsd: deposit.amountUsd,
       amountKes: deposit.amountKes,
+      resultCode: deposit.resultCode,
       resultDesc: deposit.resultDesc,
       mpesaReceiptNumber: deposit.mpesaReceiptNumber,
       balance,

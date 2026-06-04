@@ -2,6 +2,9 @@ import { sanitizeEnvValue } from "@/lib/mpesa/env-sanitize";
 
 export type MpesaEnvironment = "sandbox" | "production";
 
+/** STK transaction type — must match paybill vs till/buygoods. */
+export type MpesaTransactionType = "CustomerPayBillOnline" | "CustomerBuyGoodsOnline";
+
 export type MpesaConfig = {
   env: MpesaEnvironment;
   baseUrl: string;
@@ -10,11 +13,24 @@ export type MpesaConfig = {
   shortCode: string;
   passkey: string;
   callbackUrl: string;
+  transactionType: MpesaTransactionType;
   /** KES per 1 USD (e.g. 130 → 1300 KES ≈ $10) */
   kesPerUsd: number;
   /** True when sandbox used Safaricom shared test shortcode/passkey */
   usingSandboxDefaults: boolean;
 };
+
+function resolveTransactionType(): MpesaTransactionType {
+  const raw = readEnv("MPESA_TRANSACTION_TYPE").toLowerCase();
+  if (
+    raw === "customerbuygoodsonline" ||
+    raw === "till" ||
+    raw === "buygoods"
+  ) {
+    return "CustomerBuyGoodsOnline";
+  }
+  return "CustomerPayBillOnline";
+}
 
 const BASE_URLS: Record<MpesaEnvironment, string> = {
   sandbox: "https://sandbox.safaricom.co.ke",
@@ -122,6 +138,7 @@ export function getMpesaConfig(): MpesaConfig {
     shortCode,
     passkey,
     callbackUrl,
+    transactionType: resolveTransactionType(),
     kesPerUsd,
     usingSandboxDefaults,
   };
