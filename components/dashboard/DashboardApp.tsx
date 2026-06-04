@@ -44,6 +44,8 @@ export function DashboardApp({ user }: DashboardAppProps) {
   const [amountMode, setAmountMode] = useState<"stake" | "payout">("stake");
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
+  const [mobileView, setMobileView] = useState<MobileDashView>("chart");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
   const [chartSettings, setChartSettings] = useState<ChartSettings>(DEFAULT_CHART_SETTINGS);
   const marketRef = useRef<HTMLDivElement>(null);
