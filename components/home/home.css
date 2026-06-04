@@ -14,8 +14,8 @@
           --muted:    #6b7a99;
           --border:   rgba(245,197,66,0.15);
           --glow:     rgba(245,197,66,0.35);
-          --font-hd:  system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-          --font-bd:  system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+          --font-hd: var(--app-font-sans);
+          --font-bd: var(--app-font-sans);
         }
 
         html { scroll-behavior: smooth; }
@@ -775,7 +775,7 @@
           position: absolute;
           top: -20px; right: 20px;
           font-size: 160px;
-          font-family: Georgia, serif;
+          font-family: var(--font-hd);
           color: rgba(245,197,66,0.05);
           line-height: 1;
         }

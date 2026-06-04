@@ -10,7 +10,7 @@
   --muted: #6b7a99;
   --border: rgba(245, 197, 66, 0.15);
   --glow: rgba(245, 197, 66, 0.35);
-  --font-hd: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-hd: var(--app-font-sans);
 
   min-height: 100vh;
   display: grid;

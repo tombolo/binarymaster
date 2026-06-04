@@ -18,7 +18,7 @@
   --dash-purple: #8b5cf6;
   --dash-text: #e8edf8;
   --dash-muted: #6b7a99;
-  --dash-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --dash-font: var(--app-font-sans);
   --dash-header-h: 52px;
   --dash-side-open-w: 280px;
   --dash-trade-open-w: 320px;
@@ -375,7 +375,7 @@
   --dash-red: #ef4444;
   --dash-text: #e8edf8;
   --dash-muted: #6b7a99;
-  --dash-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --dash-font: var(--app-font-sans);
   color: var(--dash-text);
   font-family: var(--dash-font);
 }
@@ -2890,7 +2890,7 @@
   --dash-green: #22c55e;
   --dash-text: #e8edf8;
   --dash-muted: #6b7a99;
-  --dash-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --dash-font: var(--app-font-sans);
   color: var(--dash-text);
   font-family: var(--dash-font);
 }

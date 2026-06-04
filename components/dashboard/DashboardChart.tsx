@@ -111,7 +111,7 @@ export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartPro
         layout: {
           background: { type: ColorType.Solid, color: "transparent" },
           textColor: appearance.layout.textColor,
-          fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+          fontFamily: 'ui-sans-serif, system-ui, sans-serif',
           fontSize: responsive.layout.fontSize,
           attributionLogo: false,
         } as Record<string, unknown>,
