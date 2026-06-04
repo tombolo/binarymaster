@@ -53,8 +53,13 @@ export function useDashboardUi(initialTheme: DashTheme = "dark") {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme(theme === "dark" ? "light" : "dark");
-  }, [setTheme, theme]);
+    setThemeState((current) => {
+      const next = current === "dark" ? "light" : "dark";
+      localStorage.setItem(STORAGE_THEME, next);
+      setThemeCookie(next);
+      return next;
+    });
+  }, []);
 
   const toggleSound = useCallback(() => {
     setSoundOnState((prev) => {

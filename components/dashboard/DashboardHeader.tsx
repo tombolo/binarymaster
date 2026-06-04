@@ -41,6 +41,7 @@ type DashboardHeaderProps = {
   onToggleMobileNav: () => void;
   onCloseMobileNav: () => void;
   onOpenModal: (modal: DashModal) => void;
+  onAfterNav?: (nav: DashboardHeaderProps["activeNav"]) => void;
 };
 
 function formatMoney(value: number) {
@@ -83,6 +84,7 @@ export function DashboardHeader({
   onToggleMobileNav,
   onCloseMobileNav,
   onOpenModal,
+  onAfterNav,
 }: DashboardHeaderProps) {
   const router = useRouter();
   const accountWrapRef = useRef<HTMLDivElement>(null);
@@ -260,8 +262,16 @@ export function DashboardHeader({
 
   function handleNavClick(nav: DashboardHeaderProps["activeNav"], action?: () => void) {
     onNav(nav);
+    onAfterNav?.(nav);
     action?.();
     onCloseMobileNav();
+  }
+
+  function handleOpenAccountMenu() {
+    onCloseMobileNav();
+    if (!accountOpen) {
+      onToggleAccount();
+    }
   }
 
   return (
@@ -327,7 +337,10 @@ export function DashboardHeader({
             <button
               type="button"
               className={`dash-nav-item${activeNav === "history" ? " dash-nav-item--active" : ""}`}
-              onClick={() => onNav("history")}
+              onClick={() => {
+                onNav("history");
+                onAfterNav?.("history");
+              }}
             >
               <span className="dash-nav-icon" aria-hidden>
                 🕐
@@ -337,7 +350,11 @@ export function DashboardHeader({
             <button
               type="button"
               className={`dash-nav-item${activeNav === "chat" ? " dash-nav-item--active" : ""}`}
-              onClick={() => onNav("chat")}
+              onClick={() => {
+                onNav("chat");
+                onAfterNav?.("chat");
+                onToggleAi();
+              }}
             >
               <span className="dash-nav-icon" aria-hidden>
                 💬
@@ -565,16 +582,20 @@ export function DashboardHeader({
           userName={userName}
           userEmail={userEmail}
           theme={theme}
+          accountType={accountType}
+          demoBalance={demoBalance}
+          realBalance={realBalance}
           activeNav={activeNav}
           onClose={onCloseMobileNav}
           onNav={handleNavClick}
           onToggleTheme={onToggleTheme}
           onOpenModal={onOpenModal}
-          onToggleAccount={() => {
+          onOpenAccountMenu={handleOpenAccountMenu}
+          onSelectAccount={(type) => {
+            onSelectAccount(type);
             onCloseMobileNav();
-            onToggleAccount();
           }}
-          onToggleAi={onToggleAi}
+          onToggleAi={() => handleNavClick("chat", onToggleAi)}
         />
       </div>
 

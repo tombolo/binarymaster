@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/home/Logo";
 import type { DashModal } from "@/hooks/useDashboardUi";
+import type { AccountType } from "@/lib/account/types";
 
 type NavId = "hub" | "deposit" | "withdraw" | "history" | "chat";
 
@@ -13,14 +14,22 @@ type MobileNavPanelProps = {
   userName: string;
   userEmail: string;
   theme: "dark" | "light";
+  accountType: AccountType;
+  demoBalance: number;
+  realBalance: number;
   activeNav: NavId;
   onClose: () => void;
   onNav: (nav: NavId, action?: () => void) => void;
   onToggleTheme: () => void;
   onOpenModal: (modal: DashModal) => void;
-  onToggleAccount: () => void;
+  onOpenAccountMenu: () => void;
+  onSelectAccount: (type: AccountType) => void;
   onToggleAi: () => void;
 };
+
+function formatMoney(value: number) {
+  return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
 
 function maskEmail(email: string) {
   const at = email.indexOf("@");
@@ -103,21 +112,28 @@ export function MobileNavPanel({
   userName,
   userEmail,
   theme,
+  accountType,
+  demoBalance,
+  realBalance,
   activeNav,
   onClose,
   onNav,
   onToggleTheme,
   onOpenModal,
-  onToggleAccount,
+  onOpenAccountMenu,
+  onSelectAccount,
   onToggleAi,
 }: MobileNavPanelProps) {
   const [timestamp, setTimestamp] = useState(() => formatGmtTimestamp(new Date()));
+  const [accountsOpen, setAccountsOpen] = useState(false);
 
   useEffect(() => {
     const tick = () => setTimestamp(formatGmtTimestamp(new Date()));
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  const isDark = theme === "dark";
 
   return (
     <aside className="dash-mobile-nav-panel">
@@ -140,26 +156,51 @@ export function MobileNavPanel({
       <div className="dash-mobile-nav-divider" />
 
       <nav className="dash-mobile-nav-links" aria-label="Main menu">
-        <button
-          type="button"
-          className="dash-mobile-nav-item"
-          onClick={() => onNav("hub")}
-        >
+        <button type="button" className="dash-mobile-nav-item" onClick={() => onNav("hub")}>
           <span className="dash-mobile-nav-icon dash-mobile-nav-icon--brand">
             <LogoMark size={16} />
           </span>
           <span className="dash-mobile-nav-label">Pass Trades</span>
         </button>
 
-        <button type="button" className="dash-mobile-nav-item" onClick={onToggleAccount}>
+        <button
+          type="button"
+          className={`dash-mobile-nav-item${accountsOpen ? " is-active" : ""}`}
+          aria-expanded={accountsOpen}
+          onClick={() => setAccountsOpen((open) => !open)}
+        >
           <span className="dash-mobile-nav-icon">
             <IconGear />
           </span>
           <span className="dash-mobile-nav-label">Account settings</span>
           <span className="dash-mobile-nav-chevron" aria-hidden>
-            ▾
+            {accountsOpen ? "▴" : "▾"}
           </span>
         </button>
+
+        {accountsOpen && (
+          <div className="dash-mobile-nav-accounts" role="group" aria-label="Switch account">
+            <button
+              type="button"
+              className={`dash-mobile-nav-account${accountType === "demo" ? " is-active" : ""}`}
+              onClick={() => onSelectAccount("demo")}
+            >
+              <span className="dash-mobile-nav-account-label">Demo USD</span>
+              <strong>$ {formatMoney(demoBalance)}</strong>
+            </button>
+            <button
+              type="button"
+              className={`dash-mobile-nav-account${accountType === "real" ? " is-active" : ""}`}
+              onClick={() => onSelectAccount("real")}
+            >
+              <span className="dash-mobile-nav-account-label">Real USD</span>
+              <strong>$ {formatMoney(realBalance)}</strong>
+            </button>
+            <button type="button" className="dash-mobile-nav-account-link" onClick={onOpenAccountMenu}>
+              More account options
+            </button>
+          </div>
+        )}
 
         <button
           type="button"
@@ -206,7 +247,7 @@ export function MobileNavPanel({
         <button
           type="button"
           className={`dash-mobile-nav-item${activeNav === "chat" ? " is-active" : ""}`}
-          onClick={() => onNav("chat", onToggleAi)}
+          onClick={onToggleAi}
         >
           <span className="dash-mobile-nav-icon">
             <IconGift />
@@ -219,22 +260,25 @@ export function MobileNavPanel({
       </nav>
 
       <div className="dash-mobile-nav-bottom">
-        <div className="dash-mobile-nav-setting">
+        <button
+          type="button"
+          className="dash-mobile-nav-setting"
+          aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onToggleTheme();
+          }}
+        >
           <span className="dash-mobile-nav-icon">
             <IconMoon />
           </span>
-          <span className="dash-mobile-nav-setting-label">Dark theme</span>
-          <button
-            type="button"
-            className={`dash-mobile-nav-toggle${theme === "dark" ? " is-on" : ""}`}
-            role="switch"
-            aria-checked={theme === "dark"}
-            aria-label={theme === "dark" ? "Dark theme on" : "Dark theme off"}
-            onClick={onToggleTheme}
-          >
-            <span className="dash-mobile-nav-toggle-knob" />
-          </button>
-        </div>
+          <span className="dash-mobile-nav-setting-label">{isDark ? "Dark theme" : "Light theme"}</span>
+          <span
+            className={`dash-mobile-nav-toggle${isDark ? " is-on" : ""}`}
+            aria-hidden
+          />
+        </button>
 
         <Link href="/#contact" className="dash-mobile-nav-item" onClick={onClose}>
           <span className="dash-mobile-nav-icon">

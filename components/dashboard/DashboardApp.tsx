@@ -461,6 +461,20 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
           ui.setAiOpen(true);
         }}
         onOpenModal={ui.setModal}
+        onAfterNav={(nav) => {
+          if (nav === "history") {
+            setLeftOpen(true);
+            setSideTab("closed");
+            setMobileView("positions");
+          }
+          if (nav === "chat") {
+            ui.setChatOpen(true);
+            ui.setAiOpen(true);
+          }
+          if (nav === "hub") {
+            setMobileView("trade");
+          }
+        }}
       />
 
       <div className="dash-body">
