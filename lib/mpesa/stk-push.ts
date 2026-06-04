@@ -1,5 +1,5 @@
 import { getMpesaConfig } from "@/lib/mpesa/config";
-import { getMpesaAccessToken } from "@/lib/mpesa/auth";
+import { clearMpesaTokenCache, getMpesaAccessToken, isInvalidAccessTokenError } from "@/lib/mpesa/auth";
 import { mpesaTimestamp } from "@/lib/mpesa/timestamp";
 import { maskPhone, mpesaLog, mpesaError } from "@/lib/mpesa/logger";
 
@@ -13,53 +13,22 @@ function encodePassword(shortCode: string, passkey: string, timestamp: string): 
   return Buffer.from(`${shortCode}${passkey}${timestamp}`).toString("base64");
 }
 
-export async function initiateStkPush(input: {
-  phone: string;
-  amountKes: number;
-  accountReference: string;
-  transactionDesc: string;
-}): Promise<StkPushResult> {
-  const config = getMpesaConfig();
-  mpesaLog("stk:init", {
-    env: config.env,
-    baseUrl: config.baseUrl,
-    shortCode: config.shortCode,
-    callbackUrl: config.callbackUrl,
-    phone: maskPhone(input.phone),
-    amountKes: input.amountKes,
-    accountReference: input.accountReference,
-  });
+type StkResponseData = {
+  MerchantRequestID?: string;
+  CheckoutRequestID?: string;
+  CustomerMessage?: string;
+  errorMessage?: string;
+  errorCode?: string;
+  ResponseCode?: string;
+  ResponseDescription?: string;
+};
 
-  const token = await getMpesaAccessToken();
-  const timestamp = mpesaTimestamp();
-  const password = encodePassword(config.shortCode, config.passkey, timestamp);
-
-  const payload = {
-    BusinessShortCode: config.shortCode,
-    Password: password,
-    Timestamp: timestamp,
-    TransactionType: "CustomerPayBillOnline",
-    Amount: Math.round(input.amountKes),
-    PartyA: input.phone,
-    PartyB: config.shortCode,
-    PhoneNumber: input.phone,
-    CallBackURL: config.callbackUrl,
-    AccountReference: input.accountReference.slice(0, 12),
-    TransactionDesc: input.transactionDesc.slice(0, 13),
-  };
-
-  const url = `${config.baseUrl}/mpesa/stkpush/v1/processrequest`;
-  mpesaLog("stk:request", {
-    url,
-    timestamp,
-    amount: payload.Amount,
-    phone: maskPhone(input.phone),
-    partyB: payload.PartyB,
-    callbackUrl: payload.CallBackURL,
-    accountReference: payload.AccountReference,
-    transactionDesc: payload.TransactionDesc,
-  });
-
+async function postStkPush(
+  token: string,
+  payload: Record<string, string | number>,
+  baseUrl: string,
+): Promise<{ response: Response; data: StkResponseData; rawText: string }> {
+  const url = `${baseUrl}/mpesa/stkpush/v1/processrequest`;
   const response = await fetch(url, {
     method: "POST",
     headers: {
@@ -70,17 +39,9 @@ export async function initiateStkPush(input: {
   });
 
   const rawText = await response.text();
-  let data: {
-    MerchantRequestID?: string;
-    CheckoutRequestID?: string;
-    CustomerMessage?: string;
-    errorMessage?: string;
-    errorCode?: string;
-    ResponseCode?: string;
-    ResponseDescription?: string;
-  };
+  let data: StkResponseData;
   try {
-    data = JSON.parse(rawText) as typeof data;
+    data = JSON.parse(rawText) as StkResponseData;
   } catch {
     mpesaError("stk:invalid-json", new Error("Non-JSON response"), {
       status: response.status,
@@ -89,7 +50,26 @@ export async function initiateStkPush(input: {
     throw new Error("Invalid STK push response from M-Pesa");
   }
 
-  mpesaLog("stk:response", {
+  return { response, data, rawText };
+}
+
+function stkFailureDetail(data: StkResponseData): string {
+  return (
+    data.errorMessage ??
+    data.errorCode ??
+    data.ResponseDescription ??
+    data.CustomerMessage ??
+    "STK push request failed"
+  );
+}
+
+function logStkResponse(
+  label: string,
+  response: Response,
+  data: StkResponseData,
+  rawText: string,
+) {
+  mpesaLog(label, {
     status: response.status,
     ok: response.ok,
     responseCode: data.ResponseCode ?? null,
@@ -101,14 +81,72 @@ export async function initiateStkPush(input: {
     errorMessage: data.errorMessage ?? null,
     rawPreview: rawText.slice(0, 500),
   });
+}
+
+export async function initiateStkPush(input: {
+  phone: string;
+  amountKes: number;
+  accountReference: string;
+  transactionDesc: string;
+}): Promise<StkPushResult> {
+  const config = getMpesaConfig();
+  mpesaLog("stk:init", {
+    env: config.env,
+    baseUrl: config.baseUrl,
+    shortCode: config.shortCode,
+    usingSandboxDefaults: config.usingSandboxDefaults,
+    callbackUrl: config.callbackUrl,
+    phone: maskPhone(input.phone),
+    amountKes: input.amountKes,
+    accountReference: input.accountReference,
+  });
+
+  const timestamp = mpesaTimestamp();
+  const payload = {
+    BusinessShortCode: config.shortCode,
+    Password: encodePassword(config.shortCode, config.passkey, timestamp),
+    Timestamp: timestamp,
+    TransactionType: "CustomerPayBillOnline",
+    Amount: Math.round(input.amountKes),
+    PartyA: input.phone,
+    PartyB: config.shortCode,
+    PhoneNumber: input.phone,
+    CallBackURL: config.callbackUrl,
+    AccountReference: input.accountReference.slice(0, 12),
+    TransactionDesc: input.transactionDesc.slice(0, 13),
+  };
+
+  mpesaLog("stk:request", {
+    timestamp,
+    amount: payload.Amount,
+    phone: maskPhone(input.phone),
+    partyB: payload.PartyB,
+    callbackUrl: payload.CallBackURL,
+  });
+
+  let token = await getMpesaAccessToken();
+  let { response, data, rawText } = await postStkPush(token, payload, config.baseUrl);
+  logStkResponse("stk:response", response, data, rawText);
+
+  let detail = stkFailureDetail(data);
+  if (
+    (!response.ok || !data.MerchantRequestID || !data.CheckoutRequestID) &&
+    isInvalidAccessTokenError(detail)
+  ) {
+    mpesaLog("stk:retry-after-token-refresh");
+    clearMpesaTokenCache();
+    token = await getMpesaAccessToken({ forceRefresh: true });
+    ({ response, data, rawText } = await postStkPush(token, payload, config.baseUrl));
+    logStkResponse("stk:response-retry", response, data, rawText);
+    detail = stkFailureDetail(data);
+  }
 
   if (!response.ok || !data.MerchantRequestID || !data.CheckoutRequestID) {
-    const detail =
-      data.errorMessage ??
-      data.errorCode ??
-      data.ResponseDescription ??
-      data.CustomerMessage ??
-      "STK push request failed";
+    if (isInvalidAccessTokenError(detail)) {
+      throw new Error(
+        `${detail}. Your consumer key/secret, shortcode, passkey, and MPESA_ENV must all come from the same Daraja app (Test Credentials for sandbox, Go Live for production).`,
+      );
+    }
     throw new Error(detail);
   }
 

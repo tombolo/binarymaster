@@ -124,11 +124,17 @@ export function MobileNavPanel({
   onSelectAccount,
   onToggleAi,
 }: MobileNavPanelProps) {
-  const [timestamp, setTimestamp] = useState(() => formatGmtTimestamp(new Date()));
+  const [timestamp, setTimestamp] = useState("");
+  const [dateTimeIso, setDateTimeIso] = useState("");
   const [accountsOpen, setAccountsOpen] = useState(false);
 
   useEffect(() => {
-    const tick = () => setTimestamp(formatGmtTimestamp(new Date()));
+    const tick = () => {
+      const now = new Date();
+      setTimestamp(formatGmtTimestamp(now));
+      setDateTimeIso(now.toISOString());
+    };
+    tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, []);
@@ -289,7 +295,9 @@ export function MobileNavPanel({
       </div>
 
       <footer className="dash-mobile-nav-footer">
-        <time dateTime={new Date().toISOString()}>{timestamp}</time>
+        <time dateTime={dateTimeIso || undefined} suppressHydrationWarning>
+          {timestamp || "—"}
+        </time>
       </footer>
     </aside>
   );

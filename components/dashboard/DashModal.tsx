@@ -122,7 +122,8 @@ export function DashModal({
             )}
             <p className="dash-modal-note">
               You will receive an STK push on your phone. Enter your M-Pesa PIN to complete the
-              payment. Funds are added to your Real USD account after confirmation.
+              payment. Funds are added to your Real USD account after confirmation. Sandbox test
+              number: 254708374149.
             </p>
             {!mpesaConfigured && (
               <p className="dash-modal-error">
