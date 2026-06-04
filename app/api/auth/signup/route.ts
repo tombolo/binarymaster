@@ -20,7 +20,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to create account";
-    const status = message.includes("already exists") ? 409 : 400;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: message }, { status: 503 });
   }
 }

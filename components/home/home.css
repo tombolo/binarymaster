@@ -1510,27 +1510,17 @@
     position: relative;
     z-index: 4;
   }
-  .hero-live-stage-wrap .hero-visual-stack--overlap {
-    min-height: clamp(200px, 54vw, 280px);
+  .hero-live-stage-wrap .hero-visual-stack {
     max-width: 100%;
     position: relative;
     z-index: 10;
     margin-bottom: 20px;
   }
   .hero-live-stage-wrap .hero-visual-image {
-    width: 58%;
+    width: 100%;
     z-index: 6;
   }
-  .hero-live-stage-wrap .hero-trade-wrap {
-    width: min(62%, 240px);
-    transform: translateY(-40%);
-    z-index: 15;
-  }
-  .hero-live-stage-wrap .trade-stream-footer {
-    display: none;
-  }
   .hero-visual-stack .media-frame--hero { animation: none; }
-  .trade-card--live { animation: none; }
   .hero-stats-panel {
     margin-top: 36px;
   }
@@ -1610,10 +1600,10 @@
   }
 }
 
-/* ── HERO LIVE MARKET (ticker bar + overlapping visual) ── */
+/* ── HERO LIVE MARKET (ticker bar + hero image) ── */
 .hero-live-stage-wrap {
   width: 100%;
-  max-width: 440px;
+  max-width: 520px;
   margin-left: auto;
   min-width: 0;
   box-sizing: border-box;
@@ -1722,17 +1712,14 @@
 .hero-live-tick-up { color: var(--green); }
 .hero-live-tick-dn { color: var(--red); }
 
-/* Open overlap zone — image left, trade card right, no shared box */
-.hero-live-stage-wrap .hero-visual-stack--overlap {
+/* Hero image — single full-width visual */
+.hero-live-stage-wrap .hero-visual-stack {
   position: relative;
   width: 100%;
-  max-width: 420px;
+  max-width: 520px;
   margin: 0 auto;
   padding: 0;
-  min-height: clamp(220px, 58vw, 340px);
-  overflow: visible;
   display: block;
-  align-items: unset;
 }
 
 .hero-live-stage-wrap .media-frame--hero .media-frame-img,
@@ -1741,13 +1728,13 @@
   max-height: none;
   width: 100%;
   height: auto;
-  aspect-ratio: 5 / 4;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
 }
 
 .hero-live-stage-wrap .hero-visual-image {
   position: relative;
-  width: 64%;
+  width: 100%;
   z-index: 1;
   margin: 0;
 }
@@ -1757,34 +1744,6 @@
   box-shadow:
     0 20px 50px rgba(0, 0, 0, 0.5),
     0 0 48px rgba(245, 197, 66, 0.08);
-}
-
-.hero-live-stage-wrap .hero-trade-wrap {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-42%);
-  width: min(68%, 300px);
-  max-width: 300px;
-  margin: 0;
-  z-index: 3;
-}
-
-.hero-live-stage-wrap .trade-card {
-  padding: 18px 16px;
-  border-radius: 14px;
-  box-shadow:
-    0 24px 56px rgba(0, 0, 0, 0.55),
-    0 0 40px rgba(245, 197, 66, 0.1);
-}
-
-.hero-live-stage-wrap .trade-price {
-  font-size: clamp(18px, 4.5vw, 24px);
-}
-
-.hero-live-stage-wrap .chart-wrap {
-  height: clamp(72px, 20vw, 100px);
-  margin-bottom: 12px;
 }
 
 .hero-live-glow {
@@ -1949,16 +1908,14 @@
 
 /* ── FOREX HERO IMAGE ── */
 .media-frame--forex .media-frame-img {
-  object-position: center 35%;
-  min-height: 260px;
-  max-height: 280px;
+  object-position: center center;
+  object-fit: contain;
 }
 .media-frame--forex::after {
-  height: 28%;
-  background: linear-gradient(to top, rgba(4,8,16,0.45), transparent);
+  display: none;
 }
 .media-frame--forex .media-frame-shine {
-  opacity: 0.35;
+  opacity: 0.2;
 }
 
 /* ── HANDS SHOWCASE IMAGE ── */
@@ -2553,21 +2510,13 @@
     max-width: 100%;
     z-index: 8;
   }
-  .hero-live-stage-wrap .hero-visual-stack--overlap {
-    min-height: clamp(190px, 50vw, 260px);
+  .hero-live-stage-wrap .hero-visual-stack {
     z-index: 10;
     margin-bottom: 24px;
   }
   .hero-live-stage-wrap .hero-visual-image {
-    width: 56%;
+    width: 100%;
     z-index: 6;
-  }
-  .hero-live-stage-wrap .hero-trade-wrap {
-    width: min(64%, 220px);
-    z-index: 15;
-  }
-  .hero-live-stage-wrap .trade-card {
-    padding: 16px 14px;
   }
 
   .section-title {
@@ -2726,35 +2675,13 @@
     align-items: flex-start;
     gap: 6px;
   }
-  .hero-live-stage-wrap .hero-visual-stack--overlap {
-    min-height: clamp(175px, 48vw, 230px);
+  .hero-live-stage-wrap .hero-visual-stack {
     z-index: 10;
     margin-bottom: 28px;
   }
   .hero-live-stage-wrap .hero-visual-image {
-    width: 52%;
+    width: 100%;
     z-index: 6;
-  }
-  .hero-live-stage-wrap .hero-trade-wrap {
-    width: min(66%, 200px);
-    z-index: 15;
-  }
-  .hero-live-stage-wrap .trade-card {
-    padding: 12px 10px;
-  }
-  .hero-live-stage-wrap .asset-name {
-    font-size: 11px;
-  }
-  .hero-live-stage-wrap .trade-live-badge {
-    top: 8px;
-    right: 8px;
-    font-size: 8px;
-    padding: 3px 8px;
-  }
-  .hero-live-stage-wrap .btn-call,
-  .hero-live-stage-wrap .btn-put {
-    padding: 10px 6px;
-    font-size: 9px;
   }
 }
 

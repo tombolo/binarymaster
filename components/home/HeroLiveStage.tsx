@@ -1,6 +1,5 @@
 import { MediaFrame } from "./MediaFrame";
 import { ScrollReveal } from "./ScrollReveal";
-import { LiveTradeCard } from "./LiveTradeCard";
 
 const STREAM_TICKER = [
   { pair: "EUR/USD", val: "1.0843", up: true },
@@ -38,22 +37,15 @@ export function HeroLiveStage() {
         </div>
       </div>
 
-      <div className="hero-visual-stack hero-visual-stack--overlap">
-        <div className="hero-live-glow" aria-hidden />
-        <div className="hero-live-scan" aria-hidden />
-
+      <div className="hero-visual-stack">
         <div className="hero-visual-image">
           <MediaFrame
             src="/forextrading.png"
-            alt="Forex trading — global markets at your fingertips"
+            alt="Binary trading — professional trader with global markets"
             variant="hero"
             priority
             className="media-frame--forex"
           />
-        </div>
-
-        <div className="hero-trade-wrap">
-          <LiveTradeCard />
         </div>
       </div>
     </ScrollReveal>

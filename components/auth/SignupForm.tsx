@@ -51,7 +51,11 @@ export function SignupForm() {
     <>
       <div className="auth-heading">
         <h1>Create your account</h1>
-        <p>Sign up in under a minute and start trading on demo.</p>
+        <p>Registration opens once MongoDB is connected. Use a demo account to sign in for now.</p>
+      </div>
+
+      <div className="auth-demo auth-demo--muted">
+        <span>demo@passtrades.com / demo1234</span>
       </div>
 
       <form className="auth-form" onSubmit={handleSubmit}>

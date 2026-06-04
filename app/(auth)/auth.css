@@ -103,6 +103,37 @@
   line-height: 1.45;
 }
 
+.auth-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: rgba(245, 197, 66, 0.06);
+  border: 1px solid rgba(245, 197, 66, 0.2);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.auth-demo strong {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.auth-demo span {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.auth-demo--muted span {
+  color: var(--muted);
+}
+
 .auth-submit {
   width: 100%;
   margin-top: 4px;

@@ -49,6 +49,12 @@ export function LoginForm() {
         <p>Sign in to access your trading dashboard.</p>
       </div>
 
+      <div className="auth-demo">
+        <strong>Demo accounts</strong>
+        <span>demo@passtrades.com / demo1234</span>
+        <span>admin@passtrades.com / admin1234</span>
+      </div>
+
       <form className="auth-form" onSubmit={handleSubmit}>
         {error && <div className="auth-error">{error}</div>}
 
