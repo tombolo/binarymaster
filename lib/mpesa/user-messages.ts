@@ -2,7 +2,7 @@
 export function mpesaFailureMessage(resultDesc: string | null, resultCode: number | null): string {
   const desc = (resultDesc ?? "").toLowerCase();
   const code = resultCode ?? -1;
-
+  
   if (code === 1032 || desc.includes("cancelled")) {
     return "You cancelled the M-Pesa prompt. Try again when ready.";
   }
@@ -17,6 +17,12 @@ export function mpesaFailureMessage(resultDesc: string | null, resultCode: numbe
   }
   if (code === 1019 || desc.includes("expired")) {
     return "The payment request expired. Please try again.";
+  }
+  if (code === 2002 || desc.includes("agent number and store number entered do not match")) {
+    return (
+      "M-Pesa rejected this payment because the configured shortcode and your Daraja business number do not match. " +
+      "Verify that MPESA_SHORTCODE is your actual live BuyGoods/Till number, not an agent number, and that your Daraja app is linked to the same store/agent pairing."
+    );
   }
   if (desc.includes("unresolved reason type") || desc.includes("wrong pay type")) {
     return (
