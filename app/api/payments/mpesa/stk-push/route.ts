@@ -3,10 +3,11 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 
 import { getSessionUser } from "@/lib/auth/session";
-import { isMpesaConfigured, getMpesaConfig, kesToUsd, readEnv } from "@/lib/mpesa/config";
+import { isMpesaConfigured, getMpesaConfig, kesToUsd, buildStkDebugSummary, resolveStkShortCodes } from "@/lib/mpesa/config";
 import { buildMpesaEnvSnapshot, buildMpesaFailureDebug } from "@/lib/mpesa/env-debug";
 import { maskPhone, mpesaLog, mpesaWarn, mpesaError, mpesaRequestId } from "@/lib/mpesa/logger";
 import { normalizeMpesaPhone } from "@/lib/mpesa/phone";
+import { buildStkPreflightReport, summarizeConfigurationChecks } from "@/lib/mpesa/stk-diagnostics";
 import { initiateStkPush } from "@/lib/mpesa/stk-push";
 import { createMpesaDeposit } from "@/lib/payments/mpesa-deposits";
 
@@ -68,6 +69,38 @@ export async function POST(request: Request) {
     }
 
     const config = getMpesaConfig();
+    const stkDebug = buildStkDebugSummary(config);
+    const stkCodes = resolveStkShortCodes(config);
+    const preflight = buildStkPreflightReport(
+      config,
+      phone,
+      {
+        BusinessShortCode: stkDebug.businessShortCode,
+        PartyB: stkDebug.partyB,
+        TransactionType: config.transactionType,
+        CallBackURL: config.callbackUrl,
+        PhoneNumber: phone,
+        PartyA: phone,
+        Amount: amountKes,
+        Timestamp: "(set at send time)",
+        AccountReference: user.id.slice(-12),
+        TransactionDesc: "Passtrades deposit",
+        Password: "[redacted]",
+      },
+      stkCodes.passwordShortCode,
+    );
+    const checkSummary = summarizeConfigurationChecks(preflight.configurationChecks);
+
+    mpesaLog(
+      "api/stk-push:preflight",
+      {
+        stk: stkDebug,
+        configurationChecks: preflight.configurationChecks,
+        checkSummary,
+      },
+      reqId,
+    );
+
     const amountUsd = kesToUsd(amountKes, config.kesPerUsd);
 
     mpesaLog(
@@ -78,6 +111,7 @@ export async function POST(request: Request) {
         kesPerUsd: config.kesPerUsd,
         env: config.env,
         baseUrl: config.baseUrl,
+        stk: stkDebug,
       },
       reqId,
     );
@@ -118,7 +152,7 @@ export async function POST(request: Request) {
       customerMessage: stk.customerMessage,
       amountKes,
       amountUsd,
-      debug: { reqId },
+      debug: { reqId, stk: stkDebug, preflight: { configurationChecks: preflight.configurationChecks, checkSummary } },
     });
   } catch (error) {
     mpesaError("api/stk-push:failed", error, { durationMs: Date.now() - startedAt }, reqId);

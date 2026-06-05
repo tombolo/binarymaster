@@ -8,6 +8,10 @@ import {
 import { charCodeSample } from "@/lib/mpesa/env-sanitize";
 import { credentialFingerprint, maskSecret } from "@/lib/mpesa/logger";
 import { probeMpesaOAuthBoth } from "@/lib/mpesa/oauth-probe";
+import {
+  summarizeConfigurationChecks,
+  verifyStkConfiguration,
+} from "@/lib/mpesa/stk-diagnostics";
 
 export type MpesaEnvSnapshot = {
   configured: boolean;
@@ -31,6 +35,8 @@ export type MpesaEnvSnapshot = {
     };
     MPESA_CALLBACK_URL: { set: boolean; value: string };
     MPESA_SHORTCODE: { set: boolean; value: string };
+    MPESA_STORE_NUMBER: { set: boolean; value: string };
+    MPESA_TILL_NUMBER: { set: boolean; value: string };
     MPESA_HEAD_OFFICE: { set: boolean; value: string };
     MPESA_TRANSACTION_TYPE: { set: boolean; value: string };
     MPESA_PASSKEY: { set: boolean; length: number; mask: string };
@@ -39,8 +45,10 @@ export type MpesaEnvSnapshot = {
   resolved?: {
     baseUrl: string;
     shortCode: string;
-    headOffice: string | null;
+    storeNumber: string | null;
+    tillNumber: string;
     transactionType: string;
+    stkMode: string;
     stkBusinessShortCode: string;
     stkPartyB: string;
     usingSandboxDefaults: boolean;
@@ -55,6 +63,8 @@ export function buildMpesaEnvSnapshot(): MpesaEnvSnapshot {
   const secret = readEnv("MPESA_CONSUMER_SECRET");
   const callback = readEnv("MPESA_CALLBACK_URL");
   const shortcode = readEnv("MPESA_SHORTCODE");
+  const storeNumber = readEnv("MPESA_STORE_NUMBER");
+  const tillNumber = readEnv("MPESA_TILL_NUMBER");
   const headOffice = readEnv("MPESA_HEAD_OFFICE");
   const transactionType = readEnv("MPESA_TRANSACTION_TYPE");
   const passkey = readEnv("MPESA_PASSKEY");
@@ -71,8 +81,10 @@ export function buildMpesaEnvSnapshot(): MpesaEnvSnapshot {
     resolved = {
       baseUrl: cfg.baseUrl,
       shortCode: cfg.shortCode,
-      headOffice: cfg.headOffice,
+      storeNumber: cfg.storeNumber,
+      tillNumber: cfg.tillNumber,
       transactionType: cfg.transactionType,
+      stkMode: stkCodes.mode,
       stkBusinessShortCode: stkCodes.businessShortCode,
       stkPartyB: stkCodes.partyB,
       usingSandboxDefaults: cfg.usingSandboxDefaults,
@@ -105,9 +117,17 @@ export function buildMpesaEnvSnapshot(): MpesaEnvSnapshot {
       },
       MPESA_CALLBACK_URL: { set: Boolean(callback), value: callback || "(empty)" },
       MPESA_SHORTCODE: { set: Boolean(shortcode), value: shortcode || "(empty → default in sandbox)" },
+      MPESA_STORE_NUMBER: {
+        set: Boolean(storeNumber),
+        value: storeNumber || "(empty — store/head office for agent till)",
+      },
+      MPESA_TILL_NUMBER: {
+        set: Boolean(tillNumber),
+        value: tillNumber || "(empty → same as MPESA_SHORTCODE)",
+      },
       MPESA_HEAD_OFFICE: {
         set: Boolean(headOffice),
-        value: headOffice || "(empty — set store/head office for till agent accounts)",
+        value: headOffice || "(legacy alias for MPESA_STORE_NUMBER)",
       },
       MPESA_TRANSACTION_TYPE: {
         set: Boolean(transactionType),
@@ -136,17 +156,36 @@ export async function buildMpesaFailureDebug(extra?: Record<string, unknown>) {
     oauthProbes = await probeMpesaOAuthBoth(key, secret);
   }
 
+  let configurationChecks: ReturnType<typeof verifyStkConfiguration> | null = null;
+  let configurationSummary: ReturnType<typeof summarizeConfigurationChecks> | null = null;
+  try {
+    const cfg = getMpesaConfig();
+    configurationChecks = verifyStkConfiguration(cfg, "254700000000");
+    configurationSummary = summarizeConfigurationChecks(configurationChecks);
+  } catch {
+    // config not fully loadable
+  }
+
+  const oauthHint = oauthProbes
+    ? interpretProbes(
+        envSnapshot.mpesaEnvResolved,
+        oauthProbes,
+        envSnapshot.vars.MPESA_CONSUMER_KEY.prefix,
+      )
+    : "Missing consumer key or secret on server.";
+
+  const configHint =
+    configurationSummary && configurationSummary.fail > 0
+      ? `Configuration check failures: ${configurationSummary.failures.map((f) => f.likelyMisconfiguration ?? f.id).join(", ")}`
+      : null;
+
   return {
     ...extra,
     envSnapshot,
     oauthProbes,
-    hint: oauthProbes
-      ? interpretProbes(
-          envSnapshot.mpesaEnvResolved,
-          oauthProbes,
-          envSnapshot.vars.MPESA_CONSUMER_KEY.prefix,
-        )
-      : "Missing consumer key or secret on server.",
+    configurationChecks,
+    configurationSummary,
+    hint: configHint ? `${oauthHint} ${configHint}` : oauthHint,
   };
 }
 
@@ -171,7 +210,7 @@ function interpretProbes(
     );
   }
   if (sandbox?.ok && production?.ok && configuredEnv === "production") {
-    return "OAuth works on production. If STK fails with 'Merchant does not exist', check MPESA_SHORTCODE/MPESA_HEAD_OFFICE and that Lipa na M-Pesa Online is enabled for your till.";
+    return "OAuth works on production. If STK fails with error 2002, re-do Daraja Go Live on your store shortcode (not the till) and update MPESA_SHORTCODE + passkey.";
   }
   if (sandbox?.ok && configuredEnv === "sandbox") {
     return "OAuth works on sandbox with these server credentials. If STK fails, check shortcode/passkey/callback.";

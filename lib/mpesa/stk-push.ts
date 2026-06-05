@@ -1,5 +1,11 @@
 import { getMpesaConfig, resolveStkShortCodes } from "@/lib/mpesa/config";
 import { clearMpesaTokenCache, getMpesaAccessToken, isInvalidAccessTokenError } from "@/lib/mpesa/auth";
+import {
+  buildStkPreflightReport,
+  buildSafeStkPayload,
+  diagnoseStkApiError,
+  summarizeConfigurationChecks,
+} from "@/lib/mpesa/stk-diagnostics";
 import { mpesaTimestamp } from "@/lib/mpesa/timestamp";
 import {
   credentialFingerprint,
@@ -34,6 +40,7 @@ async function postStkPush(
   token: string,
   payload: Record<string, string | number>,
   baseUrl: string,
+  passwordShortCode: string,
   reqId?: string,
 ): Promise<{ response: Response; data: StkResponseData; rawText: string; durationMs: number }> {
   const url = `${baseUrl}/mpesa/stkpush/v1/processrequest`;
@@ -43,19 +50,9 @@ async function postStkPush(
     "stk:http-post",
     {
       url,
+      environment: baseUrl.includes("sandbox") ? "sandbox" : "production",
       bearerTokenFingerprint: credentialFingerprint(token),
-      payloadSummary: {
-        BusinessShortCode: payload.BusinessShortCode,
-        Amount: payload.Amount,
-        PhoneNumber: maskPhone(String(payload.PhoneNumber)),
-        PartyA: maskPhone(String(payload.PartyA)),
-        PartyB: payload.PartyB,
-        Timestamp: payload.Timestamp,
-        CallBackURL: payload.CallBackURL,
-        AccountReference: payload.AccountReference,
-        TransactionDesc: payload.TransactionDesc,
-        PasswordLength: String(payload.Password).length,
-      },
+      payload: buildSafeStkPayload(payload, passwordShortCode),
     },
     reqId,
   );
@@ -102,14 +99,6 @@ function stkFailureDetail(data: StkResponseData): string {
   );
 }
 
-function merchantDoesNotExistHint(
-  config: ReturnType<typeof getMpesaConfig>,
-  detail: string,
-): string {
-  if (!/merchant does not exist/i.test(detail)) return detail;
-  return `${detail} Confirm Lipa na M-Pesa Online is enabled for till ${config.shortCode} on Daraja Go Live.`;
-}
-
 function logStkResponse(
   label: string,
   response: Response,
@@ -121,7 +110,7 @@ function logStkResponse(
   mpesaLog(
     label,
     {
-      status: response.status,
+      httpStatus: response.status,
       statusText: response.statusText,
       ok: response.ok,
       durationMs,
@@ -133,7 +122,7 @@ function logStkResponse(
       customerMessage: data.CustomerMessage ?? null,
       errorCode: data.errorCode ?? null,
       errorMessage: data.errorMessage ?? null,
-      rawPreview: rawText.slice(0, 500),
+      responseBody: rawText,
     },
     reqId,
   );
@@ -149,17 +138,19 @@ export async function initiateStkPush(
   reqId?: string,
 ): Promise<StkPushResult> {
   const config = getMpesaConfig();
-  const { businessShortCode, partyB, passwordShortCode } = resolveStkShortCodes(config);
+  const { businessShortCode, partyB, passwordShortCode, mode } = resolveStkShortCodes(config);
   mpesaLog(
     "stk:init",
     {
       env: config.env,
       baseUrl: config.baseUrl,
       shortCode: config.shortCode,
-      headOffice: config.headOffice,
+      storeNumber: config.storeNumber,
+      tillNumber: config.tillNumber,
       businessShortCode,
       partyB,
       passwordShortCode,
+      stkMode: mode,
       transactionType: config.transactionType,
       passkey: maskSecret(config.passkey),
       usingSandboxDefaults: config.usingSandboxDefaults,
@@ -186,21 +177,61 @@ export async function initiateStkPush(
     TransactionDesc: input.transactionDesc.slice(0, 13),
   };
 
+  const preflight = buildStkPreflightReport(config, input.phone, payload, passwordShortCode);
+  const checkSummary = summarizeConfigurationChecks(preflight.configurationChecks);
+
   mpesaLog(
-    "stk:request",
+    "stk:preflight",
     {
-      timestamp,
-      amount: payload.Amount,
-      phone: maskPhone(input.phone),
-      partyB: payload.PartyB,
-      callbackUrl: payload.CallBackURL,
-      passwordPreview: maskSecret(String(payload.Password).slice(0, 16)),
+      environment: preflight.environment,
+      baseUrl: preflight.baseUrl,
+      callbackUrl: preflight.callbackUrl,
+      transactionType: preflight.transactionType,
+      businessShortCode: preflight.businessShortCode,
+      partyB: preflight.partyB,
+      passwordShortCode: preflight.passwordShortCode,
+      stkMode: preflight.stkMode,
+      darajaShortCode: preflight.darajaShortCode,
+      storeNumber: preflight.storeNumber,
+      tillNumber: preflight.tillNumber,
+      phone: preflight.phone,
+      passkey: preflight.passkey,
+      configurationChecks: preflight.configurationChecks,
+      checkSummary,
+      payload: preflight.safePayload,
     },
     reqId,
   );
 
+  if (checkSummary.fail > 0) {
+    mpesaLog(
+      "stk:preflight-warnings",
+      {
+        failures: checkSummary.failures,
+        message: "Configuration issues detected before STK Push — request will still be sent.",
+      },
+      reqId,
+    );
+  }
+
+  mpesaLog("stk:access-token:fetch-start", { environment: config.env, baseUrl: config.baseUrl }, reqId);
   let token = await getMpesaAccessToken({ reqId });
-  let { response, data, rawText, durationMs } = await postStkPush(token, payload, config.baseUrl, reqId);
+  mpesaLog(
+    "stk:access-token:ready",
+    {
+      environment: config.env,
+      tokenFingerprint: credentialFingerprint(token),
+      tokenLength: token.length,
+    },
+    reqId,
+  );
+  let { response, data, rawText, durationMs } = await postStkPush(
+    token,
+    payload,
+    config.baseUrl,
+    passwordShortCode,
+    reqId,
+  );
   logStkResponse("stk:response", response, data, rawText, durationMs, reqId);
 
   let detail = stkFailureDetail(data);
@@ -211,18 +242,49 @@ export async function initiateStkPush(
     mpesaLog("stk:retry-after-token-refresh", {}, reqId);
     clearMpesaTokenCache();
     token = await getMpesaAccessToken({ forceRefresh: true, reqId });
-    ({ response, data, rawText, durationMs } = await postStkPush(token, payload, config.baseUrl, reqId));
+    ({ response, data, rawText, durationMs } = await postStkPush(
+      token,
+      payload,
+      config.baseUrl,
+      passwordShortCode,
+      reqId,
+    ));
     logStkResponse("stk:response-retry", response, data, rawText, durationMs, reqId);
     detail = stkFailureDetail(data);
   }
 
   if (!response.ok || !data.MerchantRequestID || !data.CheckoutRequestID) {
+    const diagnosis = diagnoseStkApiError({
+      detail,
+      errorCode: data.errorCode ?? null,
+      httpStatus: response.status,
+      config,
+    });
+
+    mpesaError(
+      "stk:diagnosis",
+      new Error(diagnosis.errorMessage),
+      {
+        category: diagnosis.category,
+        likelyMisconfiguration: diagnosis.likelyMisconfiguration,
+        suggestedFix: diagnosis.suggestedFix,
+        httpStatus: diagnosis.httpStatus,
+        errorCode: diagnosis.errorCode,
+        preflight: {
+          businessShortCode: preflight.businessShortCode,
+          partyB: preflight.partyB,
+          transactionType: preflight.transactionType,
+          stkMode: preflight.stkMode,
+        },
+      },
+      reqId,
+    );
+
     if (isInvalidAccessTokenError(detail)) {
-      throw new Error(
-        `${detail}. Your consumer key/secret, shortcode, passkey, and MPESA_ENV must all come from the same Daraja app (Test Credentials for sandbox, Go Live for production).`,
-      );
+      throw new Error(`${diagnosis.suggestedFix} (${detail})`);
     }
-    throw new Error(merchantDoesNotExistHint(config, detail));
+
+    throw new Error(`${detail} — ${diagnosis.suggestedFix}`);
   }
 
   return {

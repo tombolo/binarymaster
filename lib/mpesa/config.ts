@@ -10,10 +10,12 @@ export type MpesaConfig = {
   baseUrl: string;
   consumerKey: string;
   consumerSecret: string;
-  /** Till/store number (PartyB for Buy Goods) or paybill number */
+  /** Daraja Go Live shortcode (used for STK password) */
   shortCode: string;
-  /** Head office shortcode (BusinessShortCode for Buy Goods when set) */
-  headOffice: string | null;
+  /** Store/head-office number linked to the till (6385148) */
+  storeNumber: string | null;
+  /** Till number that receives Buy Goods payments (6433860) */
+  tillNumber: string;
   passkey: string;
   callbackUrl: string;
   transactionType: MpesaTransactionType;
@@ -133,7 +135,9 @@ export function getMpesaConfig(): MpesaConfig {
     throw new Error("MPESA_KES_PER_USD must be a positive number");
   }
 
-  const headOffice = readEnv("MPESA_HEAD_OFFICE") || null;
+  const storeNumber =
+    readEnv("MPESA_STORE_NUMBER") || readEnv("MPESA_HEAD_OFFICE") || null;
+  const tillNumber = readEnv("MPESA_TILL_NUMBER") || shortCode;
 
   return {
     env,
@@ -141,7 +145,8 @@ export function getMpesaConfig(): MpesaConfig {
     consumerKey,
     consumerSecret,
     shortCode,
-    headOffice,
+    storeNumber,
+    tillNumber,
     passkey,
     callbackUrl,
     transactionType: resolveTransactionType(),
@@ -150,28 +155,74 @@ export function getMpesaConfig(): MpesaConfig {
   };
 }
 
-/** STK BusinessShortCode + PartyB for Lipa na M-Pesa.
- *  Till accounts with a separate store/head office (common agent setup):
- *    - BusinessShortCode + password = till (MPESA_SHORTCODE, matches Daraja Go Live)
- *    - PartyB = store/head office (MPESA_HEAD_OFFICE) — fixes callback 2002 agent/store mismatch
- *  Standalone till (no head office): till for both fields. */
+/** STK BusinessShortCode + PartyB for Lipa na M-Pesa Buy Goods agent tills.
+ *  Safaricom expects BusinessShortCode = store/head office, PartyB = till.
+ *  Daraja Go Live must be on the store number (passkey matches MPESA_SHORTCODE). */
 export function resolveStkShortCodes(config: MpesaConfig): {
   businessShortCode: string;
   partyB: string;
   passwordShortCode: string;
+  mode: "paybill" | "standalone-till" | "store-go-live" | "till-go-live-needs-store";
 } {
-  if (config.transactionType === "CustomerBuyGoodsOnline" && config.headOffice) {
+  if (config.transactionType !== "CustomerBuyGoodsOnline") {
     return {
       businessShortCode: config.shortCode,
-      partyB: config.headOffice,
+      partyB: config.shortCode,
       passwordShortCode: config.shortCode,
+      mode: "paybill",
+    };
+  }
+
+  const storeNumber = config.storeNumber;
+  const tillNumber = config.tillNumber;
+
+  if (!storeNumber || storeNumber === tillNumber) {
+    return {
+      businessShortCode: config.shortCode,
+      partyB: config.shortCode,
+      passwordShortCode: config.shortCode,
+      mode: "standalone-till",
+    };
+  }
+
+  if (config.shortCode === storeNumber) {
+    return {
+      businessShortCode: storeNumber,
+      partyB: tillNumber,
+      passwordShortCode: storeNumber,
+      mode: "store-go-live",
     };
   }
 
   return {
     businessShortCode: config.shortCode,
-    partyB: config.shortCode,
+    partyB: tillNumber,
     passwordShortCode: config.shortCode,
+    mode: "till-go-live-needs-store",
+  };
+}
+
+export function buildStkDebugSummary(config: MpesaConfig) {
+  const stk = resolveStkShortCodes(config);
+  return {
+    env: config.env,
+    transactionType: config.transactionType,
+    darajaShortCode: config.shortCode,
+    storeNumber: config.storeNumber,
+    tillNumber: config.tillNumber,
+    businessShortCode: stk.businessShortCode,
+    partyB: stk.partyB,
+    mode: stk.mode,
+    hint:
+      stk.mode === "till-go-live-needs-store"
+        ? "Daraja Go Live is on the till but Safaricom expects store Go Live. Re-apply on Daraja with store shortcode, get a new passkey, set MPESA_SHORTCODE to the store number."
+        : stk.mode === "store-go-live"
+          ? "Store Go Live mode: MPESA_PASSKEY must be the passkey Safaricom emailed for store " +
+            config.shortCode +
+            ", not the till passkey."
+          : stk.mode === "standalone-till" && config.transactionType === "CustomerBuyGoodsOnline"
+            ? "Set MPESA_STORE_NUMBER and MPESA_TILL_NUMBER if this till sits under a store/head office."
+            : null,
   };
 }
 

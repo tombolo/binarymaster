@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 
 import { getSessionUser } from "@/lib/auth/session";
-import { getMpesaConfig, isMpesaConfigured, readEnv, resolveStkShortCodes } from "@/lib/mpesa/config";
+import { getMpesaConfig, isMpesaConfigured, readEnv, resolveStkShortCodes, buildStkDebugSummary } from "@/lib/mpesa/config";
+import { summarizeConfigurationChecks, verifyStkConfiguration } from "@/lib/mpesa/stk-diagnostics";
 import { getMpesaAccessToken, clearMpesaTokenCache } from "@/lib/mpesa/auth";
 import { oauthProbeHint, probeMpesaOAuthBoth } from "@/lib/mpesa/oauth-probe";
 import { buildMpesaEnvSnapshot } from "@/lib/mpesa/env-debug";
@@ -71,6 +72,7 @@ export async function GET() {
 
     const envSnapshot = buildMpesaEnvSnapshot();
     const stkCodes = resolveStkShortCodes(config);
+    const configurationChecks = verifyStkConfiguration(config, "254700000000");
 
     return NextResponse.json({
       reqId,
@@ -90,10 +92,15 @@ export async function GET() {
       env: config.env,
       baseUrl: config.baseUrl,
       shortCode: config.shortCode,
-      headOffice: config.headOffice,
+      storeNumber: config.storeNumber,
+      tillNumber: config.tillNumber,
       transactionType: config.transactionType,
+      stk: buildStkDebugSummary(config),
       stkBusinessShortCode: stkCodes.businessShortCode,
       stkPartyB: stkCodes.partyB,
+      stkMode: stkCodes.mode,
+      configurationChecks,
+      configurationSummary: summarizeConfigurationChecks(configurationChecks),
       usingSandboxDefaults: config.usingSandboxDefaults,
       consumerKey: maskSecret(config.consumerKey),
       callbackUrl: config.callbackUrl,

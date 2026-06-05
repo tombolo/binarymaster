@@ -208,8 +208,15 @@ export async function getMpesaAccessToken(options?: {
   const token = await fetchAccessToken(config, reqId);
   cache = { cacheKey: key, token, expiresAt: now + 3_300_000 };
   mpesaLog(
-    "oauth:token-cached",
-    { expiresInSec: 3300, tokenLength: token.length, tokenFingerprint: credentialFingerprint(token) },
+    "oauth:access-token-retrieved",
+    {
+      environment: config.env,
+      baseUrl: config.baseUrl,
+      tokenLength: token.length,
+      tokenFingerprint: credentialFingerprint(token),
+      expiresInSec: 3300,
+      cached: true,
+    },
     reqId,
   );
   return token;
