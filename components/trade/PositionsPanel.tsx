@@ -205,9 +205,26 @@ export function PositionsPanel({
   sessionStats,
   autoTrading = false,
 }: PositionsPanelProps) {
+  const [closedVisibleCount, setClosedVisibleCount] = useState(CLOSED_INITIAL);
   const sessionProfitPositive = sessionStats.profit >= 0;
   const openCountLabel =
     openPositions.length === 1 ? "1 open position" : `${openPositions.length} open positions`;
+
+  const visibleClosedPositions = closedPositions.slice(0, closedVisibleCount);
+  const hasMoreClosed = closedPositions.length > closedVisibleCount;
+  const remainingClosed = closedPositions.length - closedVisibleCount;
+
+  useEffect(() => {
+    if (sideTab !== "closed") {
+      setClosedVisibleCount(CLOSED_INITIAL);
+    }
+  }, [sideTab]);
+
+  useEffect(() => {
+    setClosedVisibleCount((count) =>
+      Math.max(CLOSED_INITIAL, Math.min(count, closedPositions.length)),
+    );
+  }, [closedPositions.length]);
 
   return (
     <div className="dash-positions-panel">
