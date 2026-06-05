@@ -3,7 +3,6 @@ import { HERO_STATS } from "./data";
 import { Counter } from "./Counter";
 import { HeroLiveStage } from "./HeroLiveStage";
 import { ScrollReveal } from "./ScrollReveal";
-import { ScrollLink } from "./ScrollLink";
 
 export function Hero() {
   return (
@@ -28,9 +27,9 @@ export function Hero() {
           <Link href="/signup" className="btn-hero">
             Start Trading Free →
           </Link>
-          <ScrollLink href="#platform" className="btn-demo">
+          <Link href="/signup" className="btn-demo">
             Try Demo $10,000
-          </ScrollLink>
+          </Link>
         </div>
         <div className="hero-stats-panel">
           <div className="hero-stats">

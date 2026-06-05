@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ScrollReveal } from "./ScrollReveal";
-import { ScrollLink } from "./ScrollLink";
 
 export function CtaBand() {
   return (
@@ -21,9 +20,9 @@ export function CtaBand() {
           <Link href="/signup" className="btn-hero">
             Open Live Account
           </Link>
-          <ScrollLink href="#platform" className="btn-demo">
+          <Link href="/signup" className="btn-demo">
             Try Demo First
-          </ScrollLink>
+          </Link>
         </div>
       </ScrollReveal>
     </div>

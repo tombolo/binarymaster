@@ -101,16 +101,16 @@ export type NavItem = { label: string; href: string };
 
 export const NAV_LINKS: NavItem[] = [
   { label: "Markets", href: "#markets" },
-  { label: "Platform", href: "#platform" },
+  { label: "Platform", href: "#signals" },
   { label: "Education", href: "#education" },
-  { label: "Signals", href: "#signals" },
+  { label: "How it works", href: "#platform" },
   { label: "About", href: "#about" },
 ];
 
 export const FOOTER_LINKS: NavItem[] = [
   { label: "Markets", href: "#markets" },
-  { label: "Platform", href: "#platform" },
-  { label: "How it works", href: "#education" },
+  { label: "Platform", href: "#signals" },
+  { label: "How it works", href: "#platform" },
   { label: "FAQ", href: "#faq" },
   { label: "Contact", href: "#contact" },
 ];

@@ -48,7 +48,7 @@ function MarketIcon() {
   return (
     <span className="dash-pos-market-icon" aria-hidden>
       <svg viewBox="0 0 24 24" fill="none">
-        <rect width="24" height="24" rx="4" fill="#3b82f6" />
+        <rect width="24" height="24" rx="4" fill="#f5c542" />
         <path
           d="M6 16l3-5 3 4 5-6 4-3-3-5z"
           stroke="#fff"
