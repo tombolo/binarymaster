@@ -3452,6 +3452,62 @@ a.dash-mobile-nav-item {
     bottom: 64px;
     max-height: calc(100dvh - 120px);
   }
+
+  .dash-chat {
+    left: 0;
+    right: 0;
+    bottom: calc(var(--dash-mobile-bar-h, 52px) + env(safe-area-inset-bottom, 0px));
+    width: 100%;
+    max-width: 100%;
+    height: calc(
+      var(--dash-vh, 100dvh) - var(--dash-header-h, 52px) - var(--dash-mobile-bar-h, 52px) -
+        env(safe-area-inset-bottom, 0px)
+    );
+    max-height: calc(
+      var(--dash-vh, 100dvh) - var(--dash-header-h, 52px) - var(--dash-mobile-bar-h, 52px) -
+        env(safe-area-inset-bottom, 0px)
+    );
+    border-radius: 16px 16px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    z-index: 110;
+  }
+
+  .dash-chat-head {
+    padding: 12px 14px 10px;
+  }
+
+  .dash-chat-prompts {
+    padding: 8px 10px;
+  }
+
+  .dash-chat-prompt {
+    font-size: 10px;
+    padding: 6px 10px;
+  }
+
+  .dash-chat-messages {
+    padding: 10px;
+  }
+
+  .dash-chat-bubble {
+    max-width: 88%;
+  }
+
+  .dash-chat-compose {
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dash-chat-compose input {
+    padding: 10px 12px;
+    font-size: 16px;
+  }
+
+  .dash-chat-send {
+    padding: 0 14px;
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -4416,6 +4472,18 @@ a.dash-mobile-nav-item {
   animation: dashAutoTradePulse 1.4s ease-in-out infinite;
 }
 
+.dash-trade-btn.is-auto-active .dash-trade-btn-label {
+  letter-spacing: 0.08em;
+}
+
+.dash-trade-btn.is-auto-active .dash-trade-btn-pct {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  opacity: 0.92;
+}
+
 @keyframes dashAutoTradePulse {
   0%,
   100% {
@@ -4482,6 +4550,7 @@ a.dash-mobile-nav-item {
   z-index: 45;
   width: min(400px, calc(100vw - 40px));
   height: min(560px, calc(100dvh - 100px));
+  min-height: 0;
   display: flex;
   flex-direction: column;
   border: 1px solid rgba(139, 92, 246, 0.35);
@@ -4518,6 +4587,12 @@ a.dash-mobile-nav-item {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-chat-head-info > div {
+  min-width: 0;
 }
 
 .dash-chat-avatar,
@@ -4547,6 +4622,10 @@ a.dash-mobile-nav-item {
   gap: 6px;
   font-size: 11px;
   color: var(--dash-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dash-chat-status-dot {
@@ -4597,7 +4676,9 @@ a.dash-mobile-nav-item {
 
 .dash-chat-messages {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -4683,6 +4764,7 @@ a.dash-mobile-nav-item {
   padding: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
 }
 
 .dash-chat-compose input {
@@ -4703,6 +4785,7 @@ a.dash-mobile-nav-item {
 }
 
 .dash-chat-send {
+  flex-shrink: 0;
   padding: 0 18px;
   border: none;
   border-radius: 12px;

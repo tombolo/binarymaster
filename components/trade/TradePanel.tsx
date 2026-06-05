@@ -416,45 +416,69 @@ export function TradePanelActions({
   const dirs = TRADE_DIRECTIONS[tradeType];
   const primary = formatPayoutLabel(primaryQuote);
   const secondary = formatPayoutLabel(secondaryQuote);
-  const primaryAuto = tradeMode === "auto" && autoTradeDirection === dirs.primary;
-  const secondaryAuto = tradeMode === "auto" && autoTradeDirection === dirs.secondary;
+  const autoTrading = tradeMode === "auto" && autoTradeDirection !== null;
+  const primaryAuto = autoTrading && autoTradeDirection === dirs.primary;
+  const secondaryAuto = autoTrading && autoTradeDirection === dirs.secondary;
+
+  const primaryDisabled = primaryAuto ? false : autoTrading ? true : !canTradePrimary;
+  const secondaryDisabled = secondaryAuto ? false : autoTrading ? true : !canTradeSecondary;
 
   return (
     <div className="dash-trade-actions">
       <button
         type="button"
         className={`dash-trade-btn dash-trade-btn--even${primaryAuto ? " is-auto-active" : ""}`}
-        disabled={!canTradePrimary && !primaryAuto}
+        disabled={primaryDisabled}
+        aria-label={primaryAuto ? `Stop auto ${labels.primary} trading` : `Purchase ${labels.primary}`}
         onClick={onBuyPrimary}
       >
         <span className="dash-trade-btn-glow" aria-hidden />
         <span className="dash-trade-btn-content">
           <span className="dash-trade-btn-top">
-            <span className="dash-trade-btn-icon">{labels.primaryIcon}</span>
-            <span className="dash-trade-btn-label">{labels.primary}</span>
+            <span className="dash-trade-btn-icon" aria-hidden>
+              {primaryAuto ? "■" : labels.primaryIcon}
+            </span>
+            <span className="dash-trade-btn-label">{primaryAuto ? "Stop" : labels.primary}</span>
           </span>
-          <span className="dash-trade-btn-amt">{primary.amount}</span>
-          <span className="dash-trade-btn-pct">{primary.pct}</span>
+          {primaryAuto ? (
+            <span className="dash-trade-btn-pct">Tap to stop auto trading</span>
+          ) : (
+            <>
+              <span className="dash-trade-btn-amt">{primary.amount}</span>
+              <span className="dash-trade-btn-pct">{primary.pct}</span>
+            </>
+          )}
         </span>
-        {placing && <span className="dash-trade-btn-loading" aria-hidden />}
+        {placing && !primaryAuto && <span className="dash-trade-btn-loading" aria-hidden />}
       </button>
 
       <button
         type="button"
         className={`dash-trade-btn dash-trade-btn--odd${secondaryAuto ? " is-auto-active" : ""}`}
-        disabled={!canTradeSecondary && !secondaryAuto}
+        disabled={secondaryDisabled}
+        aria-label={
+          secondaryAuto ? `Stop auto ${labels.secondary} trading` : `Purchase ${labels.secondary}`
+        }
         onClick={onBuySecondary}
       >
         <span className="dash-trade-btn-glow" aria-hidden />
         <span className="dash-trade-btn-content">
           <span className="dash-trade-btn-top">
-            <span className="dash-trade-btn-icon">{labels.secondaryIcon}</span>
-            <span className="dash-trade-btn-label">{labels.secondary}</span>
+            <span className="dash-trade-btn-icon" aria-hidden>
+              {secondaryAuto ? "■" : labels.secondaryIcon}
+            </span>
+            <span className="dash-trade-btn-label">{secondaryAuto ? "Stop" : labels.secondary}</span>
           </span>
-          <span className="dash-trade-btn-amt">{secondary.amount}</span>
-          <span className="dash-trade-btn-pct">{secondary.pct}</span>
+          {secondaryAuto ? (
+            <span className="dash-trade-btn-pct">Tap to stop auto trading</span>
+          ) : (
+            <>
+              <span className="dash-trade-btn-amt">{secondary.amount}</span>
+              <span className="dash-trade-btn-pct">{secondary.pct}</span>
+            </>
+          )}
         </span>
-        {placing && <span className="dash-trade-btn-loading" aria-hidden />}
+        {placing && !secondaryAuto && <span className="dash-trade-btn-loading" aria-hidden />}
       </button>
     </div>
   );

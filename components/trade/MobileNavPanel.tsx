@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/home/Logo";
-import type { DashModal } from "@/hooks/useTradeUi";
 import type { AccountType } from "@/lib/account/types";
 
 type NavId = "hub" | "deposit" | "withdraw" | "history" | "chat";
@@ -19,12 +18,10 @@ type MobileNavPanelProps = {
   realBalance: number;
   activeNav: NavId;
   onClose: () => void;
-  onNav: (nav: NavId, action?: () => void) => void;
+  onNav: (nav: NavId) => void;
   onToggleTheme: () => void;
-  onOpenModal: (modal: DashModal) => void;
   onOpenAccountMenu: () => void;
   onSelectAccount: (type: AccountType) => void;
-  onToggleAi: () => void;
 };
 
 function formatMoney(value: number) {
@@ -119,10 +116,8 @@ export function MobileNavPanel({
   onClose,
   onNav,
   onToggleTheme,
-  onOpenModal,
   onOpenAccountMenu,
   onSelectAccount,
-  onToggleAi,
 }: MobileNavPanelProps) {
   const [timestamp, setTimestamp] = useState("");
   const [dateTimeIso, setDateTimeIso] = useState("");
@@ -162,7 +157,11 @@ export function MobileNavPanel({
       <div className="dash-mobile-nav-divider" />
 
       <nav className="dash-mobile-nav-links" aria-label="Main menu">
-        <button type="button" className="dash-mobile-nav-item" onClick={() => onNav("hub")}>
+        <button
+          type="button"
+          className={`dash-mobile-nav-item${activeNav === "hub" ? " is-active" : ""}`}
+          onClick={() => onNav("hub")}
+        >
           <span className="dash-mobile-nav-icon dash-mobile-nav-icon--brand">
             <LogoMark size={16} />
           </span>
@@ -211,7 +210,7 @@ export function MobileNavPanel({
         <button
           type="button"
           className={`dash-mobile-nav-item${activeNav === "deposit" ? " is-active" : ""}`}
-          onClick={() => onNav("deposit", () => onOpenModal("deposit"))}
+          onClick={() => onNav("deposit")}
         >
           <span className="dash-mobile-nav-icon">
             <IconDeposit />
@@ -225,7 +224,7 @@ export function MobileNavPanel({
         <button
           type="button"
           className={`dash-mobile-nav-item${activeNav === "withdraw" ? " is-active" : ""}`}
-          onClick={() => onNav("withdraw", () => onOpenModal("withdraw"))}
+          onClick={() => onNav("withdraw")}
         >
           <span className="dash-mobile-nav-icon">
             <IconWithdraw />
@@ -253,7 +252,7 @@ export function MobileNavPanel({
         <button
           type="button"
           className={`dash-mobile-nav-item${activeNav === "chat" ? " is-active" : ""}`}
-          onClick={onToggleAi}
+          onClick={() => onNav("chat")}
         >
           <span className="dash-mobile-nav-icon">
             <IconGift />

@@ -31,6 +31,7 @@ import type { DashTheme } from "@/lib/trade/theme-preference";
 type SideTab = "open" | "closed" | "transactions";
 type TradeMode = "auto" | "manual";
 type TradeType = "even-odd" | "match" | "over-under";
+type TradeNav = "hub" | "deposit" | "withdraw" | "history" | "chat";
 
 const TRADE_DIRECTIONS: Record<TradeType, { primary: Position["direction"]; secondary: Position["direction"] }> = {
   "even-odd": { primary: "even", secondary: "odd" },
@@ -162,19 +163,40 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
     }
   }, [status, displayName, ui]);
 
-  useEffect(() => {
-    if (ui.activeNav === "history") {
-      setLeftOpen(true);
-      setSideTab("closed");
-      setMobileView("positions");
-    }
-    if (ui.activeNav === "chat") {
-      ui.setChatOpen(true);
-    }
-    if (ui.activeNav === "hub") {
-      setMobileView("trade");
-    }
-  }, [ui.activeNav]); // eslint-disable-line react-hooks/exhaustive-deps
+  const handleTradeNav = useCallback(
+    (nav: TradeNav) => {
+      ui.setActiveNav(nav);
+      switch (nav) {
+        case "hub":
+          setMobileView("trade");
+          ui.setChatOpen(false);
+          ui.setAiOpen(false);
+          break;
+        case "history":
+          setLeftOpen(true);
+          setSideTab("closed");
+          setMobileView("positions");
+          break;
+        case "chat":
+          ui.setChatOpen(true);
+          ui.setAiOpen(true);
+          break;
+        case "deposit":
+          ui.setModal("deposit");
+          break;
+        case "withdraw":
+          ui.setModal("withdraw");
+          break;
+      }
+    },
+    [ui.setActiveNav, ui.setAiOpen, ui.setChatOpen, ui.setModal],
+  );
+
+  const handleCloseChat = useCallback(() => {
+    ui.setChatOpen(false);
+    ui.setAiOpen(false);
+    ui.setActiveNav("hub");
+  }, [ui.setActiveNav, ui.setAiOpen, ui.setChatOpen]);
 
   const formatPrice = (value: number) =>
     value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -473,7 +495,7 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
         aiOpen={ui.aiOpen}
         mobileNavOpen={mobileNavOpen}
         activeNav={ui.activeNav}
-        onNav={ui.setActiveNav}
+        onNav={handleTradeNav}
         onToggleTheme={ui.toggleTheme}
         onToggleSound={ui.toggleSound}
         onToggleNotif={() => ui.setNotifOpen((open) => !open)}
@@ -486,25 +508,6 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
         onProfileOpenChange={ui.setProfileOpen}
         onToggleMobileNav={() => setMobileNavOpen((open) => !open)}
         onCloseMobileNav={() => setMobileNavOpen(false)}
-        onToggleAi={() => {
-          ui.setChatOpen(true);
-          ui.setAiOpen(true);
-        }}
-        onOpenModal={ui.setModal}
-        onAfterNav={(nav) => {
-          if (nav === "history") {
-            setLeftOpen(true);
-            setSideTab("closed");
-            setMobileView("positions");
-          }
-          if (nav === "chat") {
-            ui.setChatOpen(true);
-            ui.setAiOpen(true);
-          }
-          if (nav === "hub") {
-            setMobileView("trade");
-          }
-        }}
       />
 
       <div className="dash-body">
@@ -645,7 +648,12 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
       <MobileDashTabs
         active={mobileView}
         openCount={portfolio.openPositions.length}
-        onChange={setMobileView}
+        onChange={(view) => {
+          setMobileView(view);
+          if (view === "trade") {
+            ui.setActiveNav("hub");
+          }
+        }}
       />
 
       {ui.modal && (
@@ -654,7 +662,12 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
           mpesaConfigured={mpesaConfigured}
           mpesaEnv={mpesaEnv}
           kesPerUsd={mpesaKesPerUsd}
-          onClose={() => ui.setModal(null)}
+          onClose={() => {
+            ui.setModal(null);
+            if (ui.activeNav === "deposit" || ui.activeNav === "withdraw") {
+              ui.setActiveNav("hub");
+            }
+          }}
           onMpesaDeposit={async (input) => {
             const result = await portfolio.depositViaMpesa(input);
             if (result.ok) {
@@ -685,7 +698,7 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
 
       <ChatAssistant
         open={ui.chatOpen}
-        onClose={() => ui.setChatOpen(false)}
+        onClose={handleCloseChat}
         theme={ui.theme}
         displayName={displayName}
         price={price}

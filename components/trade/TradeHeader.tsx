@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { LogoMark } from "@/components/home/Logo";
 import { MobileNavPanel } from "./MobileNavPanel";
-import type { DashModal, DashNotification } from "@/hooks/useTradeUi";
+import type { DashNotification } from "@/hooks/useTradeUi";
 import type { AccountType } from "@/lib/account/types";
 
 type TradeHeaderProps = {
@@ -37,11 +37,8 @@ type TradeHeaderProps = {
   resettingDemo: boolean;
   demoStartingBalance: number;
   onProfileOpenChange: (open: boolean) => void;
-  onToggleAi: () => void;
   onToggleMobileNav: () => void;
   onCloseMobileNav: () => void;
-  onOpenModal: (modal: DashModal) => void;
-  onAfterNav?: (nav: TradeHeaderProps["activeNav"]) => void;
 };
 
 function formatMoney(value: number) {
@@ -80,11 +77,8 @@ export function TradeHeader({
   resettingDemo,
   demoStartingBalance,
   onProfileOpenChange,
-  onToggleAi,
   onToggleMobileNav,
   onCloseMobileNav,
-  onOpenModal,
-  onAfterNav,
 }: TradeHeaderProps) {
   const router = useRouter();
   const accountWrapRef = useRef<HTMLDivElement>(null);
@@ -260,10 +254,8 @@ export function TradeHeader({
     router.refresh();
   }
 
-  function handleNavClick(nav: TradeHeaderProps["activeNav"], action?: () => void) {
+  function handleNavClick(nav: TradeHeaderProps["activeNav"]) {
     onNav(nav);
-    onAfterNav?.(nav);
-    action?.();
     onCloseMobileNav();
   }
 
@@ -311,10 +303,7 @@ export function TradeHeader({
             <button
               type="button"
               className={`dash-nav-item${activeNav === "deposit" ? " dash-nav-item--active" : ""}`}
-              onClick={() => {
-                onNav("deposit");
-                onOpenModal("deposit");
-              }}
+              onClick={() => onNav("deposit")}
             >
               <span className="dash-nav-icon" aria-hidden>
                 ↓
@@ -324,10 +313,7 @@ export function TradeHeader({
             <button
               type="button"
               className={`dash-nav-item${activeNav === "withdraw" ? " dash-nav-item--active" : ""}`}
-              onClick={() => {
-                onNav("withdraw");
-                onOpenModal("withdraw");
-              }}
+              onClick={() => onNav("withdraw")}
             >
               <span className="dash-nav-icon" aria-hidden>
                 ↑
@@ -337,10 +323,7 @@ export function TradeHeader({
             <button
               type="button"
               className={`dash-nav-item${activeNav === "history" ? " dash-nav-item--active" : ""}`}
-              onClick={() => {
-                onNav("history");
-                onAfterNav?.("history");
-              }}
+              onClick={() => onNav("history")}
             >
               <span className="dash-nav-icon" aria-hidden>
                 🕐
@@ -350,11 +333,7 @@ export function TradeHeader({
             <button
               type="button"
               className={`dash-nav-item${activeNav === "chat" ? " dash-nav-item--active" : ""}`}
-              onClick={() => {
-                onNav("chat");
-                onAfterNav?.("chat");
-                onToggleAi();
-              }}
+              onClick={() => onNav("chat")}
             >
               <span className="dash-nav-icon" aria-hidden>
                 💬
@@ -386,7 +365,7 @@ export function TradeHeader({
           <button
             type="button"
             className={`dash-pill-btn dash-pill-btn--ai dash-header-extra${aiOpen ? " is-active" : ""}`}
-            onClick={onToggleAi}
+            onClick={() => onNav("chat")}
           >
             AI
           </button>
@@ -423,7 +402,7 @@ export function TradeHeader({
           <button
             type="button"
             className="dash-deposit-btn"
-            onClick={() => onOpenModal("deposit")}
+            onClick={() => onNav("deposit")}
           >
             <span className="dash-deposit-btn-text">Deposit</span>
             <span className="dash-deposit-btn-icon" aria-hidden>
@@ -589,13 +568,11 @@ export function TradeHeader({
           onClose={onCloseMobileNav}
           onNav={handleNavClick}
           onToggleTheme={onToggleTheme}
-          onOpenModal={onOpenModal}
           onOpenAccountMenu={handleOpenAccountMenu}
           onSelectAccount={(type) => {
             onSelectAccount(type);
             onCloseMobileNav();
           }}
-          onToggleAi={() => handleNavClick("chat", onToggleAi)}
         />
       </div>
 
