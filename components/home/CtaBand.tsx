@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { ScrollReveal } from "./ScrollReveal";
 import { ScrollLink } from "./ScrollLink";
 
@@ -17,9 +18,9 @@ export function CtaBand() {
         </h2>
         <p>Join 2.4 million traders earning up to 95% per trade. Get started with a $100 deposit or practice free with $10,000 demo.</p>
         <div className="cta-actions">
-          <ScrollLink href="#contact" className="btn-hero">
+          <Link href="/signup" className="btn-hero">
             Open Live Account
-          </ScrollLink>
+          </Link>
           <ScrollLink href="#platform" className="btn-demo">
             Try Demo First
           </ScrollLink>

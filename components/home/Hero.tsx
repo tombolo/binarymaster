@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { HERO_STATS } from "./data";
 import { Counter } from "./Counter";
 import { HeroLiveStage } from "./HeroLiveStage";
@@ -24,9 +25,9 @@ export function Hero() {
           Earn up to <strong style={{ color: "var(--gold)" }}>95% returns</strong> on 250+ global assets in as little as 60 seconds. The world&apos;s most intuitive binary options platform — built for winners.
         </p>
         <div className="hero-actions">
-          <ScrollLink href="#cta" className="btn-hero">
+          <Link href="/signup" className="btn-hero">
             Start Trading Free →
-          </ScrollLink>
+          </Link>
           <ScrollLink href="#platform" className="btn-demo">
             Try Demo $10,000
           </ScrollLink>

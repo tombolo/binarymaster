@@ -1,6 +1,6 @@
+import Link from "next/link";
 import { MediaFrame } from "./MediaFrame";
 import { ScrollReveal } from "./ScrollReveal";
-import { ScrollLink } from "./ScrollLink";
 
 const HIGHLIGHTS = [
   { label: "Live charts", value: "Real-time" },
@@ -43,9 +43,9 @@ export function PlatformShowcase() {
               </div>
             ))}
           </div>
-          <ScrollLink href="#platform" className="btn-hero showcase-cta">
+          <Link href="/signup" className="btn-hero showcase-cta">
             Explore the platform →
-          </ScrollLink>
+          </Link>
         </ScrollReveal>
       </div>
     </section>
