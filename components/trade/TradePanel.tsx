@@ -2,7 +2,7 @@
 
 import type { ContractQuoteState } from "@/hooks/useContractPayouts";
 import { clampDigit, type TradeBarriers } from "@/lib/deriv/contracts";
-import type { Position } from "@/lib/dashboard/portfolio";
+import type { Position } from "@/lib/trade/portfolio";
 
 type TradePanelProps = {
   tradeMode: "auto" | "manual";

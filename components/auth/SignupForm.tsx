@@ -9,7 +9,7 @@ export function SignupForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const { signUp, error, loading } = useAuthSubmit("/dashboard");
+  const { signUp, error, loading } = useAuthSubmit("/trade");
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();

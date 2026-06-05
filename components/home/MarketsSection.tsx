@@ -16,7 +16,7 @@ export function MarketsSection() {
             Your Fingertips
           </div>
           <div className="section-sub">
-            From major forex pairs to exotic cryptos, indices, and commodities — trade everything from one powerful dashboard.
+            From major forex pairs to exotic cryptos, indices, and commodities — trade everything from one powerful platform.
           </div>
         </ScrollReveal>
 

@@ -33,7 +33,7 @@ export function AuthShell({ children, title, subtitle, badge = "Secure access" }
         </h2>
         <p className="auth-brand-text">
           Real-time volatility markets, digit analysis, and a polished trading workspace — all in one
-          dashboard.
+          trade platform.
         </p>
 
         <ul className="auth-brand-features">

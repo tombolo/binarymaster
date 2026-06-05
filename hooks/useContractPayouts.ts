@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TradeBarriers } from "@/lib/deriv/contracts";
 import type { ContractQuote } from "@/lib/deriv/proposal";
-import type { Position } from "@/lib/dashboard/portfolio";
+import type { Position } from "@/lib/trade/portfolio";
 
 export type ContractQuoteState = {
   loading: boolean;

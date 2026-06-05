@@ -1,7 +1,7 @@
 import { ObjectId } from "mongodb";
 
 import type { AccountType } from "@/lib/account/types";
-import type { ClosedPosition, Transaction } from "@/lib/dashboard/portfolio";
+import type { ClosedPosition, Transaction } from "@/lib/trade/portfolio";
 import { getDb } from "@/lib/db/mongodb";
 
 const CLOSED_TRADES_COLLECTION = "closed_trades";

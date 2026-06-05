@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 
-import "./dashboard.css";
+import "./trade.css";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -10,10 +10,10 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Dashboard | Pass Trades",
+  title: "Trade | Pass Trades",
 };
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default function TradeLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`dash-route ${inter.variable}`}>
       <script

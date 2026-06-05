@@ -7,7 +7,7 @@ import { useAuthSubmit } from "./useAuthSubmit";
 
 export function LoginForm() {
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") || "/dashboard";
+  const redirectTo = searchParams.get("redirect") || "/trade";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -75,7 +75,7 @@ export function LoginForm() {
               Signing in…
             </>
           ) : (
-            "Sign in to dashboard"
+            "Sign in to trade"
           )}
         </button>
       </form>

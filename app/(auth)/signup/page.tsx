@@ -10,7 +10,7 @@ export default function SignupPage() {
   return (
     <AuthShell
       title="Join Pass Trades"
-      subtitle="Create your account to access the Pass Trades trading dashboard."
+      subtitle="Create your account to access the Pass Trades trade platform."
       badge="Early access"
     >
       <SignupForm />

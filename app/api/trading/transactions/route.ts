@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import type { Transaction } from "@/lib/dashboard/portfolio";
+import type { Transaction } from "@/lib/trade/portfolio";
 import { getSessionUser } from "@/lib/auth/session";
 import { ensureTradingIndexes, saveTransaction } from "@/lib/trading/mongo-history";
 

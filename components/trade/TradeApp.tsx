@@ -5,14 +5,14 @@ import { ChatAssistant } from "./ChatAssistant";
 import { ChartMarketBar } from "./ChartMarketBar";
 import { ChartToolbar } from "./ChartToolbar";
 import { DashModal } from "./DashModal";
-import { DashboardChart, type DashboardChartHandle } from "./DashboardChart";
-import { DashboardHeader } from "./DashboardHeader";
+import { TradeChart, type TradeChartHandle } from "./TradeChart";
+import { TradeHeader } from "./TradeHeader";
 import { DigitStats } from "./DigitStats";
 import { MobileDashTabs, type MobileDashView } from "./MobileDashTabs";
 import { PositionsPanel } from "./PositionsPanel";
 import { TradePanel, TradePanelActions } from "./TradePanel";
 import { useContractPayouts } from "@/hooks/useContractPayouts";
-import { useDashboardUi } from "@/hooks/useDashboardUi";
+import { useTradeUi } from "@/hooks/useTradeUi";
 import { useMobileDashLayout } from "@/hooks/useMobileDashLayout";
 import { useDerivMarket } from "@/hooks/useDerivMarket";
 import { TICK_DURATION_MS, useTradingPortfolio } from "@/hooks/useTradingPortfolio";
@@ -23,10 +23,10 @@ import {
   DEFAULT_CHART_SETTINGS,
   type ChartSettings,
   type ChartTimeframe,
-} from "@/lib/dashboard/chart-settings";
+} from "@/lib/trade/chart-settings";
 import type { SessionUser } from "@/lib/auth/types";
-import type { Position } from "@/lib/dashboard/portfolio";
-import type { DashTheme } from "@/lib/dashboard/theme-preference";
+import type { Position } from "@/lib/trade/portfolio";
+import type { DashTheme } from "@/lib/trade/theme-preference";
 
 type SideTab = "open" | "closed" | "transactions";
 type TradeMode = "auto" | "manual";
@@ -47,7 +47,7 @@ const TRADE_DIRECTION_LABELS: Record<Position["direction"], string> = {
   under: "Under",
 };
 
-type DashboardAppProps = {
+type TradeAppProps = {
   user: SessionUser;
   initialTheme?: DashTheme;
 };
@@ -57,7 +57,7 @@ function userInitial(user: SessionUser) {
   return source.charAt(0).toUpperCase();
 }
 
-export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps) {
+export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
   const [sideTab, setSideTab] = useState<SideTab>("open");
   const [tradeMode, setTradeMode] = useState<TradeMode>("auto");
   const [tradeType, setTradeType] = useState<TradeType>("even-odd");
@@ -70,11 +70,11 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
   const [contractDurationTicks, setContractDurationTicks] = useState(DEFAULT_DURATION_TICKS);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
-  const [mobileView, setMobileView] = useState<MobileDashView>("trade");
+  const [mobileView, setMobileView] = useState<MobileDashView>("positions");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
   const [chartSettings, setChartSettings] = useState<ChartSettings>(DEFAULT_CHART_SETTINGS);
-  const chartRef = useRef<DashboardChartHandle>(null);
+  const chartRef = useRef<TradeChartHandle>(null);
   const dashRef = useRef<HTMLDivElement>(null);
   const [autoTradeDirection, setAutoTradeDirection] = useState<Position["direction"] | null>(null);
   const autoTradeDirectionRef = useRef<Position["direction"] | null>(null);
@@ -82,7 +82,7 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
   const executeSingleTradeRef = useRef<typeof executeSingleTrade | null>(null);
   const scheduleNextAutoTradeRef = useRef<(direction: Position["direction"]) => void | null>(null);
 
-  const ui = useDashboardUi(initialTheme);
+  const ui = useTradeUi(initialTheme);
   const portfolio = useTradingPortfolio();
   const [mpesaConfigured, setMpesaConfigured] = useState(false);
   const [mpesaEnv, setMpesaEnv] = useState<"sandbox" | "production">("production");
@@ -466,7 +466,7 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
       ref={dashRef}
       className={`dash dash--${ui.theme}${ui.aiOpen ? " dash--ai-open" : ""}${mobileNavOpen ? " dash--mobile-nav-open" : ""}`}
     >
-      <DashboardHeader
+      <TradeHeader
         theme={ui.theme}
         soundOn={ui.soundOn}
         accountType={portfolio.accountType}
@@ -572,7 +572,7 @@ export function DashboardApp({ user, initialTheme = "dark" }: DashboardAppProps)
                 onSettingsChange={handleChartSettingsChange}
                 onDownload={() => chartRef.current?.downloadPng()}
               />
-              <DashboardChart
+              <TradeChart
                 ref={chartRef}
                 chartData={chartData}
                 settings={chartSettings}

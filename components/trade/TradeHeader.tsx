@@ -6,10 +6,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { LogoMark } from "@/components/home/Logo";
 import { MobileNavPanel } from "./MobileNavPanel";
-import type { DashModal, DashNotification } from "@/hooks/useDashboardUi";
+import type { DashModal, DashNotification } from "@/hooks/useTradeUi";
 import type { AccountType } from "@/lib/account/types";
 
-type DashboardHeaderProps = {
+type TradeHeaderProps = {
   theme: "dark" | "light";
   soundOn: boolean;
   accountType: AccountType;
@@ -26,7 +26,7 @@ type DashboardHeaderProps = {
   aiOpen: boolean;
   mobileNavOpen: boolean;
   activeNav: "hub" | "deposit" | "withdraw" | "history" | "chat";
-  onNav: (nav: DashboardHeaderProps["activeNav"]) => void;
+  onNav: (nav: TradeHeaderProps["activeNav"]) => void;
   onToggleTheme: () => void;
   onToggleSound: () => void;
   onToggleNotif: () => void;
@@ -41,7 +41,7 @@ type DashboardHeaderProps = {
   onToggleMobileNav: () => void;
   onCloseMobileNav: () => void;
   onOpenModal: (modal: DashModal) => void;
-  onAfterNav?: (nav: DashboardHeaderProps["activeNav"]) => void;
+  onAfterNav?: (nav: TradeHeaderProps["activeNav"]) => void;
 };
 
 function formatMoney(value: number) {
@@ -52,7 +52,7 @@ function accountLabel(type: AccountType) {
   return type === "demo" ? "Demo USD" : "Real USD";
 }
 
-export function DashboardHeader({
+export function TradeHeader({
   theme,
   soundOn,
   accountType,
@@ -85,7 +85,7 @@ export function DashboardHeader({
   onCloseMobileNav,
   onOpenModal,
   onAfterNav,
-}: DashboardHeaderProps) {
+}: TradeHeaderProps) {
   const router = useRouter();
   const accountWrapRef = useRef<HTMLDivElement>(null);
   const accountDesktopRef = useRef<HTMLButtonElement>(null);
@@ -260,7 +260,7 @@ export function DashboardHeader({
     router.refresh();
   }
 
-  function handleNavClick(nav: DashboardHeaderProps["activeNav"], action?: () => void) {
+  function handleNavClick(nav: TradeHeaderProps["activeNav"], action?: () => void) {
     onNav(nav);
     onAfterNav?.(nav);
     action?.();
@@ -290,7 +290,7 @@ export function DashboardHeader({
             <span className="dash-mobile-menu-bar" />
           </button>
 
-          <Link href="/dashboard" className="dash-logo-symbol" aria-label="Pass Trades">
+          <Link href="/trade" className="dash-logo-symbol" aria-label="Pass Trades">
             <LogoMark size={34} />
           </Link>
 
@@ -306,7 +306,7 @@ export function DashboardHeader({
           </button>
         </div>
 
-        <nav className="dash-header-nav" aria-label="Dashboard">
+        <nav className="dash-header-nav" aria-label="Trade">
           <div className="dash-nav">
             <button
               type="button"

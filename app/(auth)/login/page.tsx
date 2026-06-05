@@ -11,7 +11,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in with your Pass Trades account to open the trading dashboard."
+      subtitle="Sign in with your Pass Trades account to open the trade platform."
       badge="Live markets"
     >
       <Suspense fallback={<p className="auth-loading">Loading…</p>}>

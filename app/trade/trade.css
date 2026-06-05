@@ -10,7 +10,7 @@
   border: 0;
 }
 
-/* Lock page scroll — dashboard fills viewport */
+/* Lock page scroll — trade view fills viewport */
 .dash-route {
   position: relative;
   flex: 1 1 auto;
@@ -27,7 +27,7 @@ body.dash-page {
   min-height: var(--dash-vh, 100dvh);
 }
 
-/* Pass Trades — trading dashboard (TagOption-style layout) */
+/* Pass Trades — trade platform (TagOption-style layout) */
 .dash {
   --dash-bg: #040810;
   --dash-panel: #080e1e;

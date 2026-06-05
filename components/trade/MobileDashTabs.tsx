@@ -43,7 +43,7 @@ function PositionsIcon() {
 
 export function MobileDashTabs({ active, openCount = 0, onChange }: MobileDashTabsProps) {
   return (
-    <nav className="dash-mobile-bar" aria-label="Dashboard sections">
+    <nav className="dash-mobile-bar" aria-label="Trade sections">
       <div className="dash-mobile-bar-inner">
         {TABS.map((tab) => {
           const isActive = active === tab.id;

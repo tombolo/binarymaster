@@ -9,6 +9,12 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/dashboard")) {
+    const tradeUrl = new URL(pathname.replace(/^\/dashboard/, "/trade"), request.url);
+    tradeUrl.search = request.nextUrl.search;
+    return NextResponse.redirect(tradeUrl);
+  }
+
+  if (pathname.startsWith("/trade")) {
     if (!user) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("redirect", pathname);
@@ -19,7 +25,7 @@ export async function middleware(request: NextRequest) {
 
   if (pathname === "/login" || pathname === "/signup") {
     if (user) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
+      return NextResponse.redirect(new URL("/trade", request.url));
     }
   }
 
@@ -27,5 +33,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard", "/dashboard/:path*", "/login", "/signup"],
+  matcher: ["/trade", "/trade/:path*", "/dashboard", "/dashboard/:path*", "/login", "/signup"],
 };

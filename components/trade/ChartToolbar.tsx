@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ChartSettings, ChartTimeframe } from "@/lib/dashboard/chart-settings";
-import { nextSeriesType } from "@/lib/dashboard/chart-settings";
+import type { ChartSettings, ChartTimeframe } from "@/lib/trade/chart-settings";
+import { nextSeriesType } from "@/lib/trade/chart-settings";
 
 type ChartToolbarProps = {
   settings: ChartSettings;

@@ -7,7 +7,7 @@ import {
   setThemeCookie,
   STORAGE_THEME,
   type DashTheme,
-} from "@/lib/dashboard/theme-preference";
+} from "@/lib/trade/theme-preference";
 
 export type DashNotification = {
   id: string;
@@ -20,7 +20,7 @@ export type DashModal = "deposit" | "withdraw" | null;
 
 const STORAGE_SOUND = "passtrades-dash-sound";
 
-export function useDashboardUi(initialTheme: DashTheme = "dark") {
+export function useTradeUi(initialTheme: DashTheme = "dark") {
   const [theme, setThemeState] = useState<DashTheme>(initialTheme);
   const [soundOn, setSoundOnState] = useState(true);
   const [notifications, setNotifications] = useState<DashNotification[]>([]);

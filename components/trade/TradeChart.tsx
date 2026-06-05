@@ -15,16 +15,16 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import type { ChartSettings } from "@/lib/dashboard/chart-settings";
-import { getChartAppearance, type ChartThemeMode } from "@/lib/dashboard/chart-theme";
+import type { ChartSettings } from "@/lib/trade/chart-settings";
+import { getChartAppearance, type ChartThemeMode } from "@/lib/trade/chart-theme";
 import type { ChartDisplayData } from "@/lib/deriv/types";
 
-export type DashboardChartHandle = {
+export type TradeChartHandle = {
   downloadPng: () => void;
   downloadCsv: () => void;
 };
 
-type DashboardChartProps = {
+type TradeChartProps = {
   chartData: ChartDisplayData;
   settings: ChartSettings;
   symbol: string;
@@ -60,8 +60,8 @@ function downloadBlob(filename: string, content: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-export const DashboardChart = forwardRef<DashboardChartHandle, DashboardChartProps>(
-  function DashboardChart({ chartData, settings, symbol, theme = "dark", loading }, ref) {
+export const TradeChart = forwardRef<TradeChartHandle, TradeChartProps>(
+  function TradeChart({ chartData, settings, symbol, theme = "dark", loading }, ref) {
     const containerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<IChartApi | null>(null);
     const seriesRef = useRef<ISeriesApi<SeriesType> | null>(null);

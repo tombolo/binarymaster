@@ -1,4 +1,4 @@
-import type { Position } from "@/lib/dashboard/portfolio";
+import type { Position } from "@/lib/trade/portfolio";
 
 export type TradeBarriers = {
   /** Digit 0–9 for Match / Differ (DIGITMATCH / DIGITDIFF). */

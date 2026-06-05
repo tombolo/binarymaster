@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db/mongodb";
 import { kesToUsd } from "@/lib/mpesa/config";
 import { addRealBalance } from "@/lib/account/real-balance";
 import { ensureTradingIndexes, saveTransaction } from "@/lib/trading/mongo-history";
-import type { Transaction } from "@/lib/dashboard/portfolio";
+import type { Transaction } from "@/lib/trade/portfolio";
 import { maskPhone, mpesaLog, mpesaWarn } from "@/lib/mpesa/logger";
 
 const COLLECTION = "mpesa_deposits";

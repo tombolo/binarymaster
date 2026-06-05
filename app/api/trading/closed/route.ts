@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import type { AccountType } from "@/lib/account/types";
-import type { ClosedPosition } from "@/lib/dashboard/portfolio";
+import type { ClosedPosition } from "@/lib/trade/portfolio";
 import { getSessionUser } from "@/lib/auth/session";
 import { ensureTradingIndexes, saveClosedTrades } from "@/lib/trading/mongo-history";
 

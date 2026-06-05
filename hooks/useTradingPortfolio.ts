@@ -5,8 +5,8 @@ import { DEMO_STARTING_BALANCE } from "@/lib/account/constants";
 import { contractDigitForDirection, isWinningDigit, type TradeBarriers } from "@/lib/deriv/contracts";
 import type { ContractQuote } from "@/lib/deriv/proposal";
 import type { AccountType } from "@/lib/account/types";
-import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/dashboard/portfolio";
-import { emptySessionStats, sessionStatsFromClosed } from "@/lib/dashboard/portfolio";
+import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/trade/portfolio";
+import { emptySessionStats, sessionStatsFromClosed } from "@/lib/trade/portfolio";
 import { getLastDigit } from "@/lib/deriv/digits";
 import { mpesaFailureMessage } from "@/lib/mpesa/user-messages";
 

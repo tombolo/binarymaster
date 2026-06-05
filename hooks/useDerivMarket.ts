@@ -1,15 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChartTimeframe } from "@/lib/dashboard/chart-settings";
-import { timeframeToGranularity } from "@/lib/dashboard/chart-settings";
+import type { ChartTimeframe } from "@/lib/trade/chart-settings";
+import { timeframeToGranularity } from "@/lib/trade/chart-settings";
 import { parseDerivCandles, updateCandleWithTick } from "@/lib/deriv/candles";
 import { DEFAULT_SYMBOL, TICK_ANALYSIS_COUNT } from "@/lib/deriv/config";
 import { analyzeDigitStats, emptyDigitStats, getLastDigit } from "@/lib/deriv/digits";
 import { directionToContract, type TradeBarriers } from "@/lib/deriv/contracts";
 import type { ContractQuote } from "@/lib/deriv/proposal";
 import { parseVolatilityMarkets } from "@/lib/deriv/symbols";
-import type { Position } from "@/lib/dashboard/portfolio";
+import type { Position } from "@/lib/trade/portfolio";
 import type { CandlePoint, ChartDisplayData, ChartPoint, DerivMarket } from "@/lib/deriv/types";
 import { DerivWsClient } from "@/lib/deriv/ws-client";
 

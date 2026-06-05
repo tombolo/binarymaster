@@ -136,7 +136,7 @@ export const BAND_STATS = [
 export const FEATURES = [
   { icon: "⚡", t: "Instant Execution", d: "Trades placed in under 50ms. No slippage, no re-quotes. Every millisecond counts in binary trading." },
   { icon: "🔒", t: "Bank-Grade Security", d: "256-bit SSL, 2FA, segregated client accounts, and regular third-party audits keep your funds protected." },
-  { icon: "📊", t: "Live Signals", d: "AI-powered trading signals with 80%+ historical accuracy, delivered to your dashboard in real-time." },
+  { icon: "📊", t: "Live Signals", d: "AI-powered trading signals with 80%+ historical accuracy, delivered to your trade platform in real-time." },
   { icon: "🎓", t: "Education Hub", d: "From beginner guides to advanced strategy masterclasses — learn everything you need to trade profitably." },
   { icon: "💸", t: "95% Payouts", d: "Industry-leading returns on successful trades. The highest payout rates available anywhere, guaranteed." },
   { icon: "📱", t: "Trade Anywhere", d: "Full-featured mobile app for iOS & Android. Your entire trading suite in the palm of your hand." },

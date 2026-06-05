@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/home/Logo";
-import type { DashModal } from "@/hooks/useDashboardUi";
+import type { DashModal } from "@/hooks/useTradeUi";
 import type { AccountType } from "@/lib/account/types";
 
 type NavId = "hub" | "deposit" | "withdraw" | "history" | "chat";

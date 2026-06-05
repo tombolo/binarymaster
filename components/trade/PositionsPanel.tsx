@@ -1,6 +1,6 @@
 "use client";
 
-import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/dashboard/portfolio";
+import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/trade/portfolio";
 
 type SideTab = "open" | "closed" | "transactions";
 
