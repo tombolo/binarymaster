@@ -542,23 +542,22 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
           className={`dash-mobile-trading${mobileView === "trade" ? " dash-mobile-active" : ""}`}
         >
         <main className="dash-center">
-          <ChartMarketBar
-            markets={markets}
-            symbol={symbol}
-            displayName={displayName}
-            status={status}
-            error={error}
-            price={price}
-            priceChange={priceChange}
-            priceChangePct={priceChangePct}
-            marketOpen={marketOpen}
-            onMarketOpenChange={setMarketOpen}
-            onSelectMarket={selectMarket}
-            formatPrice={formatPrice}
-          />
-
           <div className="dash-chart-area">
             <div className={`dash-chart-wrap${chartSettings.drawMode ? " is-draw-mode" : ""}`}>
+              <ChartMarketBar
+                markets={markets}
+                symbol={symbol}
+                displayName={displayName}
+                status={status}
+                error={error}
+                price={price}
+                priceChange={priceChange}
+                priceChangePct={priceChangePct}
+                marketOpen={marketOpen}
+                onMarketOpenChange={setMarketOpen}
+                onSelectMarket={selectMarket}
+                formatPrice={formatPrice}
+              />
               <ChartToolbar
                 settings={chartSettings}
                 disabled={loadingHistory || status !== "connected"}
