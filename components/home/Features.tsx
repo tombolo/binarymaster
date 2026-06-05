@@ -1,4 +1,5 @@
 import Image from "next/image";
+import everythingImg from "@/public/everything.png";
 import { FEATURES } from "./data";
 import { ScrollReveal } from "./ScrollReveal";
 import { StaggerItem, StaggerReveal } from "./ScrollReveal";
@@ -22,7 +23,7 @@ export function Features() {
           <div className="features-showcase-wrap">
             <div className="features-showcase-glow" aria-hidden />
             <Image
-              src="/everything.png"
+              src={everythingImg}
               alt="Trading success — growth, payouts, and smart strategy"
               width={560}
               height={420}

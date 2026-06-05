@@ -25,10 +25,6 @@
           font-family: var(--font-bd);
         }
 
-        .home-page {
-          overflow-x: clip;
-        }
-
         .home-header {
           position: sticky;
           top: 0;
@@ -2177,9 +2173,10 @@
 
 /* Desktop: menu items flow in the header bar */
 @media (min-width: 901px) {
-  .nav-menu {
+  .nav-menu--inline {
     display: contents;
   }
+  .nav-menu--drawer,
   .nav-toggle,
   .nav-backdrop {
     display: none !important;
@@ -2197,10 +2194,13 @@
   .nav-toggle {
     display: flex;
   }
+  .nav-menu--inline {
+    display: none !important;
+  }
   .nav-backdrop {
     display: block;
   }
-  .nav-menu {
+  .nav-menu--drawer {
     position: fixed;
     top: 100px;
     right: 0;
@@ -2222,7 +2222,7 @@
       transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
       visibility 0s linear 0.35s;
   }
-  .nav-is-open .nav-menu {
+  .nav-menu--drawer.is-open {
     transform: translateX(0);
     visibility: visible;
     pointer-events: auto;
@@ -2230,6 +2230,25 @@
       transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
       visibility 0s linear 0s;
   }
+  .nav-menu--drawer .nav-links li {
+    opacity: 0;
+    transform: translateX(28px);
+    transition:
+      opacity 0.3s ease,
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-menu--drawer.is-open .nav-links li {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .nav-menu--drawer.is-open .nav-links li:nth-child(1) { transition-delay: 0.06s; }
+  .nav-menu--drawer.is-open .nav-links li:nth-child(2) { transition-delay: 0.1s; }
+  .nav-menu--drawer.is-open .nav-links li:nth-child(3) { transition-delay: 0.14s; }
+  .nav-menu--drawer.is-open .nav-links li:nth-child(4) { transition-delay: 0.18s; }
+  .nav-menu--drawer.is-open .nav-links li:nth-child(5) { transition-delay: 0.22s; }
+  .nav-menu--drawer.is-open .nav-links li:nth-child(6) { transition-delay: 0.26s; }
+  .nav-menu--drawer.is-open .nav-links li:nth-child(7) { transition-delay: 0.3s; }
+  .nav-menu--drawer.is-open .nav-links li:nth-child(8) { transition-delay: 0.34s; }
   .nav-links {
     display: flex;
     flex-direction: column;
@@ -2480,7 +2499,7 @@
     gap: 7px;
     font-size: 14px;
   }
-  .nav-menu {
+  .nav-menu--drawer {
     width: 100vw;
     border-left: none;
   }
@@ -2515,6 +2534,10 @@
   .hero-live-sync,
   .chart-live-label {
     animation: none !important;
+  }
+  .nav-menu--drawer,
+  .nav-menu--drawer .nav-links li {
+    transition: none !important;
   }
 }
       
