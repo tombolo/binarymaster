@@ -20,8 +20,14 @@ export function mpesaFailureMessage(resultDesc: string | null, resultCode: numbe
   }
   if (code === 2002 || desc.includes("agent number and store number entered do not match")) {
     return (
-      "M-Pesa rejected this payment because the head office and till numbers do not match. " +
-      "Set MPESA_HEAD_OFFICE to your head office (6385148), MPESA_SHORTCODE to your till/store number, and MPESA_TRANSACTION_TYPE=CustomerBuyGoodsOnline."
+      "M-Pesa rejected this payment because the till and head office numbers do not match. " +
+      "If your Daraja Go Live is on the till itself, remove MPESA_HEAD_OFFICE and use only MPESA_SHORTCODE with MPESA_TRANSACTION_TYPE=CustomerBuyGoodsOnline."
+    );
+  }
+  if (desc.includes("merchant does not exist")) {
+    return (
+      "M-Pesa does not recognize the business shortcode in this STK request. " +
+      "Use MPESA_SHORTCODE as your Go Live till with CustomerBuyGoodsOnline. Remove MPESA_HEAD_OFFICE unless Safaricom confirmed head-office STK for your account."
     );
   }
   if (desc.includes("unresolved reason type") || desc.includes("wrong pay type")) {

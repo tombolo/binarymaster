@@ -150,7 +150,9 @@ export function getMpesaConfig(): MpesaConfig {
   };
 }
 
-/** STK BusinessShortCode + PartyB — till flows use head office + store till when configured. */
+/** STK BusinessShortCode + PartyB.
+ *  Most Go Live till apps use the till for both fields.
+ *  Set MPESA_HEAD_OFFICE only when Safaricom provisioned STK on a head office + store till pair. */
 export function resolveStkShortCodes(config: MpesaConfig): {
   businessShortCode: string;
   partyB: string;

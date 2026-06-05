@@ -102,6 +102,19 @@ function stkFailureDetail(data: StkResponseData): string {
   );
 }
 
+function merchantDoesNotExistHint(
+  config: ReturnType<typeof getMpesaConfig>,
+  detail: string,
+): string {
+  if (!/merchant does not exist/i.test(detail)) return detail;
+  if (config.headOffice && config.transactionType === "CustomerBuyGoodsOnline") {
+    return (
+      `${detail} Your Daraja app is provisioned on till ${config.shortCode} — remove MPESA_HEAD_OFFICE on the server and redeploy.`
+    );
+  }
+  return `${detail} Confirm Lipa na M-Pesa Online is enabled for till ${config.shortCode} on Daraja Go Live.`;
+}
+
 function logStkResponse(
   label: string,
   response: Response,
@@ -213,7 +226,7 @@ export async function initiateStkPush(
         `${detail}. Your consumer key/secret, shortcode, passkey, and MPESA_ENV must all come from the same Daraja app (Test Credentials for sandbox, Go Live for production).`,
       );
     }
-    throw new Error(detail);
+    throw new Error(merchantDoesNotExistHint(config, detail));
   }
 
   return {

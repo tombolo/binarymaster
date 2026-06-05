@@ -158,14 +158,20 @@ function interpretProbes(
   const sandbox = probes.find((p) => p.label === "sandbox");
   const production = probes.find((p) => p.label === "production");
 
-  if (sandbox?.ok && configuredEnv === "production") {
-    return "Keys work on SANDBOX but MPESA_ENV resolves to production — set MPESA_ENV=sandbox on Vercel.";
+  if (sandbox?.ok && !production?.ok && configuredEnv === "production") {
+    return "Keys work on SANDBOX but not production — use MPESA_ENV=sandbox for test keys, or Go Live production keys for live payments.";
+  }
+  if (production?.ok && !sandbox?.ok && configuredEnv === "sandbox") {
+    return "Keys work on PRODUCTION but MPESA_ENV=sandbox — set MPESA_ENV=production and redeploy.";
   }
   if (!sandbox?.ok && !production?.ok && sandbox?.status === 400) {
     return (
       `Safaricom rejected Consumer Key/Secret (HTTP 400). Key on server starts with "${keyPrefix}". ` +
       "Create a new sandbox app on Daraja or paste the pair that works in Daraja → My Apps, then redeploy."
     );
+  }
+  if (sandbox?.ok && production?.ok && configuredEnv === "production") {
+    return "OAuth works on production. If STK fails with 'Merchant does not exist', check MPESA_SHORTCODE/MPESA_HEAD_OFFICE and that Lipa na M-Pesa Online is enabled for your till.";
   }
   if (sandbox?.ok && configuredEnv === "sandbox") {
     return "OAuth works on sandbox with these server credentials. If STK fails, check shortcode/passkey/callback.";
