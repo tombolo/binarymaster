@@ -8,7 +8,7 @@ export function Footer() {
   return (
     <footer className="site-footer">
       <div className="footer-inner">
-        <div className="footer-grid">
+        <div className="footer-top">
           <div className="footer-brand">
             <ScrollLink href="#top" className="footer-logo-link">
               <LogoMark size={40} className="footer-logo-mark" />
@@ -18,13 +18,10 @@ export function Footer() {
               Fast execution, global markets, and payouts up to 95% — built for traders who move
               with the market.
             </p>
-            <ScrollLink href="#cta" className="footer-cta-btn">
-              Start Trading Free
-            </ScrollLink>
           </div>
 
-          <nav className="footer-nav" aria-label="Site links">
-            <p className="footer-nav-label">Explore</p>
+          <nav className="footer-nav" aria-label="Footer navigation">
+            <p className="footer-nav-label">Quick links</p>
             <ul className="footer-links">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.label}>
