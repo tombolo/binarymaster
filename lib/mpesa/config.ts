@@ -10,7 +10,10 @@ export type MpesaConfig = {
   baseUrl: string;
   consumerKey: string;
   consumerSecret: string;
+  /** Till/store number (PartyB for Buy Goods) or paybill number */
   shortCode: string;
+  /** Head office shortcode (BusinessShortCode for Buy Goods when set) */
+  headOffice: string | null;
   passkey: string;
   callbackUrl: string;
   transactionType: MpesaTransactionType;
@@ -130,17 +133,38 @@ export function getMpesaConfig(): MpesaConfig {
     throw new Error("MPESA_KES_PER_USD must be a positive number");
   }
 
+  const headOffice = readEnv("MPESA_HEAD_OFFICE") || null;
+
   return {
     env,
     baseUrl: BASE_URLS[env],
     consumerKey,
     consumerSecret,
     shortCode,
+    headOffice,
     passkey,
     callbackUrl,
     transactionType: resolveTransactionType(),
     kesPerUsd,
     usingSandboxDefaults,
+  };
+}
+
+/** STK BusinessShortCode + PartyB — till flows use head office + store till when configured. */
+export function resolveStkShortCodes(config: MpesaConfig): {
+  businessShortCode: string;
+  partyB: string;
+} {
+  if (config.transactionType === "CustomerBuyGoodsOnline" && config.headOffice) {
+    return {
+      businessShortCode: config.headOffice,
+      partyB: config.shortCode,
+    };
+  }
+
+  return {
+    businessShortCode: config.shortCode,
+    partyB: config.shortCode,
   };
 }
 

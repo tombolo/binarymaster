@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 
 import { getSessionUser } from "@/lib/auth/session";
-import { getMpesaConfig, isMpesaConfigured, readEnv } from "@/lib/mpesa/config";
+import { getMpesaConfig, isMpesaConfigured, readEnv, resolveStkShortCodes } from "@/lib/mpesa/config";
 import { getMpesaAccessToken, clearMpesaTokenCache } from "@/lib/mpesa/auth";
 import { oauthProbeHint, probeMpesaOAuthBoth } from "@/lib/mpesa/oauth-probe";
 import { buildMpesaEnvSnapshot } from "@/lib/mpesa/env-debug";
@@ -70,6 +70,7 @@ export async function GET() {
     }
 
     const envSnapshot = buildMpesaEnvSnapshot();
+    const stkCodes = resolveStkShortCodes(config);
 
     return NextResponse.json({
       reqId,
@@ -89,6 +90,10 @@ export async function GET() {
       env: config.env,
       baseUrl: config.baseUrl,
       shortCode: config.shortCode,
+      headOffice: config.headOffice,
+      transactionType: config.transactionType,
+      stkBusinessShortCode: stkCodes.businessShortCode,
+      stkPartyB: stkCodes.partyB,
       usingSandboxDefaults: config.usingSandboxDefaults,
       consumerKey: maskSecret(config.consumerKey),
       callbackUrl: config.callbackUrl,

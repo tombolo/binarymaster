@@ -20,8 +20,8 @@ export function mpesaFailureMessage(resultDesc: string | null, resultCode: numbe
   }
   if (code === 2002 || desc.includes("agent number and store number entered do not match")) {
     return (
-      "M-Pesa rejected this payment because the configured shortcode and your Daraja business number do not match. " +
-      "Verify that MPESA_SHORTCODE is your actual live BuyGoods/Till number, not an agent number, and that your Daraja app is linked to the same store/agent pairing."
+      "M-Pesa rejected this payment because the head office and till numbers do not match. " +
+      "Set MPESA_HEAD_OFFICE to your head office (6385148), MPESA_SHORTCODE to your till/store number, and MPESA_TRANSACTION_TYPE=CustomerBuyGoodsOnline."
     );
   }
   if (desc.includes("unresolved reason type") || desc.includes("wrong pay type")) {

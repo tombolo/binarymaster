@@ -1,4 +1,4 @@
-import { getMpesaConfig } from "@/lib/mpesa/config";
+import { getMpesaConfig, resolveStkShortCodes } from "@/lib/mpesa/config";
 import { clearMpesaTokenCache, getMpesaAccessToken, isInvalidAccessTokenError } from "@/lib/mpesa/auth";
 import { mpesaTimestamp } from "@/lib/mpesa/timestamp";
 import {
@@ -141,12 +141,16 @@ export async function initiateStkPush(
   reqId?: string,
 ): Promise<StkPushResult> {
   const config = getMpesaConfig();
+  const { businessShortCode, partyB } = resolveStkShortCodes(config);
   mpesaLog(
     "stk:init",
     {
       env: config.env,
       baseUrl: config.baseUrl,
       shortCode: config.shortCode,
+      headOffice: config.headOffice,
+      businessShortCode,
+      partyB,
       transactionType: config.transactionType,
       passkey: maskSecret(config.passkey),
       usingSandboxDefaults: config.usingSandboxDefaults,
@@ -160,13 +164,13 @@ export async function initiateStkPush(
 
   const timestamp = mpesaTimestamp();
   const payload = {
-    BusinessShortCode: config.shortCode,
-    Password: encodePassword(config.shortCode, config.passkey, timestamp),
+    BusinessShortCode: businessShortCode,
+    Password: encodePassword(businessShortCode, config.passkey, timestamp),
     Timestamp: timestamp,
     TransactionType: config.transactionType,
     Amount: Math.round(input.amountKes),
     PartyA: input.phone,
-    PartyB: config.shortCode,
+    PartyB: partyB,
     PhoneNumber: input.phone,
     CallBackURL: config.callbackUrl,
     AccountReference: input.accountReference.slice(0, 12),

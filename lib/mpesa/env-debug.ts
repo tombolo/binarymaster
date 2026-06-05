@@ -1,4 +1,10 @@
-import { readEnv, getMpesaConfig, isMpesaConfigured, type MpesaEnvironment } from "@/lib/mpesa/config";
+import {
+  readEnv,
+  getMpesaConfig,
+  isMpesaConfigured,
+  resolveStkShortCodes,
+  type MpesaEnvironment,
+} from "@/lib/mpesa/config";
 import { charCodeSample } from "@/lib/mpesa/env-sanitize";
 import { credentialFingerprint, maskSecret } from "@/lib/mpesa/logger";
 import { probeMpesaOAuthBoth } from "@/lib/mpesa/oauth-probe";
@@ -25,12 +31,18 @@ export type MpesaEnvSnapshot = {
     };
     MPESA_CALLBACK_URL: { set: boolean; value: string };
     MPESA_SHORTCODE: { set: boolean; value: string };
+    MPESA_HEAD_OFFICE: { set: boolean; value: string };
+    MPESA_TRANSACTION_TYPE: { set: boolean; value: string };
     MPESA_PASSKEY: { set: boolean; length: number; mask: string };
     MPESA_KES_PER_USD: { set: boolean; value: string };
   };
   resolved?: {
     baseUrl: string;
     shortCode: string;
+    headOffice: string | null;
+    transactionType: string;
+    stkBusinessShortCode: string;
+    stkPartyB: string;
     usingSandboxDefaults: boolean;
     kesPerUsd: number;
   };
@@ -43,6 +55,8 @@ export function buildMpesaEnvSnapshot(): MpesaEnvSnapshot {
   const secret = readEnv("MPESA_CONSUMER_SECRET");
   const callback = readEnv("MPESA_CALLBACK_URL");
   const shortcode = readEnv("MPESA_SHORTCODE");
+  const headOffice = readEnv("MPESA_HEAD_OFFICE");
+  const transactionType = readEnv("MPESA_TRANSACTION_TYPE");
   const passkey = readEnv("MPESA_PASSKEY");
   const kesPerUsd = readEnv("MPESA_KES_PER_USD");
   const mpesaEnvRaw = readEnv("MPESA_ENV") || "(unset → sandbox)";
@@ -52,10 +66,15 @@ export function buildMpesaEnvSnapshot(): MpesaEnvSnapshot {
 
   try {
     const cfg = getMpesaConfig();
+    const stkCodes = resolveStkShortCodes(cfg);
     mpesaEnvResolved = cfg.env;
     resolved = {
       baseUrl: cfg.baseUrl,
       shortCode: cfg.shortCode,
+      headOffice: cfg.headOffice,
+      transactionType: cfg.transactionType,
+      stkBusinessShortCode: stkCodes.businessShortCode,
+      stkPartyB: stkCodes.partyB,
       usingSandboxDefaults: cfg.usingSandboxDefaults,
       kesPerUsd: cfg.kesPerUsd,
     };
@@ -86,6 +105,14 @@ export function buildMpesaEnvSnapshot(): MpesaEnvSnapshot {
       },
       MPESA_CALLBACK_URL: { set: Boolean(callback), value: callback || "(empty)" },
       MPESA_SHORTCODE: { set: Boolean(shortcode), value: shortcode || "(empty → default in sandbox)" },
+      MPESA_HEAD_OFFICE: {
+        set: Boolean(headOffice),
+        value: headOffice || "(empty — required for till + head office)",
+      },
+      MPESA_TRANSACTION_TYPE: {
+        set: Boolean(transactionType),
+        value: transactionType || "(empty → CustomerPayBillOnline)",
+      },
       MPESA_PASSKEY: {
         set: Boolean(passkey),
         length: passkey.length,
