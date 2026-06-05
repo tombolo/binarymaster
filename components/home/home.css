@@ -2018,6 +2018,8 @@
 }
 
 .footer-brand {
+  flex: 1 1 min(420px, 100%);
+  min-width: 0;
   max-width: 420px;
 }
 
@@ -2050,7 +2052,10 @@
 }
 
 .footer-nav {
-  width: min(100%, 300px);
+  flex: 0 1 320px;
+  width: 100%;
+  max-width: 320px;
+  min-width: 0;
   padding: 24px;
   background: rgba(255, 255, 255, 0.04);
   border-radius: 22px;
