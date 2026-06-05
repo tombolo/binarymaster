@@ -1,6 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/trade/portfolio";
+
+const CLOSED_INITIAL = 10;
+const CLOSED_PAGE_SIZE = 10;
 
 type SideTab = "open" | "closed" | "transactions";
 
@@ -258,11 +263,28 @@ export function PositionsPanel({
               <p className="dash-empty-sub">Completed trades will appear here</p>
             </div>
           ) : (
-            <ul className="dash-pos-list">
-              {closedPositions.map((pos) => (
-                <ClosedContractCard key={pos.id} pos={pos} />
-              ))}
-            </ul>
+            <>
+              <ul className="dash-pos-list">
+                {visibleClosedPositions.map((pos) => (
+                  <ClosedContractCard key={pos.id} pos={pos} />
+                ))}
+              </ul>
+              {hasMoreClosed && (
+                <div className="dash-pos-load-more-wrap">
+                  <button
+                    type="button"
+                    className="dash-pos-load-more"
+                    onClick={() =>
+                      setClosedVisibleCount((count) =>
+                        Math.min(count + CLOSED_PAGE_SIZE, closedPositions.length),
+                      )
+                    }
+                  >
+                    Load more ({remainingClosed} remaining)
+                  </button>
+                </div>
+              )}
+            </>
           ))}
 
         {sideTab === "transactions" &&

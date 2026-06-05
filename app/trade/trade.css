@@ -3648,6 +3648,36 @@ a.dash-mobile-nav-item {
   gap: 0;
 }
 
+.dash-pos-load-more-wrap {
+  padding: 12px 0 4px;
+  display: flex;
+  justify-content: center;
+}
+
+.dash-pos-load-more {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid var(--dash-border);
+  border-radius: 8px;
+  background: var(--dash-panel2);
+  color: var(--dash-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.dash-pos-load-more:hover {
+  border-color: rgba(245, 197, 66, 0.4);
+  color: var(--dash-gold);
+  background: var(--dash-blue-dim);
+}
+
 .dash-pos-card {
   padding: 12px 0 14px;
   border-bottom: 1px solid var(--dash-border);
