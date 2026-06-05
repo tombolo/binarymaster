@@ -2458,11 +2458,9 @@
 }
 
 @media (max-width: 400px) {
-  .logo-text .logo-word-trades {
-    display: none;
-  }
   .logo-text {
-    gap: 0;
+    gap: 7px;
+    font-size: 14px;
   }
   .nav-menu {
     width: 100vw;
