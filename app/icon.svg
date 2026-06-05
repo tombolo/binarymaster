@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 44 44" fill="none">
+  <rect width="44" height="44" rx="8" fill="#040810"/>
+  <polygon points="22,2 42,12 42,32 22,42 2,32 2,12" stroke="#f5c542" stroke-width="1.5" fill="rgba(245,197,66,0.12)"/>
+  <polygon points="22,8 36,15.5 36,28.5 22,36 8,28.5 8,15.5" stroke="#f5c542" stroke-width="1" fill="rgba(245,197,66,0.06)" opacity=".6"/>
+  <text x="22" y="28" text-anchor="middle" font-size="16" font-weight="700" font-family="ui-sans-serif,system-ui,sans-serif" fill="#f5c542">P</text>
+</svg>

@@ -2203,8 +2203,10 @@
   .nav-menu--drawer {
     position: fixed;
     top: 100px;
+    left: 0;
     right: 0;
-    width: min(320px, 88vw);
+    width: 100%;
+    max-width: 100vw;
     height: calc(100dvh - 100px);
     z-index: 110;
     display: flex;
@@ -2212,8 +2214,8 @@
     padding: 24px 20px 32px;
     gap: 28px;
     background: rgba(6, 10, 20, 0.98);
-    border-left: 1px solid var(--border);
-    box-shadow: -16px 0 48px rgba(0, 0, 0, 0.5);
+    border-left: none;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
     overflow-y: auto;
     transform: translateX(100%);
     visibility: hidden;
@@ -2498,10 +2500,6 @@
   .logo-text {
     gap: 7px;
     font-size: 14px;
-  }
-  .nav-menu--drawer {
-    width: 100vw;
-    border-left: none;
   }
   .hero-stats {
     gap: 8px;
