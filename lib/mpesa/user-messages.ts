@@ -20,8 +20,8 @@ export function mpesaFailureMessage(resultDesc: string | null, resultCode: numbe
   }
   if (code === 2002 || desc.includes("agent number and store number entered do not match")) {
     return (
-      "M-Pesa rejected this payment because the till and head office numbers do not match. " +
-      "If your Daraja Go Live is on the till itself, remove MPESA_HEAD_OFFICE and use only MPESA_SHORTCODE with MPESA_TRANSACTION_TYPE=CustomerBuyGoodsOnline."
+      "M-Pesa rejected this payment because the till and store/head office numbers do not match. " +
+      "Set MPESA_SHORTCODE to your till, MPESA_HEAD_OFFICE to your store/head office, and MPESA_TRANSACTION_TYPE=CustomerBuyGoodsOnline."
     );
   }
   if (desc.includes("merchant does not exist")) {

@@ -107,11 +107,6 @@ function merchantDoesNotExistHint(
   detail: string,
 ): string {
   if (!/merchant does not exist/i.test(detail)) return detail;
-  if (config.headOffice && config.transactionType === "CustomerBuyGoodsOnline") {
-    return (
-      `${detail} Your Daraja app is provisioned on till ${config.shortCode} — remove MPESA_HEAD_OFFICE on the server and redeploy.`
-    );
-  }
   return `${detail} Confirm Lipa na M-Pesa Online is enabled for till ${config.shortCode} on Daraja Go Live.`;
 }
 
@@ -154,7 +149,7 @@ export async function initiateStkPush(
   reqId?: string,
 ): Promise<StkPushResult> {
   const config = getMpesaConfig();
-  const { businessShortCode, partyB } = resolveStkShortCodes(config);
+  const { businessShortCode, partyB, passwordShortCode } = resolveStkShortCodes(config);
   mpesaLog(
     "stk:init",
     {
@@ -164,6 +159,7 @@ export async function initiateStkPush(
       headOffice: config.headOffice,
       businessShortCode,
       partyB,
+      passwordShortCode,
       transactionType: config.transactionType,
       passkey: maskSecret(config.passkey),
       usingSandboxDefaults: config.usingSandboxDefaults,
@@ -178,7 +174,7 @@ export async function initiateStkPush(
   const timestamp = mpesaTimestamp();
   const payload = {
     BusinessShortCode: businessShortCode,
-    Password: encodePassword(businessShortCode, config.passkey, timestamp),
+    Password: encodePassword(passwordShortCode, config.passkey, timestamp),
     Timestamp: timestamp,
     TransactionType: config.transactionType,
     Amount: Math.round(input.amountKes),

@@ -107,7 +107,7 @@ export function buildMpesaEnvSnapshot(): MpesaEnvSnapshot {
       MPESA_SHORTCODE: { set: Boolean(shortcode), value: shortcode || "(empty → default in sandbox)" },
       MPESA_HEAD_OFFICE: {
         set: Boolean(headOffice),
-        value: headOffice || "(empty — required for till + head office)",
+        value: headOffice || "(empty — set store/head office for till agent accounts)",
       },
       MPESA_TRANSACTION_TYPE: {
         set: Boolean(transactionType),

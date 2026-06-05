@@ -150,23 +150,28 @@ export function getMpesaConfig(): MpesaConfig {
   };
 }
 
-/** STK BusinessShortCode + PartyB.
- *  Most Go Live till apps use the till for both fields.
- *  Set MPESA_HEAD_OFFICE only when Safaricom provisioned STK on a head office + store till pair. */
+/** STK BusinessShortCode + PartyB for Lipa na M-Pesa.
+ *  Till accounts with a separate store/head office (common agent setup):
+ *    - BusinessShortCode + password = till (MPESA_SHORTCODE, matches Daraja Go Live)
+ *    - PartyB = store/head office (MPESA_HEAD_OFFICE) — fixes callback 2002 agent/store mismatch
+ *  Standalone till (no head office): till for both fields. */
 export function resolveStkShortCodes(config: MpesaConfig): {
   businessShortCode: string;
   partyB: string;
+  passwordShortCode: string;
 } {
   if (config.transactionType === "CustomerBuyGoodsOnline" && config.headOffice) {
     return {
-      businessShortCode: config.headOffice,
-      partyB: config.shortCode,
+      businessShortCode: config.shortCode,
+      partyB: config.headOffice,
+      passwordShortCode: config.shortCode,
     };
   }
 
   return {
     businessShortCode: config.shortCode,
     partyB: config.shortCode,
+    passwordShortCode: config.shortCode,
   };
 }
 
