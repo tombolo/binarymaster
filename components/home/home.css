@@ -23,7 +23,18 @@
           background: var(--bg);
           color: var(--text);
           font-family: var(--font-bd);
-          overflow-x: hidden;
+        }
+
+        .home-page {
+          overflow-x: clip;
+        }
+
+        .home-header {
+          position: sticky;
+          top: 0;
+          z-index: 100;
+          width: 100%;
+          overflow: visible;
         }
 
         /* ── TICKER ── */
@@ -57,8 +68,7 @@
 
         /* ── NAV ── */
         nav {
-          position: sticky;
-          top: 0;
+          position: relative;
           z-index: 100;
           background: rgba(4,8,16,0.92);
           backdrop-filter: blur(18px);
@@ -1577,7 +1587,7 @@
 #faq,
 #cta,
 #contact {
-  scroll-margin-top: 84px;
+  scroll-margin-top: 106px;
 }
 
 @media (max-width: 900px) {
@@ -1592,7 +1602,7 @@
   #faq,
   #cta,
   #contact {
-    scroll-margin-top: 72px;
+    scroll-margin-top: 100px;
   }
 }
 
@@ -2182,6 +2192,7 @@
     padding: 0 4%;
     height: 64px;
     gap: 12px;
+    overflow: visible;
   }
   .nav-toggle {
     display: flex;
@@ -2191,10 +2202,10 @@
   }
   .nav-menu {
     position: fixed;
-    top: 64px;
+    top: 100px;
     right: 0;
     width: min(320px, 88vw);
-    height: calc(100dvh - 64px);
+    height: calc(100dvh - 100px);
     z-index: 110;
     display: flex;
     flex-direction: column;
@@ -2206,11 +2217,18 @@
     overflow-y: auto;
     transform: translateX(100%);
     visibility: hidden;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s;
+    pointer-events: none;
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 0.35s;
   }
   .nav-is-open .nav-menu {
     transform: translateX(0);
     visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 0s;
   }
   .nav-links {
     display: flex;

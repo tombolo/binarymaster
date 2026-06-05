@@ -16,9 +16,11 @@ import { Footer } from "@/components/home/Footer";
 
 export default function Home() {
   return (
-    <>
-      <Ticker />
-      <Nav />
+    <div className="home-page">
+      <header className="home-header">
+        <Ticker />
+        <Nav />
+      </header>
       <Hero />
       <StatsBand />
       <PlatformShowcase />
@@ -31,6 +33,6 @@ export default function Home() {
       <CtaBand />
       <Contact />
       <Footer />
-    </>
+    </div>
   );
 }
