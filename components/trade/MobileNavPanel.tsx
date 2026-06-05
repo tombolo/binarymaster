@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/home/Logo";
-import type { AccountType } from "@/lib/account/types";
 
 type NavId = "hub" | "deposit" | "withdraw" | "history" | "chat";
 
@@ -13,20 +13,11 @@ type MobileNavPanelProps = {
   userName: string;
   userEmail: string;
   theme: "dark" | "light";
-  accountType: AccountType;
-  demoBalance: number;
-  realBalance: number;
   activeNav: NavId;
   onClose: () => void;
   onNav: (nav: NavId) => void;
   onToggleTheme: () => void;
-  onOpenAccountMenu: () => void;
-  onSelectAccount: (type: AccountType) => void;
 };
-
-function formatMoney(value: number) {
-  return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 function maskEmail(email: string) {
   const at = email.indexOf("@");
@@ -47,6 +38,15 @@ function IconGear() {
     <svg viewBox="0 0 24 24" aria-hidden>
       <circle cx="12" cy="12" r="3" />
       <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </svg>
+  );
+}
+
+function IconUser() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-3.3 2.7-6 6-6h4c3.3 0 6 2.7 6 6" />
     </svg>
   );
 }
@@ -87,14 +87,6 @@ function IconGift() {
   );
 }
 
-function IconMoon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <path d="M20 14.5A7.5 7.5 0 0 1 9.5 4 6 6 0 1 0 20 14.5Z" />
-    </svg>
-  );
-}
-
 function IconHelp() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden>
@@ -109,19 +101,14 @@ export function MobileNavPanel({
   userName,
   userEmail,
   theme,
-  accountType,
-  demoBalance,
-  realBalance,
   activeNav,
   onClose,
   onNav,
   onToggleTheme,
-  onOpenAccountMenu,
-  onSelectAccount,
 }: MobileNavPanelProps) {
+  const router = useRouter();
   const [timestamp, setTimestamp] = useState("");
   const [dateTimeIso, setDateTimeIso] = useState("");
-  const [accountsOpen, setAccountsOpen] = useState(false);
 
   useEffect(() => {
     const tick = () => {
@@ -170,42 +157,20 @@ export function MobileNavPanel({
 
         <button
           type="button"
-          className={`dash-mobile-nav-item${accountsOpen ? " is-active" : ""}`}
-          aria-expanded={accountsOpen}
-          onClick={() => setAccountsOpen((open) => !open)}
+          className="dash-mobile-nav-item"
+          onClick={() => {
+            onClose();
+            router.push("/trade/settings");
+          }}
         >
           <span className="dash-mobile-nav-icon">
-            <IconGear />
+            <IconUser />
           </span>
           <span className="dash-mobile-nav-label">Account settings</span>
           <span className="dash-mobile-nav-chevron" aria-hidden>
-            {accountsOpen ? "▴" : "▾"}
+            ›
           </span>
         </button>
-
-        {accountsOpen && (
-          <div className="dash-mobile-nav-accounts" role="group" aria-label="Switch account">
-            <button
-              type="button"
-              className={`dash-mobile-nav-account${accountType === "demo" ? " is-active" : ""}`}
-              onClick={() => onSelectAccount("demo")}
-            >
-              <span className="dash-mobile-nav-account-label">Demo USD</span>
-              <strong>$ {formatMoney(demoBalance)}</strong>
-            </button>
-            <button
-              type="button"
-              className={`dash-mobile-nav-account${accountType === "real" ? " is-active" : ""}`}
-              onClick={() => onSelectAccount("real")}
-            >
-              <span className="dash-mobile-nav-account-label">Real USD</span>
-              <strong>$ {formatMoney(realBalance)}</strong>
-            </button>
-            <button type="button" className="dash-mobile-nav-account-link" onClick={onOpenAccountMenu}>
-              More account options
-            </button>
-          </div>
-        )}
 
         <button
           type="button"
@@ -276,7 +241,7 @@ export function MobileNavPanel({
           }}
         >
           <span className="dash-mobile-nav-icon">
-            <IconMoon />
+            <IconGear />
           </span>
           <span className="dash-mobile-nav-setting-label">{isDark ? "Dark theme" : "Light theme"}</span>
           <span

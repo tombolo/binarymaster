@@ -85,7 +85,9 @@ export function TradeHeader({
   const accountDesktopRef = useRef<HTMLButtonElement>(null);
   const accountMobileRef = useRef<HTMLButtonElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
-  const notifRef = useRef<HTMLDivElement>(null);
+  const notifWrapRef = useRef<HTMLDivElement>(null);
+  const notifTriggerRef = useRef<HTMLButtonElement>(null);
+  const notifMenuRef = useRef<HTMLDivElement>(null);
   const profileWrapRef = useRef<HTMLDivElement>(null);
   const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -169,6 +171,44 @@ export function TradeHeader({
     };
   }, [accountOpen, positionAccountMenu]);
 
+  const positionNotifMenu = useCallback(() => {
+    const trigger = notifTriggerRef.current;
+    const menu = notifMenuRef.current;
+    if (!trigger || !menu) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const gap = 8;
+    const edge = 8;
+    const mobile = vw <= 900;
+    const menuWidth = mobile ? vw - edge * 2 : Math.min(320, vw - edge * 2);
+
+    const top = rect.bottom + gap;
+    let left = mobile ? edge : rect.right - menuWidth;
+    left = Math.max(edge, Math.min(left, vw - menuWidth - edge));
+
+    const maxHeight = Math.max(160, vh - top - edge);
+    menu.style.top = `${top}px`;
+    menu.style.left = `${left}px`;
+    menu.style.width = `${menuWidth}px`;
+    menu.style.right = "auto";
+    menu.style.maxHeight = `${maxHeight}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!notifOpen) return;
+    positionNotifMenu();
+    const raf = window.requestAnimationFrame(positionNotifMenu);
+    window.addEventListener("resize", positionNotifMenu);
+    window.addEventListener("scroll", positionNotifMenu, true);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", positionNotifMenu);
+      window.removeEventListener("scroll", positionNotifMenu, true);
+    };
+  }, [notifOpen, positionNotifMenu, notifications.length]);
+
   useEffect(() => {
     if (!accountOpen) return;
 
@@ -195,12 +235,27 @@ export function TradeHeader({
   }, [accountOpen, onToggleAccount]);
 
   useEffect(() => {
-    const handleClick = (event: MouseEvent) => {
+    if (!notifOpen) return;
+
+    const handleOutside = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (notifOpen && !notifRef.current?.contains(target)) onToggleNotif();
+      if (
+        notifWrapRef.current?.contains(target) ||
+        notifMenuRef.current?.contains(target)
+      ) {
+        return;
+      }
+      onToggleNotif();
     };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+
+    const timer = window.setTimeout(() => {
+      document.addEventListener("pointerdown", handleOutside);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("pointerdown", handleOutside);
+    };
   }, [notifOpen, onToggleNotif]);
 
   useEffect(() => {
@@ -259,11 +314,10 @@ export function TradeHeader({
     onCloseMobileNav();
   }
 
-  function handleOpenAccountMenu() {
+  function handleOpenSettings() {
+    onProfileOpenChange(false);
     onCloseMobileNav();
-    if (!accountOpen) {
-      onToggleAccount();
-    }
+    router.push("/trade/settings");
   }
 
   return (
@@ -410,8 +464,9 @@ export function TradeHeader({
             </span>
           </button>
 
-          <div className="dash-header-dropdown" ref={notifRef}>
+          <div className="dash-header-dropdown" ref={notifWrapRef}>
             <button
+              ref={notifTriggerRef}
               type="button"
               className={`dash-icon-btn${notifOpen ? " is-active" : ""}`}
               aria-label="Notifications"
@@ -423,28 +478,36 @@ export function TradeHeader({
                 <span className="dash-badge-dot">{Math.min(notifications.length, 9)}</span>
               )}
             </button>
-            {notifOpen && (
-              <div className="dash-header-menu dash-header-menu--wide dash-notif-menu">
-                <div className="dash-header-menu-head">
-                  <strong>Notifications</strong>
-                  {notifications.length > 0 && (
-                    <button type="button" className="dash-link-btn" onClick={onClearNotifications}>
-                      Clear
-                    </button>
+            {notifOpen &&
+              typeof document !== "undefined" &&
+              createPortal(
+                <div
+                  ref={notifMenuRef}
+                  className={`dash-account-menu-surface dash--${theme} dash-header-menu dash-header-menu--wide dash-notif-menu dash-header-menu--portal`}
+                  role="dialog"
+                  aria-label="Notifications"
+                >
+                  <div className="dash-header-menu-head">
+                    <strong>Notifications</strong>
+                    {notifications.length > 0 && (
+                      <button type="button" className="dash-link-btn" onClick={onClearNotifications}>
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  {notifications.length === 0 ? (
+                    <p className="dash-header-menu-empty">No notifications</p>
+                  ) : (
+                    notifications.map((item) => (
+                      <div key={item.id} className="dash-notif-item">
+                        <strong>{item.title}</strong>
+                        <span>{item.message}</span>
+                      </div>
+                    ))
                   )}
-                </div>
-                {notifications.length === 0 ? (
-                  <p className="dash-header-menu-empty">No notifications</p>
-                ) : (
-                  notifications.map((item) => (
-                    <div key={item.id} className="dash-notif-item">
-                      <strong>{item.title}</strong>
-                      <span>{item.message}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
+                </div>,
+                document.body,
+              )}
           </div>
 
           <div
@@ -514,7 +577,12 @@ export function TradeHeader({
                     <strong>$ {formatMoney(balance)}</strong>
                   </div>
                   <div className="dash-profile-menu-divider" />
-                  <button type="button" className="dash-profile-menu-item" role="menuitem">
+                  <button
+                    type="button"
+                    className="dash-profile-menu-item"
+                    role="menuitem"
+                    onClick={handleOpenSettings}
+                  >
                     <span className="dash-profile-menu-icon" aria-hidden>
                       ⚙
                     </span>
@@ -561,18 +629,10 @@ export function TradeHeader({
           userName={userName}
           userEmail={userEmail}
           theme={theme}
-          accountType={accountType}
-          demoBalance={demoBalance}
-          realBalance={realBalance}
           activeNav={activeNav}
           onClose={onCloseMobileNav}
           onNav={handleNavClick}
           onToggleTheme={onToggleTheme}
-          onOpenAccountMenu={handleOpenAccountMenu}
-          onSelectAccount={(type) => {
-            onSelectAccount(type);
-            onCloseMobileNav();
-          }}
         />
       </div>
 

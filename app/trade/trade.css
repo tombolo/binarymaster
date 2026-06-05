@@ -3459,17 +3459,8 @@ a.dash-mobile-nav-item {
     display: none;
   }
 
-  .dash-notif-menu {
-    position: fixed;
-    top: calc(var(--dash-header-h) + 8px);
-    right: 8px;
-    left: 8px;
-    bottom: auto;
-    width: auto;
-    max-width: none;
-    max-height: min(50vh, 360px);
-    overflow-y: auto;
-    z-index: 150;
+  .dash-notif-menu.dash-header-menu--portal {
+    z-index: 10000;
   }
 
   .dash-header-dropdown--desktop .dash-header-menu {
@@ -4928,4 +4919,207 @@ a.dash-mobile-nav-item {
 .dash-chat--light .dash-chat-compose input:focus {
   border-color: rgba(245, 197, 66, 0.45);
   box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.12);
+}
+
+/* Account settings */
+.dash-settings {
+  min-height: var(--dash-vh, 100dvh);
+  padding: 20px 16px 32px;
+  background: var(--dash-bg);
+  color: var(--dash-text);
+  font-family: var(--dash-font);
+}
+
+.dash-settings-head {
+  max-width: 720px;
+  margin: 0 auto 20px;
+}
+
+.dash-settings-back {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 12px;
+  color: var(--dash-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dash-settings-back:hover {
+  color: var(--dash-gold);
+}
+
+.dash-settings-head h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.dash-settings-head p {
+  margin: 0;
+  color: var(--dash-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dash-settings-grid {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.dash-settings-card {
+  padding: 16px;
+  border: 1px solid var(--dash-border);
+  border-radius: 12px;
+  background: var(--dash-panel);
+}
+
+.dash-settings-card h2 {
+  margin: 0 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dash-muted);
+}
+
+.dash-settings-form {
+  display: grid;
+  gap: 12px;
+}
+
+.dash-settings-field {
+  display: grid;
+  gap: 6px;
+}
+
+.dash-settings-field span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dash-muted);
+}
+
+.dash-settings-field input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--dash-border);
+  border-radius: 8px;
+  background: var(--dash-panel2);
+  color: var(--dash-text);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.dash-settings-field input:focus {
+  outline: none;
+  border-color: rgba(245, 197, 66, 0.45);
+}
+
+.dash-settings-field input:read-only {
+  color: var(--dash-muted);
+}
+
+.dash-settings-btn {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--dash-gold), var(--dash-gold2));
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dash-settings-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dash-settings-btn--secondary {
+  background: var(--dash-panel2);
+  border: 1px solid var(--dash-border);
+  color: var(--dash-text);
+}
+
+.dash-settings-verify {
+  display: grid;
+  gap: 12px;
+}
+
+.dash-settings-verify-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dash-settings-verify-row strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.dash-settings-verify-row p {
+  margin: 0;
+  color: var(--dash-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.dash-settings-badge {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 77, 109, 0.12);
+  color: var(--dash-red);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dash-settings-badge--ok {
+  background: rgba(0, 229, 160, 0.12);
+  color: var(--dash-green);
+}
+
+.dash-settings-verify-email {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dash-settings-status,
+.dash-settings-feedback {
+  max-width: 720px;
+  margin: 12px auto 0;
+  font-size: 13px;
+}
+
+.dash-settings-feedback--ok {
+  color: var(--dash-green);
+}
+
+.dash-settings-feedback--error {
+  color: var(--dash-red);
+}
+
+@media (max-width: 600px) {
+  .dash-settings {
+    padding: 16px 12px 28px;
+  }
+
+  .dash-settings-head h1 {
+    font-size: 20px;
+  }
+
+  .dash-settings-verify-row {
+    flex-direction: column;
+  }
 }
