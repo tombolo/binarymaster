@@ -211,7 +211,7 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
         ui.pushNotification("Auto trade stopped", message);
       }
     },
-    [ui],
+    [ui.pushNotification],
   );
 
   useEffect(() => {
@@ -220,7 +220,10 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
     }
   }, [tradeMode, stopAutoTrade]);
 
+  const prevTradeTypeRef = useRef(tradeType);
   useEffect(() => {
+    if (prevTradeTypeRef.current === tradeType) return;
+    prevTradeTypeRef.current = tradeType;
     if (autoTradeDirectionRef.current) {
       stopAutoTrade();
     }
@@ -387,32 +390,19 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
   // Define scheduleNextAutoTrade without useCallback to avoid stale closure in recursion
   const scheduleNextAutoTrade = (direction: Position["direction"]) => {
     const delay = contractDurationTicks * TICK_DURATION_MS + 80;
-    console.log("[auto-trade] scheduling next trade in", delay, "ms for direction:", direction);
-    
-    autoTradeTimerRef.current = setTimeout(() => {
-      console.log("[auto-trade] timeout fired for direction:", direction);
-      autoTradeTimerRef.current = null;
-      
-      // Check if we should still be trading
-      if (autoTradeDirectionRef.current !== direction) {
-        console.log("[auto-trade] direction changed, stopping");
-        return;
-      }
-      
-      if (tradeMode !== "auto") {
-        console.log("[auto-trade] mode changed to:", tradeMode);
-        return;
-      }
 
-      console.log("[auto-trade] executing trade...");
+    autoTradeTimerRef.current = setTimeout(() => {
+      autoTradeTimerRef.current = null;
+
+      if (autoTradeDirectionRef.current !== direction) return;
+      if (tradeMode !== "auto") return;
+
       if (!executeSingleTradeRef.current?.(direction, { notify: false, revealPositions: false })) {
-        console.log("[auto-trade] trade failed, stopping auto");
         stopAutoTrade("Trade could not be placed.");
         return;
       }
 
-      console.log("[auto-trade] trade placed, scheduling next...");
-      scheduleNextAutoTrade(direction);
+      scheduleNextAutoTradeRef.current?.(direction);
     }, delay);
   };
 

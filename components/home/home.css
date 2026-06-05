@@ -18,11 +18,17 @@
           --font-bd: var(--app-font-sans);
         }
 
-        html { scroll-behavior: smooth; }
+        html {
+          scroll-behavior: smooth;
+          overflow-x: clip;
+          max-width: 100%;
+        }
         body {
           background: var(--bg);
           color: var(--text);
           font-family: var(--font-bd);
+          overflow-x: clip;
+          max-width: 100%;
         }
 
         .home-header {

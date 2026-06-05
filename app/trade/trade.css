@@ -23,8 +23,10 @@
 
 body.dash-page {
   overflow: hidden;
+  overflow-x: clip;
   height: var(--dash-vh, 100dvh);
   min-height: var(--dash-vh, 100dvh);
+  max-width: 100%;
 }
 
 /* Pass Trades — trade platform (TagOption-style layout) */
@@ -1032,7 +1034,7 @@ body.dash-page {
   min-width: 0;
   min-height: 0;
   height: 100%;
-  overflow: visible;
+  overflow: hidden;
   background: var(--dash-bg);
   border-right: 1px solid var(--dash-border);
   transition: flex-grow var(--dash-panel-duration) var(--dash-panel-ease);
@@ -1052,16 +1054,17 @@ body.dash-page {
 
 .dash-volatility-box {
   position: relative;
-  flex: 0 1 auto;
-  max-width: min(280px, 42%);
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: min(280px, 58%);
   overflow: visible;
   z-index: 25;
 }
 
 .dash-live-box {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: min(520px, 56%);
+  max-width: min(520px, 42%);
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -1147,6 +1150,8 @@ body.dash-page {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
+  min-width: 0;
   padding: 8px 14px;
   border: 1px solid var(--dash-border);
   border-radius: 8px;
@@ -1157,6 +1162,8 @@ body.dash-page {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dash-market-menu {
@@ -2109,11 +2116,15 @@ body.dash-page {
   display: none;
   margin-left: auto;
   margin-right: 4px;
+  min-width: 0;
+  max-width: 140px;
   padding: 6px 10px 6px 12px;
   font-size: 13px;
   font-weight: 700;
   color: var(--dash-green);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: 1px solid rgba(245, 197, 66, 0.45);
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(245, 197, 66, 0.14), rgba(245, 197, 66, 0.06));
@@ -2783,14 +2794,16 @@ a.dash-mobile-nav-item {
   }
 
   .dash-header-left {
-    flex: 1;
+    flex: 1 1 auto;
     gap: 8px;
     min-width: 0;
+    overflow: hidden;
   }
 
   .dash-header-right {
     gap: 6px;
     flex-shrink: 0;
+    min-width: 0;
   }
 
   .dash-deposit-btn {
@@ -3027,7 +3040,8 @@ a.dash-mobile-nav-item {
   }
 
   .dash-live-box {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 0;
     max-width: 42%;
     padding: 6px 8px;
     gap: 6px;
@@ -3044,6 +3058,7 @@ a.dash-mobile-nav-item {
   .dash-asset-pill {
     padding: 6px 10px;
     font-size: 10px;
+    max-width: 100%;
   }
 
   .dash-live-box-badge {
@@ -3442,13 +3457,10 @@ a.dash-mobile-nav-item {
 @media (max-width: 480px) {
   .dash-header-balance-mobile {
     font-size: 12px;
-    max-width: 100px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    max-width: 96px;
   }
 
   .dash-asset-pill {
-    max-width: 100%;
     font-size: 11px;
   }
 
