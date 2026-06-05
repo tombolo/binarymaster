@@ -136,7 +136,6 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
     chartData,
     digitStats,
     lastDigit,
-    recentTicks,
     selectMarket,
     setTimeframe,
     subscribeContractQuote,
@@ -549,7 +548,9 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
             displayName={displayName}
             status={status}
             error={error}
-            recentTicks={recentTicks}
+            price={price}
+            priceChange={priceChange}
+            priceChangePct={priceChangePct}
             marketOpen={marketOpen}
             onMarketOpenChange={setMarketOpen}
             onSelectMarket={selectMarket}

@@ -10,12 +10,65 @@ type ChartMarketBarProps = {
   displayName: string;
   status: string;
   error: string | null;
-  recentTicks: number[];
+  price: number;
+  priceChange: number;
+  priceChangePct: number;
   marketOpen: boolean;
   onMarketOpenChange: (open: boolean) => void;
   onSelectMarket: (symbol: string) => void;
   formatPrice: (value: number) => string;
 };
+
+function MarketIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden>
+      <rect x="3" y="11" width="3" height="6" rx="0.75" fill="currentColor" />
+      <rect x="8.5" y="7" width="3" height="10" rx="0.75" fill="currentColor" />
+      <rect x="14" y="4" width="3" height="13" rx="0.75" fill="currentColor" />
+    </svg>
+  );
+}
+
+function TrendIcon({ up }: { up: boolean }) {
+  return (
+    <svg
+      className={`dash-market-selector-trend${up ? " dash-market-selector-trend--up" : " dash-market-selector-trend--down"}`}
+      viewBox="0 0 16 10"
+      fill="none"
+      aria-hidden
+    >
+      {up ? (
+        <path
+          d="M1 8 L5 4 L8 6 L15 1"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
+        <path
+          d="M1 2 L5 6 L8 4 L15 9"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  );
+}
+
+function formatChangeValue(value: number) {
+  return Math.abs(value).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function formatChangePct(value: number) {
+  const sign = value > 0 ? "+" : value < 0 ? "" : "";
+  return `${sign}${value.toFixed(2)}%`;
+}
 
 export function ChartMarketBar({
   markets,
@@ -23,13 +76,17 @@ export function ChartMarketBar({
   displayName,
   status,
   error,
-  recentTicks,
+  price,
+  priceChange,
+  priceChangePct,
   marketOpen,
   onMarketOpenChange,
   onSelectMarket,
   formatPrice,
 }: ChartMarketBarProps) {
   const marketRef = useRef<HTMLDivElement>(null);
+  const isUp = priceChange >= 0;
+  const connected = status === "connected" && price > 0;
 
   useEffect(() => {
     if (!marketOpen) return;
@@ -46,24 +103,52 @@ export function ChartMarketBar({
     };
   }, [marketOpen, onMarketOpenChange]);
 
-  const latestTick =
-    status === "connected" && recentTicks.length > 0
-      ? recentTicks[recentTicks.length - 1]
-      : null;
+  const statusLabel =
+    status === "connecting"
+      ? "Connecting…"
+      : status === "reconnecting"
+        ? "Reconnecting…"
+        : error || "Offline";
 
   return (
     <div className="dash-chart-head">
       <div className="dash-volatility-box" ref={marketRef}>
         <button
           type="button"
-          className="dash-asset-pill"
+          className={`dash-market-selector${marketOpen ? " is-open" : ""}`}
           onClick={() => onMarketOpenChange(!marketOpen)}
           aria-expanded={marketOpen}
           aria-haspopup="listbox"
+          aria-label={`${displayName} market selector`}
         >
-          {displayName}
-          <span className="dash-chevron">▾</span>
+          <span className="dash-market-selector-icon">
+            <MarketIcon />
+          </span>
+
+          <span className="dash-market-selector-body">
+            <span className="dash-market-selector-name">{displayName}</span>
+            <span className="dash-market-selector-live" aria-live="polite">
+              {connected ? (
+                <>
+                  <span className="dash-market-selector-price">{formatPrice(price)}</span>
+                  <span
+                    className={`dash-market-selector-change dash-market-selector-change--${isUp ? "up" : "down"}`}
+                  >
+                    {formatChangeValue(priceChange)} ({formatChangePct(priceChangePct)})
+                  </span>
+                  <TrendIcon up={isUp} />
+                </>
+              ) : (
+                <span className="dash-market-selector-status">{statusLabel}</span>
+              )}
+            </span>
+          </span>
+
+          <span className="dash-market-selector-chevron" aria-hidden>
+            ▾
+          </span>
         </button>
+
         {marketOpen && (
           <ul className="dash-market-menu" role="listbox" aria-label="Volatility markets">
             {markets.map((market) => (
@@ -82,35 +167,6 @@ export function ChartMarketBar({
             ))}
           </ul>
         )}
-      </div>
-
-      <div className="dash-live-box" aria-live="polite">
-        <span className="dash-live-box-badge">
-          <span className="dash-live-dot" aria-hidden />
-          Live
-        </span>
-        <div className="dash-live-ticks">
-          {latestTick != null ? (
-            <>
-              <span className="dash-live-tick-item dash-live-tick-item--current">
-                {formatPrice(latestTick)}
-              </span>
-              {recentTicks.slice(0, -1).map((tick, index) => (
-                <span key={`hist-${tick}-${index}`} className="dash-live-tick-item dash-live-tick-item--hist">
-                  {formatPrice(tick)}
-                </span>
-              ))}
-            </>
-          ) : (
-            <span className="dash-live-tick-item dash-live-tick-item--status">
-              {status === "connecting"
-                ? "Connecting…"
-                : status === "reconnecting"
-                  ? "Reconnecting…"
-                  : error || "Offline"}
-            </span>
-          )}
-        </div>
       </div>
     </div>
   );

@@ -1043,8 +1043,8 @@ body.dash-page {
 .dash-chart-head {
   display: flex;
   flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
+  align-items: stretch;
+  justify-content: flex-start;
   gap: 8px;
   min-width: 0;
   margin: 10px 14px;
@@ -1056,114 +1056,153 @@ body.dash-page {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
-  max-width: min(280px, 58%);
+  max-width: 100%;
   overflow: visible;
   z-index: 25;
 }
 
-.dash-live-box {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: min(520px, 42%);
-  margin-left: auto;
+.dash-market-selector {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
+  min-width: 0;
   padding: 8px 12px;
   border: 1px solid var(--dash-border);
-  border-radius: 8px;
-  background: var(--dash-panel);
-  overflow: hidden;
-}
-
-.dash-live-box-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dash-muted);
-}
-
-.dash-live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--dash-green);
-  box-shadow: 0 0 8px var(--dash-green);
-  animation: dashLivePulse 1.5s ease-in-out infinite;
-}
-
-@keyframes dashLivePulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(1.25);
-  }
-}
-
-.dash-live-ticks {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  overflow: hidden;
-}
-
-.dash-live-tick-item {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--dash-red);
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  padding: 0;
-  background: transparent;
-}
-
-.dash-live-tick-item--hist {
-  color: rgba(239, 68, 68, 0.55);
-}
-
-.dash-live-tick-item--current,
-.dash-live-tick-item:last-child:not(.dash-live-tick-item--status) {
-  color: var(--dash-red);
-  font-weight: 700;
-}
-
-.dash-live-tick-item--status {
-  background: transparent;
-  color: var(--dash-muted);
-  font-weight: 500;
-}
-
-.dash-asset-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  min-width: 0;
-  padding: 8px 14px;
-  border: 1px solid var(--dash-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--dash-panel);
   color: var(--dash-text);
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  text-align: left;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.dash-market-selector:hover,
+.dash-market-selector.is-open {
+  border-color: rgba(245, 197, 66, 0.35);
+  background: var(--dash-panel2);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+}
+
+.dash-market-selector-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(0, 229, 160, 0.1);
+  color: #00e5a0;
+}
+
+.dash-market-selector-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dash-market-selector-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-market-selector-name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--dash-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.dash-market-selector-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dash-market-selector-price {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dash-text);
+  letter-spacing: 0.01em;
+}
+
+.dash-market-selector-change {
+  flex-shrink: 1;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-market-selector-change--down {
+  color: var(--dash-red);
+}
+
+.dash-market-selector-change--up {
+  color: var(--dash-green);
+}
+
+.dash-market-selector-trend {
+  flex-shrink: 0;
+  width: 14px;
+  height: 9px;
+}
+
+.dash-market-selector-trend--down {
+  color: var(--dash-red);
+}
+
+.dash-market-selector-trend--up {
+  color: var(--dash-green);
+}
+
+.dash-market-selector-status {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dash-muted);
+}
+
+.dash-market-selector-chevron {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--dash-muted);
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.dash-market-selector.is-open .dash-market-selector-chevron {
+  transform: rotate(180deg);
+}
+
+.dash--light .dash-market-selector {
+  background: #ffffff;
+  border-color: var(--dash-border);
+}
+
+.dash--light .dash-market-selector:hover,
+.dash--light .dash-market-selector.is-open {
+  background: #f8fafc;
+  border-color: rgba(245, 197, 66, 0.4);
+}
+
+.dash--light .dash-market-selector-icon {
+  background: rgba(0, 229, 160, 0.12);
+  color: #059669;
 }
 
 .dash-market-menu {
@@ -3039,35 +3078,37 @@ a.dash-mobile-nav-item {
     min-width: 0;
   }
 
-  .dash-live-box {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 42%;
-    padding: 6px 8px;
-    gap: 6px;
+  .dash-market-selector {
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 9px;
   }
 
-  .dash-live-tick-item--hist {
-    display: none;
+  .dash-market-selector-icon {
+    width: 30px;
+    height: 30px;
   }
 
-  .dash-live-ticks {
-    justify-content: flex-end;
+  .dash-market-selector-icon svg {
+    width: 16px;
+    height: 16px;
   }
 
-  .dash-asset-pill {
-    padding: 6px 10px;
+  .dash-market-selector-name {
+    font-size: 11px;
+  }
+
+  .dash-market-selector-price {
+    font-size: 11px;
+  }
+
+  .dash-market-selector-change {
     font-size: 10px;
-    max-width: 100%;
   }
 
-  .dash-live-box-badge {
-    font-size: 8px;
-  }
-
-  .dash-live-tick-item {
-    font-size: 10px;
-    padding: 2px 4px;
+  .dash-market-selector-trend {
+    width: 12px;
+    height: 8px;
   }
 
   .dash-mobile-trading .dash-trade-actions {
@@ -3516,8 +3557,8 @@ a.dash-mobile-nav-item {
     max-width: 96px;
   }
 
-  .dash-asset-pill {
-    font-size: 11px;
+  .dash-market-selector-name {
+    font-size: 10px;
   }
 
   .dash-digits {
