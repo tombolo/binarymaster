@@ -57,8 +57,10 @@
 
         /* ── NAV ── */
         nav {
-          position: sticky;
+          position: fixed;
           top: 0;
+          left: 0;
+          right: 0;
           z-index: 100;
           background: rgba(4,8,16,0.92);
           backdrop-filter: blur(18px);
@@ -68,6 +70,9 @@
           display: flex;
           align-items: center;
           justify-content: space-between;
+        }
+        body {
+          padding-top: 70px;
         }
         .logo {
           display: flex;
@@ -2178,6 +2183,9 @@
 
 /* Tablet & mobile header */
 @media (max-width: 900px) {
+  body {
+    padding-top: 64px;
+  }
   nav {
     padding: 0 4%;
     height: 64px;
@@ -2205,12 +2213,11 @@
     box-shadow: -16px 0 48px rgba(0, 0, 0, 0.5);
     overflow-y: auto;
     transform: translateX(100%);
-    visibility: hidden;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s;
+    will-change: transform;
+    transition: transform 0.3s ease-out;
   }
   .nav-is-open .nav-menu {
     transform: translateX(0);
-    visibility: visible;
   }
   .nav-links {
     display: flex;
