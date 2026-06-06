@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AdminHeader } from "@/components/admin/AdminHeader";
+import { AdminLoadMore, AdminPanelToolbar } from "@/components/admin/AdminPanelToolbar";
 import type { AdminDepositRow, AdminStats, AdminUserRow } from "@/lib/admin/queries";
 import type { AdminWithdrawalRow } from "@/lib/payments/withdrawals";
 
 type Tab = "deposits" | "withdrawals" | "users";
+
+const PAGE_SIZE = 20;
+const SEARCH_DEBOUNCE_MS = 400;
 
 function formatDate(ms: number | null) {
   if (!ms) return "—";
@@ -26,14 +30,43 @@ function statusClass(status: string) {
   return `admin-badge admin-badge--${status}`;
 }
 
+function buildListUrl(path: string, params: Record<string, string | number>) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    search.set(key, String(value));
+  }
+  return `${path}?${search.toString()}`;
+}
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delayMs);
+    return () => window.clearTimeout(timer);
+  }, [value, delayMs]);
+
+  return debounced;
+}
+
 export function AdminDashboard() {
   const [tab, setTab] = useState<Tab>("deposits");
+
   const [depositFilter, setDepositFilter] = useState<"all" | "pending" | "completed" | "failed">(
     "all",
   );
   const [withdrawalFilter, setWithdrawalFilter] = useState<
     "all" | "pending" | "approved" | "rejected"
   >("pending");
+
+  const [depositSearch, setDepositSearch] = useState("");
+  const [withdrawalSearch, setWithdrawalSearch] = useState("");
+  const [userSearch, setUserSearch] = useState("");
+
+  const depositQuery = useDebouncedValue(depositSearch.trim(), SEARCH_DEBOUNCE_MS);
+  const withdrawalQuery = useDebouncedValue(withdrawalSearch.trim(), SEARCH_DEBOUNCE_MS);
+  const userQuery = useDebouncedValue(userSearch.trim(), SEARCH_DEBOUNCE_MS);
+
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [deposits, setDeposits] = useState<AdminDepositRow[]>([]);
   const [depositTotal, setDepositTotal] = useState(0);
@@ -41,70 +74,195 @@ export function AdminDashboard() {
   const [withdrawalTotal, setWithdrawalTotal] = useState(0);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [userTotal, setUserTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [listLoading, setListLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [actingOnId, setActingOnId] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const depositsRef = useRef(deposits);
+  const withdrawalsRef = useRef(withdrawals);
+  const usersRef = useRef(users);
+  depositsRef.current = deposits;
+  withdrawalsRef.current = withdrawals;
+  usersRef.current = users;
 
+  const loadStats = useCallback(async () => {
+    setStatsLoading(true);
     try {
-      const [statsRes, depositsRes, withdrawalsRes, usersRes] = await Promise.all([
-        fetch("/api/admin/stats", { credentials: "include" }),
-        fetch(`/api/admin/deposits?status=${depositFilter}&limit=100`, {
-          credentials: "include",
-        }),
-        fetch(`/api/admin/withdrawals?status=${withdrawalFilter}&limit=100`, {
-          credentials: "include",
-        }),
-        fetch("/api/admin/users?limit=100", { credentials: "include" }),
-      ]);
-
-      if (
-        statsRes.status === 401 ||
-        depositsRes.status === 401 ||
-        withdrawalsRes.status === 401 ||
-        usersRes.status === 401
-      ) {
+      const statsRes = await fetch("/api/admin/stats", { credentials: "include" });
+      if (statsRes.status === 401) {
         window.location.assign("/login");
         return;
       }
-
-      if (!statsRes.ok || !depositsRes.ok || !withdrawalsRes.ok || !usersRes.ok) {
-        setError("Unable to load admin data");
+      if (!statsRes.ok) {
+        setError("Unable to load admin stats");
         return;
       }
-
       const statsData = (await statsRes.json()) as { stats: AdminStats };
-      const depositsData = (await depositsRes.json()) as {
-        deposits: AdminDepositRow[];
-        total: number;
-      };
-      const withdrawalsData = (await withdrawalsRes.json()) as {
-        withdrawals: AdminWithdrawalRow[];
-        total: number;
-      };
-      const usersData = (await usersRes.json()) as { users: AdminUserRow[]; total: number };
-
       setStats(statsData.stats);
-      setDeposits(depositsData.deposits);
-      setDepositTotal(depositsData.total);
-      setWithdrawals(withdrawalsData.withdrawals);
-      setWithdrawalTotal(withdrawalsData.total);
-      setUsers(usersData.users);
-      setUserTotal(usersData.total);
     } catch {
-      setError("Unable to load admin data");
+      setError("Unable to load admin stats");
     } finally {
-      setLoading(false);
+      setStatsLoading(false);
     }
-  }, [depositFilter, withdrawalFilter]);
+  }, []);
+
+  const loadDeposits = useCallback(
+    async (append: boolean) => {
+      if (append) setLoadingMore(true);
+      else setListLoading(true);
+
+      try {
+        const offset = append ? depositsRef.current.length : 0;
+        const url = buildListUrl("/api/admin/deposits", {
+          status: depositFilter,
+          limit: PAGE_SIZE,
+          offset,
+          ...(depositQuery ? { q: depositQuery } : {}),
+        });
+        const response = await fetch(url, { credentials: "include" });
+        if (response.status === 401) {
+          window.location.assign("/login");
+          return;
+        }
+        if (!response.ok) {
+          setError("Unable to load deposits");
+          return;
+        }
+        const data = (await response.json()) as {
+          deposits: AdminDepositRow[];
+          total: number;
+        };
+        setDeposits((prev) => (append ? [...prev, ...data.deposits] : data.deposits));
+        setDepositTotal(data.total);
+      } catch {
+        setError("Unable to load deposits");
+      } finally {
+        if (append) setLoadingMore(false);
+        else setListLoading(false);
+      }
+    },
+    [depositFilter, depositQuery],
+  );
+
+  const loadWithdrawals = useCallback(
+    async (append: boolean) => {
+      if (append) setLoadingMore(true);
+      else setListLoading(true);
+
+      try {
+        const offset = append ? withdrawalsRef.current.length : 0;
+        const url = buildListUrl("/api/admin/withdrawals", {
+          status: withdrawalFilter,
+          limit: PAGE_SIZE,
+          offset,
+          ...(withdrawalQuery ? { q: withdrawalQuery } : {}),
+        });
+        const response = await fetch(url, { credentials: "include" });
+        if (response.status === 401) {
+          window.location.assign("/login");
+          return;
+        }
+        if (!response.ok) {
+          setError("Unable to load withdrawals");
+          return;
+        }
+        const data = (await response.json()) as {
+          withdrawals: AdminWithdrawalRow[];
+          total: number;
+        };
+        setWithdrawals((prev) => (append ? [...prev, ...data.withdrawals] : data.withdrawals));
+        setWithdrawalTotal(data.total);
+      } catch {
+        setError("Unable to load withdrawals");
+      } finally {
+        if (append) setLoadingMore(false);
+        else setListLoading(false);
+      }
+    },
+    [withdrawalFilter, withdrawalQuery],
+  );
+
+  const loadUsers = useCallback(
+    async (append: boolean) => {
+      if (append) setLoadingMore(true);
+      else setListLoading(true);
+
+      try {
+        const offset = append ? usersRef.current.length : 0;
+        const url = buildListUrl("/api/admin/users", {
+          limit: PAGE_SIZE,
+          offset,
+          ...(userQuery ? { q: userQuery } : {}),
+        });
+        const response = await fetch(url, { credentials: "include" });
+        if (response.status === 401) {
+          window.location.assign("/login");
+          return;
+        }
+        if (!response.ok) {
+          setError("Unable to load users");
+          return;
+        }
+        const data = (await response.json()) as { users: AdminUserRow[]; total: number };
+        setUsers((prev) => (append ? [...prev, ...data.users] : data.users));
+        setUserTotal(data.total);
+      } catch {
+        setError("Unable to load users");
+      } finally {
+        if (append) setLoadingMore(false);
+        else setListLoading(false);
+      }
+    },
+    [userQuery],
+  );
+
+  const refreshAll = useCallback(async () => {
+    setError("");
+    await loadStats();
+    if (tab === "deposits") await loadDeposits(false);
+    else if (tab === "withdrawals") await loadWithdrawals(false);
+    else await loadUsers(false);
+  }, [loadDeposits, loadStats, loadUsers, loadWithdrawals, tab]);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    void loadStats();
+  }, [loadStats]);
+
+  useEffect(() => {
+    void loadDeposits(false);
+  }, [depositFilter, depositQuery, loadDeposits]);
+
+  useEffect(() => {
+    if (tab !== "withdrawals") return;
+    void loadWithdrawals(false);
+  }, [tab, withdrawalFilter, withdrawalQuery, loadWithdrawals]);
+
+  useEffect(() => {
+    if (tab !== "users") return;
+    void loadUsers(false);
+  }, [tab, userQuery, loadUsers]);
+
+  useEffect(() => {
+    void Promise.all([
+      fetch(
+        buildListUrl("/api/admin/withdrawals", { status: withdrawalFilter, limit: 1 }),
+        { credentials: "include" },
+      )
+        .then((r) => r.json())
+        .then((d: { total?: number }) => {
+          if (typeof d.total === "number") setWithdrawalTotal(d.total);
+        }),
+      fetch(buildListUrl("/api/admin/users", { limit: 1 }), { credentials: "include" })
+        .then((r) => r.json())
+        .then((d: { total?: number }) => {
+          if (typeof d.total === "number") setUserTotal(d.total);
+        }),
+    ]).catch(() => undefined);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- tab badge counts only
 
   async function handleWithdrawalAction(id: string, action: "approve" | "reject") {
     setActingOnId(id);
@@ -121,7 +279,8 @@ export function AdminDashboard() {
         setError(data.error ?? "Unable to update withdrawal");
         return;
       }
-      await loadData();
+      await loadStats();
+      await loadWithdrawals(false);
     } catch {
       setError("Unable to update withdrawal");
     } finally {
@@ -139,12 +298,14 @@ export function AdminDashboard() {
     }
   }
 
+  const headerLoading = statsLoading || listLoading;
+
   return (
     <>
       <AdminHeader
-        onRefresh={() => void loadData()}
+        onRefresh={() => void refreshAll()}
         onLogout={() => void handleLogout()}
-        loading={loading}
+        loading={headerLoading}
         loggingOut={loggingOut}
       />
 
@@ -228,223 +389,283 @@ export function AdminDashboard() {
           </button>
         </div>
 
-        {loading ? (
-          <div className="admin-loading" role="status">
-            <span className="admin-spinner" aria-hidden />
-            Loading dashboard…
-          </div>
-        ) : tab === "deposits" ? (
+        {tab === "deposits" && (
           <section className="admin-panel" aria-label="Deposits">
             <div className="admin-panel-head">
               <h2 className="admin-panel-title">M-Pesa deposits</h2>
             </div>
-            <div className="admin-panel-toolbar">
-              <label className="admin-filter">
-                Status
-                <select
-                  value={depositFilter}
-                  onChange={(event) =>
-                    setDepositFilter(event.target.value as typeof depositFilter)
-                  }
-                >
-                  <option value="all">All</option>
-                  <option value="pending">Pending</option>
-                  <option value="completed">Completed</option>
-                  <option value="failed">Failed</option>
-                </select>
-              </label>
-            </div>
+            <AdminPanelToolbar
+              search={depositSearch}
+              onSearchChange={setDepositSearch}
+              searchPlaceholder="Search user, phone, receipt…"
+              filterLabel="Status"
+              filterValue={depositFilter}
+              onFilterChange={(value) =>
+                setDepositFilter(value as typeof depositFilter)
+              }
+              filterOptions={[
+                { value: "all", label: "All" },
+                { value: "pending", label: "Pending" },
+                { value: "completed", label: "Completed" },
+                { value: "failed", label: "Failed" },
+              ]}
+              showing={deposits.length}
+              total={depositTotal}
+            />
 
-            <div className="admin-table-wrap">
-              <table className="admin-table admin-table--responsive">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>User</th>
-                    <th>Phone</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th>Receipt</th>
-                    <th>Details</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {deposits.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="admin-empty">
-                        No deposits found
-                      </td>
-                    </tr>
-                  ) : (
-                    deposits.map((deposit) => (
-                      <tr key={deposit.id}>
-                        <td data-label="Date">{formatDate(deposit.createdAt)}</td>
-                        <td data-label="User">
-                          <div className="admin-cell-stack">
-                            <span>{deposit.userName ?? "Unknown"}</span>
-                            <span className="admin-muted">
-                              {deposit.userEmail ?? deposit.userId}
-                            </span>
-                          </div>
-                        </td>
-                        <td data-label="Phone">{deposit.phone}</td>
-                        <td data-label="Amount">
-                          <div className="admin-cell-stack">
-                            <span>{formatKes(deposit.amountKes)}</span>
-                            <span className="admin-muted">{formatUsd(deposit.amountUsd)}</span>
-                          </div>
-                        </td>
-                        <td data-label="Status">
-                          <span className={statusClass(deposit.status)}>{deposit.status}</span>
-                        </td>
-                        <td data-label="Receipt">{deposit.mpesaReceiptNumber ?? "—"}</td>
-                        <td data-label="Details" className="admin-muted">
-                          {deposit.resultDesc ?? "—"}
-                          {deposit.resultCode != null ? ` (${deposit.resultCode})` : ""}
-                        </td>
+            {listLoading && deposits.length === 0 ? (
+              <div className="admin-loading" role="status">
+                <span className="admin-spinner" aria-hidden />
+                Loading deposits…
+              </div>
+            ) : (
+              <>
+                <div className="admin-table-wrap">
+                  <table className="admin-table admin-table--responsive">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>User</th>
+                        <th>Phone</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Receipt</th>
+                        <th>Details</th>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    </thead>
+                    <tbody>
+                      {deposits.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="admin-empty">
+                            No deposits found
+                          </td>
+                        </tr>
+                      ) : (
+                        deposits.map((deposit) => (
+                          <tr key={deposit.id}>
+                            <td data-label="Date">{formatDate(deposit.createdAt)}</td>
+                            <td data-label="User">
+                              <div className="admin-cell-stack">
+                                <span>{deposit.userName ?? "Unknown"}</span>
+                                <span className="admin-muted">
+                                  {deposit.userEmail ?? deposit.userId}
+                                </span>
+                              </div>
+                            </td>
+                            <td data-label="Phone">{deposit.phone}</td>
+                            <td data-label="Amount">
+                              <div className="admin-cell-stack">
+                                <span>{formatKes(deposit.amountKes)}</span>
+                                <span className="admin-muted">{formatUsd(deposit.amountUsd)}</span>
+                              </div>
+                            </td>
+                            <td data-label="Status">
+                              <span className={statusClass(deposit.status)}>{deposit.status}</span>
+                            </td>
+                            <td data-label="Receipt">{deposit.mpesaReceiptNumber ?? "—"}</td>
+                            <td data-label="Details" className="admin-muted">
+                              {deposit.resultDesc ?? "—"}
+                              {deposit.resultCode != null ? ` (${deposit.resultCode})` : ""}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <AdminLoadMore
+                  showing={deposits.length}
+                  total={depositTotal}
+                  loading={loadingMore}
+                  onLoadMore={() => void loadDeposits(true)}
+                />
+              </>
+            )}
           </section>
-        ) : tab === "withdrawals" ? (
+        )}
+
+        {tab === "withdrawals" && (
           <section className="admin-panel" aria-label="Withdrawals">
             <div className="admin-panel-head">
               <h2 className="admin-panel-title">Withdrawal requests</h2>
             </div>
-            <div className="admin-panel-toolbar">
-              <label className="admin-filter">
-                Status
-                <select
-                  value={withdrawalFilter}
-                  onChange={(event) =>
-                    setWithdrawalFilter(event.target.value as typeof withdrawalFilter)
-                  }
-                >
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                  <option value="all">All</option>
-                </select>
-              </label>
-            </div>
+            <AdminPanelToolbar
+              search={withdrawalSearch}
+              onSearchChange={setWithdrawalSearch}
+              searchPlaceholder="Search user name, email, phone…"
+              filterLabel="Status"
+              filterValue={withdrawalFilter}
+              onFilterChange={(value) =>
+                setWithdrawalFilter(value as typeof withdrawalFilter)
+              }
+              filterOptions={[
+                { value: "pending", label: "Pending" },
+                { value: "approved", label: "Approved" },
+                { value: "rejected", label: "Rejected" },
+                { value: "all", label: "All" },
+              ]}
+              showing={withdrawals.length}
+              total={withdrawalTotal}
+            />
 
-            <div className="admin-table-wrap">
-              <table className="admin-table admin-table--responsive">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>User</th>
-                    <th>Phone</th>
-                    <th>Amount</th>
-                    <th>Balance</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {withdrawals.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="admin-empty">
-                        No withdrawal requests found
-                      </td>
-                    </tr>
-                  ) : (
-                    withdrawals.map((withdrawal) => (
-                      <tr key={withdrawal.id}>
-                        <td data-label="Date">{formatDate(withdrawal.createdAt)}</td>
-                        <td data-label="User">
-                          <div className="admin-cell-stack">
-                            <span>{withdrawal.userName ?? "Unknown"}</span>
-                            <span className="admin-muted">
-                              {withdrawal.userEmail ?? withdrawal.userId}
-                            </span>
-                          </div>
-                        </td>
-                        <td data-label="Phone">{withdrawal.phone ?? "—"}</td>
-                        <td data-label="Amount">{formatUsd(withdrawal.amount)}</td>
-                        <td data-label="Balance">{formatUsd(withdrawal.userRealBalance)}</td>
-                        <td data-label="Status">
-                          <span className={statusClass(withdrawal.status)}>{withdrawal.status}</span>
-                        </td>
-                        <td data-label="Actions">
-                          {withdrawal.status === "pending" ? (
-                            <div className="admin-row-actions">
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn--approve"
-                                disabled={actingOnId === withdrawal.id}
-                                onClick={() =>
-                                  void handleWithdrawalAction(withdrawal.id, "approve")
-                                }
-                              >
-                                {actingOnId === withdrawal.id ? "…" : "Approve"}
-                              </button>
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn--reject"
-                                disabled={actingOnId === withdrawal.id}
-                                onClick={() =>
-                                  void handleWithdrawalAction(withdrawal.id, "reject")
-                                }
-                              >
-                                Reject
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="admin-muted">
-                              {formatDate(withdrawal.processedAt)}
-                            </span>
-                          )}
-                        </td>
+            {listLoading && withdrawals.length === 0 ? (
+              <div className="admin-loading" role="status">
+                <span className="admin-spinner" aria-hidden />
+                Loading withdrawals…
+              </div>
+            ) : (
+              <>
+                <div className="admin-table-wrap">
+                  <table className="admin-table admin-table--responsive">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>User</th>
+                        <th>Phone</th>
+                        <th>Amount</th>
+                        <th>Balance</th>
+                        <th>Status</th>
+                        <th>Actions</th>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    </thead>
+                    <tbody>
+                      {withdrawals.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="admin-empty">
+                            No withdrawal requests found
+                          </td>
+                        </tr>
+                      ) : (
+                        withdrawals.map((withdrawal) => (
+                          <tr key={withdrawal.id}>
+                            <td data-label="Date">{formatDate(withdrawal.createdAt)}</td>
+                            <td data-label="User">
+                              <div className="admin-cell-stack">
+                                <span>{withdrawal.userName ?? "Unknown"}</span>
+                                <span className="admin-muted">
+                                  {withdrawal.userEmail ?? withdrawal.userId}
+                                </span>
+                              </div>
+                            </td>
+                            <td data-label="Phone">{withdrawal.phone ?? "—"}</td>
+                            <td data-label="Amount">{formatUsd(withdrawal.amount)}</td>
+                            <td data-label="Balance">{formatUsd(withdrawal.userRealBalance)}</td>
+                            <td data-label="Status">
+                              <span className={statusClass(withdrawal.status)}>
+                                {withdrawal.status}
+                              </span>
+                            </td>
+                            <td data-label="Actions">
+                              {withdrawal.status === "pending" ? (
+                                <div className="admin-row-actions">
+                                  <button
+                                    type="button"
+                                    className="admin-btn admin-btn--approve"
+                                    disabled={actingOnId === withdrawal.id}
+                                    onClick={() =>
+                                      void handleWithdrawalAction(withdrawal.id, "approve")
+                                    }
+                                  >
+                                    {actingOnId === withdrawal.id ? "…" : "Approve"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="admin-btn admin-btn--reject"
+                                    disabled={actingOnId === withdrawal.id}
+                                    onClick={() =>
+                                      void handleWithdrawalAction(withdrawal.id, "reject")
+                                    }
+                                  >
+                                    Reject
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="admin-muted">
+                                  {formatDate(withdrawal.processedAt)}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <AdminLoadMore
+                  showing={withdrawals.length}
+                  total={withdrawalTotal}
+                  loading={loadingMore}
+                  onLoadMore={() => void loadWithdrawals(true)}
+                />
+              </>
+            )}
           </section>
-        ) : (
+        )}
+
+        {tab === "users" && (
           <section className="admin-panel" aria-label="Users">
             <div className="admin-panel-head">
               <h2 className="admin-panel-title">User accounts</h2>
             </div>
-            <div className="admin-table-wrap">
-              <table className="admin-table admin-table--responsive">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Real balance</th>
-                    <th>Demo balance</th>
-                    <th>Joined</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="admin-empty">
-                        No users found
-                      </td>
-                    </tr>
-                  ) : (
-                    users.map((user) => (
-                      <tr key={user.id}>
-                        <td data-label="Name">{user.name}</td>
-                        <td data-label="Email">{user.email}</td>
-                        <td data-label="Phone">{user.phone ?? "—"}</td>
-                        <td data-label="Real balance">{formatUsd(user.realBalance)}</td>
-                        <td data-label="Demo balance">{formatUsd(user.demoBalance)}</td>
-                        <td data-label="Joined">{new Date(user.createdAt).toLocaleString()}</td>
+            <AdminPanelToolbar
+              search={userSearch}
+              onSearchChange={setUserSearch}
+              searchPlaceholder="Search name, email, phone…"
+              showing={users.length}
+              total={userTotal}
+            />
+
+            {listLoading && users.length === 0 ? (
+              <div className="admin-loading" role="status">
+                <span className="admin-spinner" aria-hidden />
+                Loading users…
+              </div>
+            ) : (
+              <>
+                <div className="admin-table-wrap">
+                  <table className="admin-table admin-table--responsive">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Real balance</th>
+                        <th>Demo balance</th>
+                        <th>Joined</th>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    </thead>
+                    <tbody>
+                      {users.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="admin-empty">
+                            No users found
+                          </td>
+                        </tr>
+                      ) : (
+                        users.map((user) => (
+                          <tr key={user.id}>
+                            <td data-label="Name">{user.name}</td>
+                            <td data-label="Email">{user.email}</td>
+                            <td data-label="Phone">{user.phone ?? "—"}</td>
+                            <td data-label="Real balance">{formatUsd(user.realBalance)}</td>
+                            <td data-label="Demo balance">{formatUsd(user.demoBalance)}</td>
+                            <td data-label="Joined">
+                              {new Date(user.createdAt).toLocaleString()}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <AdminLoadMore
+                  showing={users.length}
+                  total={userTotal}
+                  loading={loadingMore}
+                  onLoadMore={() => void loadUsers(true)}
+                />
+              </>
+            )}
           </section>
         )}
       </main>

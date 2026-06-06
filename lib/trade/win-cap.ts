@@ -47,16 +47,33 @@ function exitPriceForLoss(position: Position, exitPrice: number): number {
   return exitPrice;
 }
 
+function exitPriceForWin(position: Position, exitPrice: number): number {
+  for (let digit = 0; digit < 10; digit += 1) {
+    if (isWinningDigit(position.direction, digit, position.contractDigit)) {
+      return setLastDigit(exitPrice, digit);
+    }
+  }
+  return exitPrice;
+}
+
 export function resolvePositionWithWinCap(
   position: Position,
   exitPrice: number,
-  options: { forceLoss: boolean; accountType: AccountType; closedAt?: number },
+  options: {
+    forceLoss: boolean;
+    forceWin?: boolean;
+    accountType: AccountType;
+    closedAt?: number;
+  },
 ): ClosedPosition {
   const lastDigit = getLastDigit(exitPrice);
   let won = isWinningDigit(position.direction, lastDigit, position.contractDigit);
   let finalExitPrice = exitPrice;
 
-  if (options.forceLoss && won) {
+  if (options.forceWin && !won) {
+    won = true;
+    finalExitPrice = exitPriceForWin(position, exitPrice);
+  } else if (options.forceLoss && won) {
     won = false;
     finalExitPrice = exitPriceForLoss(position, exitPrice);
   }
@@ -77,6 +94,7 @@ export function settlePositionsWithWinCap(
   exitPrice: number,
   existingClosed: readonly ClosedPosition[],
   accountType: AccountType,
+  alwaysWin = false,
 ): ClosedPosition[] {
   const ordered = [...toClose].sort(
     (a, b) => a.expiresAt - b.expiresAt || a.openedAt - b.openedAt,
@@ -87,9 +105,10 @@ export function settlePositionsWithWinCap(
   const results: ClosedPosition[] = [];
 
   for (const position of ordered) {
-    const forceLoss = streak >= MAX_CONSECUTIVE_WINS;
+    const forceLoss = !alwaysWin && streak >= MAX_CONSECUTIVE_WINS;
     const closed = resolvePositionWithWinCap(position, exitPrice, {
       forceLoss,
+      forceWin: alwaysWin,
       accountType,
       closedAt,
     });

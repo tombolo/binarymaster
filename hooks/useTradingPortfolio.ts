@@ -7,6 +7,7 @@ import type { ContractQuote } from "@/lib/deriv/proposal";
 import type { AccountType } from "@/lib/account/types";
 import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/trade/portfolio";
 import { emptySessionStats, sessionStatsFromClosed } from "@/lib/trade/portfolio";
+import { hasAlwaysWinTrades } from "@/lib/auth/privileged-users";
 import { settlePositionsWithWinCap } from "@/lib/trade/win-cap";
 import { mpesaFailureMessage } from "@/lib/mpesa/user-messages";
 
@@ -58,7 +59,8 @@ export type PlaceTradeInput = {
   durationTicks: number;
 };
 
-export function useTradingPortfolio() {
+export function useTradingPortfolio(userEmail?: string) {
+  const alwaysWinTrades = userEmail ? hasAlwaysWinTrades(userEmail) : false;
   const [accountType, setAccountType] = useState<AccountType>("demo");
   const [openPositions, setOpenPositions] = useState<Position[]>([]);
   const [closedPositions, setClosedPositions] = useState<ClosedPosition[]>([]);
@@ -441,6 +443,12 @@ export function useTradingPortfolio() {
 
         if (data.transaction) {
           setTransactions((prev) => [data.transaction!, ...prev]);
+          if (data.transaction.status === "completed") {
+            skipRealSyncRef.current = true;
+            setRealBalance((prev) =>
+              Math.max(0, Math.round((prev - data.transaction!.amount) * 100) / 100),
+            );
+          }
         }
 
         return {
@@ -501,7 +509,13 @@ export function useTradingPortfolio() {
 
         setClosedPositions((existing) => {
           const accountType = accountTypeRef.current;
-          const closed = settlePositionsWithWinCap(toClose, currentPrice, existing, accountType);
+          const closed = settlePositionsWithWinCap(
+            toClose,
+            currentPrice,
+            existing,
+            accountType,
+            alwaysWinTrades,
+          );
           const orderedForList = [...closed].reverse();
 
           void persistClosedTrades(accountType, closed);
@@ -518,7 +532,7 @@ export function useTradingPortfolio() {
         return prev.filter((p) => p.expiresAt > now);
       });
     },
-    [adjustActiveBalance],
+    [adjustActiveBalance, alwaysWinTrades],
   );
 
   const resetDemoBalance = useCallback(async (): Promise<{ ok: true } | { ok: false; error: string }> => {

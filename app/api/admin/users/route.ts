@@ -9,10 +9,11 @@ export async function GET(request: Request) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const limit = Number(searchParams.get("limit") ?? "50");
+    const limit = Number(searchParams.get("limit") ?? "20");
     const offset = Number(searchParams.get("offset") ?? "0");
+    const search = searchParams.get("q") ?? "";
 
-    const result = await listAdminUsers({ limit, offset });
+    const result = await listAdminUsers({ limit, offset, search });
     return NextResponse.json(result);
   } catch (error) {
     console.error("[admin/users]", error);

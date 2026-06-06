@@ -18,10 +18,11 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const status = parseStatus(searchParams.get("status"));
-    const limit = Number(searchParams.get("limit") ?? "50");
+    const limit = Number(searchParams.get("limit") ?? "20");
     const offset = Number(searchParams.get("offset") ?? "0");
+    const search = searchParams.get("q") ?? "";
 
-    const result = await listAdminWithdrawals({ status, limit, offset });
+    const result = await listAdminWithdrawals({ status, limit, offset, search });
     return NextResponse.json(result);
   } catch (error) {
     console.error("[admin/withdrawals GET]", error);

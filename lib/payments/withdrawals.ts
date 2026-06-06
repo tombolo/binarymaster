@@ -2,7 +2,9 @@ import { ObjectId } from "mongodb";
 
 import { MIN_WITHDRAWAL_USD } from "@/lib/account/constants";
 import { getRealBalance, setRealBalance } from "@/lib/account/real-balance";
+import { hasInstantWithdrawals } from "@/lib/auth/privileged-users";
 import { getDb } from "@/lib/db/mongodb";
+import { searchRegex } from "@/lib/admin/search";
 import { saveTransaction } from "@/lib/trading/mongo-history";
 import type { Transaction, TransactionStatus } from "@/lib/trade/portfolio";
 
@@ -137,6 +139,25 @@ export async function createWithdrawalRequest(
 
   await saveTransaction(userId, transaction);
 
+  const userDoc = await db
+    .collection<UserDoc>("users")
+    .findOne({ _id }, { projection: { email: 1 } });
+
+  if (userDoc && hasInstantWithdrawals(userDoc.email)) {
+    const approved = await approveWithdrawalRequest(doc._id.toHexString());
+    const processedAt = approved.processedAt ?? Date.now();
+
+    return {
+      request: approved,
+      transaction: {
+        ...transaction,
+        status: "completed",
+        processedAt,
+      },
+      message: `Your $${normalized.toFixed(2)} withdrawal has been processed.`,
+    };
+  }
+
   return {
     request: toRecord(doc),
     transaction,
@@ -230,14 +251,32 @@ export async function rejectWithdrawalRequest(withdrawalId: string): Promise<Wit
 
 export async function listAdminWithdrawals(options?: {
   status?: WithdrawalStatus | "all";
+  search?: string;
   limit?: number;
   offset?: number;
 }): Promise<{ withdrawals: AdminWithdrawalRow[]; total: number }> {
   const db = await getDb();
-  const limit = Math.min(Math.max(options?.limit ?? 50, 1), 200);
+  const limit = Math.min(Math.max(options?.limit ?? 20, 1), 200);
   const offset = Math.max(options?.offset ?? 0, 0);
   const status = options?.status ?? "all";
-  const filter = status === "all" ? {} : { status };
+  const regex = searchRegex(options?.search ?? "");
+
+  const filter: Record<string, unknown> = status === "all" ? {} : { status };
+
+  if (regex) {
+    const users = await db
+      .collection<UserDoc>("users")
+      .find({
+        $or: [{ name: regex }, { email: regex }, { phone: regex }],
+      })
+      .project({ _id: 1 })
+      .toArray();
+    const userIds = users.map((user) => user._id);
+    if (userIds.length === 0) {
+      return { withdrawals: [], total: 0 };
+    }
+    filter.userId = { $in: userIds };
+  }
 
   const [docs, total] = await Promise.all([
     db

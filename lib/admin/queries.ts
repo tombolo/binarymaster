@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 
 import { getDb } from "@/lib/db/mongodb";
+import { searchRegex } from "@/lib/admin/search";
 import { countPendingWithdrawals } from "@/lib/payments/withdrawals";
 import type { MpesaDepositStatus } from "@/lib/payments/mpesa-deposits";
 
@@ -68,18 +69,44 @@ type UserDoc = {
   createdAt: Date;
 };
 
+async function matchingUserIds(search: string): Promise<ObjectId[]> {
+  const regex = searchRegex(search);
+  if (!regex) return [];
+
+  const db = await getDb();
+  const users = await db
+    .collection<UserDoc>(USERS_COLLECTION)
+    .find({
+      $or: [{ name: regex }, { email: regex }, { phone: regex }],
+    })
+    .project({ _id: 1 })
+    .toArray();
+
+  return users.map((user) => user._id);
+}
+
 export async function listAdminDeposits(options?: {
   status?: MpesaDepositStatus | "all";
+  search?: string;
   limit?: number;
   offset?: number;
 }): Promise<{ deposits: AdminDepositRow[]; total: number }> {
   const db = await getDb();
-  const limit = Math.min(Math.max(options?.limit ?? 50, 1), 200);
+  const limit = Math.min(Math.max(options?.limit ?? 20, 1), 200);
   const offset = Math.max(options?.offset ?? 0, 0);
   const status = options?.status ?? "all";
+  const regex = searchRegex(options?.search ?? "");
 
-  const filter =
-    status === "all" ? {} : { status };
+  const filter: Record<string, unknown> = status === "all" ? {} : { status };
+
+  if (regex) {
+    const userIds = await matchingUserIds(options?.search ?? "");
+    const orClause: Record<string, unknown>[] = [{ phone: regex }, { mpesaReceiptNumber: regex }];
+    if (userIds.length > 0) {
+      orClause.push({ userId: { $in: userIds } });
+    }
+    filter.$or = orClause;
+  }
 
   const [docs, total] = await Promise.all([
     db
@@ -127,22 +154,28 @@ export async function listAdminDeposits(options?: {
 }
 
 export async function listAdminUsers(options?: {
+  search?: string;
   limit?: number;
   offset?: number;
 }): Promise<{ users: AdminUserRow[]; total: number }> {
   const db = await getDb();
-  const limit = Math.min(Math.max(options?.limit ?? 50, 1), 200);
+  const limit = Math.min(Math.max(options?.limit ?? 20, 1), 200);
   const offset = Math.max(options?.offset ?? 0, 0);
+  const regex = searchRegex(options?.search ?? "");
+
+  const filter: Record<string, unknown> = regex
+    ? { $or: [{ name: regex }, { email: regex }, { phone: regex }] }
+    : {};
 
   const [docs, total] = await Promise.all([
     db
       .collection<UserDoc>(USERS_COLLECTION)
-      .find({})
+      .find(filter)
       .sort({ createdAt: -1 })
       .skip(offset)
       .limit(limit)
       .toArray(),
-    db.collection(USERS_COLLECTION).countDocuments({}),
+    db.collection(USERS_COLLECTION).countDocuments(filter),
   ]);
 
   const users: AdminUserRow[] = docs.map((doc) => ({

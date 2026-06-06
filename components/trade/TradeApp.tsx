@@ -88,7 +88,7 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
   const scheduleNextAutoTradeRef = useRef<(direction: Position["direction"]) => void | null>(null);
 
   const ui = useTradeUi(initialTheme);
-  const portfolio = useTradingPortfolio();
+  const portfolio = useTradingPortfolio(user.email);
   const [mpesaConfigured, setMpesaConfigured] = useState(false);
   const [mpesaEnv, setMpesaEnv] = useState<"sandbox" | "production">("production");
   const [mpesaKesPerUsd, setMpesaKesPerUsd] = useState(130);
