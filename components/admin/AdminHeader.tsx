@@ -26,7 +26,7 @@ export function AdminHeader({ onRefresh, onLogout, loading, loggingOut }: AdminH
         <div className="admin-topbar-meta">
           <span className="admin-ops-badge">
             <span className="admin-ops-dot" aria-hidden />
-            Operations
+            <span className="admin-ops-label">Operations</span>
           </span>
         </div>
 

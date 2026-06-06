@@ -256,7 +256,7 @@ export function AdminDashboard() {
             </div>
 
             <div className="admin-table-wrap">
-              <table className="admin-table">
+              <table className="admin-table admin-table--responsive">
                 <thead>
                   <tr>
                     <th>Date</th>
@@ -278,8 +278,8 @@ export function AdminDashboard() {
                   ) : (
                     deposits.map((deposit) => (
                       <tr key={deposit.id}>
-                        <td>{formatDate(deposit.createdAt)}</td>
-                        <td>
+                        <td data-label="Date">{formatDate(deposit.createdAt)}</td>
+                        <td data-label="User">
                           <div className="admin-cell-stack">
                             <span>{deposit.userName ?? "Unknown"}</span>
                             <span className="admin-muted">
@@ -287,18 +287,18 @@ export function AdminDashboard() {
                             </span>
                           </div>
                         </td>
-                        <td>{deposit.phone}</td>
-                        <td>
+                        <td data-label="Phone">{deposit.phone}</td>
+                        <td data-label="Amount">
                           <div className="admin-cell-stack">
                             <span>{formatKes(deposit.amountKes)}</span>
                             <span className="admin-muted">{formatUsd(deposit.amountUsd)}</span>
                           </div>
                         </td>
-                        <td>
+                        <td data-label="Status">
                           <span className={statusClass(deposit.status)}>{deposit.status}</span>
                         </td>
-                        <td>{deposit.mpesaReceiptNumber ?? "—"}</td>
-                        <td className="admin-muted">
+                        <td data-label="Receipt">{deposit.mpesaReceiptNumber ?? "—"}</td>
+                        <td data-label="Details" className="admin-muted">
                           {deposit.resultDesc ?? "—"}
                           {deposit.resultCode != null ? ` (${deposit.resultCode})` : ""}
                         </td>
@@ -332,7 +332,7 @@ export function AdminDashboard() {
             </div>
 
             <div className="admin-table-wrap">
-              <table className="admin-table">
+              <table className="admin-table admin-table--responsive">
                 <thead>
                   <tr>
                     <th>Date</th>
@@ -354,8 +354,8 @@ export function AdminDashboard() {
                   ) : (
                     withdrawals.map((withdrawal) => (
                       <tr key={withdrawal.id}>
-                        <td>{formatDate(withdrawal.createdAt)}</td>
-                        <td>
+                        <td data-label="Date">{formatDate(withdrawal.createdAt)}</td>
+                        <td data-label="User">
                           <div className="admin-cell-stack">
                             <span>{withdrawal.userName ?? "Unknown"}</span>
                             <span className="admin-muted">
@@ -363,13 +363,13 @@ export function AdminDashboard() {
                             </span>
                           </div>
                         </td>
-                        <td>{withdrawal.phone ?? "—"}</td>
-                        <td>{formatUsd(withdrawal.amount)}</td>
-                        <td>{formatUsd(withdrawal.userRealBalance)}</td>
-                        <td>
+                        <td data-label="Phone">{withdrawal.phone ?? "—"}</td>
+                        <td data-label="Amount">{formatUsd(withdrawal.amount)}</td>
+                        <td data-label="Balance">{formatUsd(withdrawal.userRealBalance)}</td>
+                        <td data-label="Status">
                           <span className={statusClass(withdrawal.status)}>{withdrawal.status}</span>
                         </td>
-                        <td>
+                        <td data-label="Actions">
                           {withdrawal.status === "pending" ? (
                             <div className="admin-row-actions">
                               <button
@@ -412,7 +412,7 @@ export function AdminDashboard() {
               <h2 className="admin-panel-title">User accounts</h2>
             </div>
             <div className="admin-table-wrap">
-              <table className="admin-table">
+              <table className="admin-table admin-table--responsive">
                 <thead>
                   <tr>
                     <th>Name</th>
@@ -433,12 +433,12 @@ export function AdminDashboard() {
                   ) : (
                     users.map((user) => (
                       <tr key={user.id}>
-                        <td>{user.name}</td>
-                        <td>{user.email}</td>
-                        <td>{user.phone ?? "—"}</td>
-                        <td>{formatUsd(user.realBalance)}</td>
-                        <td>{formatUsd(user.demoBalance)}</td>
-                        <td>{new Date(user.createdAt).toLocaleString()}</td>
+                        <td data-label="Name">{user.name}</td>
+                        <td data-label="Email">{user.email}</td>
+                        <td data-label="Phone">{user.phone ?? "—"}</td>
+                        <td data-label="Real balance">{formatUsd(user.realBalance)}</td>
+                        <td data-label="Demo balance">{formatUsd(user.demoBalance)}</td>
+                        <td data-label="Joined">{new Date(user.createdAt).toLocaleString()}</td>
                       </tr>
                     ))
                   )}
