@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEMO_STARTING_BALANCE } from "@/lib/account/constants";
-import { contractDigitForDirection, isWinningDigit, type TradeBarriers } from "@/lib/deriv/contracts";
+import { contractDigitForDirection, type TradeBarriers } from "@/lib/deriv/contracts";
 import type { ContractQuote } from "@/lib/deriv/proposal";
 import type { AccountType } from "@/lib/account/types";
 import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/trade/portfolio";
 import { emptySessionStats, sessionStatsFromClosed } from "@/lib/trade/portfolio";
-import { getLastDigit } from "@/lib/deriv/digits";
+import { settlePositionsWithWinCap } from "@/lib/trade/win-cap";
 import { mpesaFailureMessage } from "@/lib/mpesa/user-messages";
 
 /** Simulated contract length per tick (matches UI duration presets). */
@@ -488,19 +488,6 @@ export function useTradingPortfolio() {
     [adjustActiveBalance, balanceReady],
   );
 
-  const resolvePosition = useCallback((position: Position, exitPrice: number): ClosedPosition => {
-    const lastDigit = getLastDigit(exitPrice);
-    const won = isWinningDigit(position.direction, lastDigit, position.contractDigit);
-    const profit = won ? position.winPayout - position.stake : -position.stake;
-
-    return {
-      ...position,
-      exitPrice,
-      profit,
-      closedAt: Date.now(),
-    };
-  }, []);
-
   const settleExpired = useCallback(
     (currentPrice: number) => {
       const now = Date.now();
@@ -508,20 +495,26 @@ export function useTradingPortfolio() {
         const toClose = prev.filter((p) => p.expiresAt <= now);
         if (toClose.length === 0) return prev;
 
-        const closed = toClose.map((p) => resolvePosition(p, currentPrice));
-        setClosedPositions((c) => [...closed, ...c]);
-        void persistClosedTrades(accountTypeRef.current, closed);
+        setClosedPositions((existing) => {
+          const accountType = accountTypeRef.current;
+          const closed = settlePositionsWithWinCap(toClose, currentPrice, existing, accountType);
+          const orderedForList = [...closed].reverse();
 
-        for (const p of closed) {
-          if (p.profit > 0) {
-            adjustActiveBalance((b) => b + p.winPayout);
+          void persistClosedTrades(accountType, closed);
+
+          for (const p of closed) {
+            if (p.profit > 0) {
+              adjustActiveBalance((b) => b + p.winPayout);
+            }
           }
-        }
+
+          return [...orderedForList, ...existing];
+        });
 
         return prev.filter((p) => p.expiresAt > now);
       });
     },
-    [adjustActiveBalance, resolvePosition],
+    [adjustActiveBalance],
   );
 
   const resetDemoBalance = useCallback(async (): Promise<{ ok: true } | { ok: false; error: string }> => {

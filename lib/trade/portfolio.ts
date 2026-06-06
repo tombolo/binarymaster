@@ -1,3 +1,5 @@
+import type { AccountType } from "@/lib/account/types";
+
 export type Position = {
   id: string;
   symbol: string;
@@ -23,6 +25,8 @@ export type ClosedPosition = Position & {
   exitPrice: number;
   profit: number;
   closedAt: number;
+  /** Demo vs real — used for win-streak limits per account. */
+  accountType?: AccountType;
 };
 
 export type Transaction = {

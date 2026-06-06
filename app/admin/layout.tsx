@@ -8,5 +8,12 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return <div className="admin-shell">{children}</div>;
+  return (
+    <div className="admin-shell">
+      <div className="admin-grid-bg" aria-hidden />
+      <div className="admin-glow admin-glow--left" aria-hidden />
+      <div className="admin-glow admin-glow--right" aria-hidden />
+      {children}
+    </div>
+  );
 }

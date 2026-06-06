@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { AdminHeader } from "@/components/admin/AdminHeader";
 import type { AdminDepositRow, AdminStats, AdminUserRow } from "@/lib/admin/queries";
 
 type Tab = "deposits" | "users";
@@ -94,189 +96,214 @@ export function AdminDashboard() {
   }
 
   return (
-    <div className="admin-page">
-      <header className="admin-header">
-        <div>
-          <p className="admin-kicker">Pass Trades</p>
-          <h1>Admin dashboard</h1>
-          <p className="admin-subtitle">Deposits, balances, and account overview</p>
-        </div>
-        <div className="admin-header-actions">
+    <>
+      <AdminHeader
+        onRefresh={() => void loadData()}
+        onLogout={() => void handleLogout()}
+        loading={loading}
+        loggingOut={loggingOut}
+      />
+
+      <main className="admin-page">
+        <section className="admin-hero">
+          <p className="admin-hero-eyebrow">Pass Trades · Back office</p>
+          <h1>
+            <em>Admin</em> dashboard
+          </h1>
+          <p className="admin-hero-sub">
+            Monitor M-Pesa deposits, track user balances, and keep an eye on platform activity —
+            all in one place.
+          </p>
+        </section>
+
+        {error && <div className="admin-error">{error}</div>}
+
+        {stats && (
+          <section className="admin-stats" aria-label="Overview statistics">
+            <article className="admin-stat-card">
+              <span className="admin-stat-icon" aria-hidden>
+                👥
+              </span>
+              <span className="admin-stat-label">Registered users</span>
+              <strong className="admin-stat-value">{stats.totalUsers}</strong>
+            </article>
+            <article className="admin-stat-card">
+              <span className="admin-stat-icon" aria-hidden>
+                💰
+              </span>
+              <span className="admin-stat-label">Total real balance</span>
+              <strong className="admin-stat-value">{formatUsd(stats.totalRealBalanceUsd)}</strong>
+            </article>
+            <article className="admin-stat-card">
+              <span className="admin-stat-icon" aria-hidden>
+                ✅
+              </span>
+              <span className="admin-stat-label">Completed deposits</span>
+              <strong className="admin-stat-value">{stats.depositsCompleted}</strong>
+              <span className="admin-stat-meta">
+                {formatKes(stats.totalDepositedKes)} · {formatUsd(stats.totalDepositedUsd)}
+              </span>
+            </article>
+            <article className="admin-stat-card">
+              <span className="admin-stat-icon" aria-hidden>
+                ⏳
+              </span>
+              <span className="admin-stat-label">Pending / failed</span>
+              <strong className="admin-stat-value">
+                {stats.depositsPending} / {stats.depositsFailed}
+              </strong>
+            </article>
+          </section>
+        )}
+
+        <div className="admin-tabs" role="tablist" aria-label="Data views">
           <button
             type="button"
-            className="admin-btn admin-btn--ghost"
-            onClick={() => void loadData()}
-            disabled={loading}
+            role="tab"
+            aria-selected={tab === "deposits"}
+            className={tab === "deposits" ? "admin-tab admin-tab--active" : "admin-tab"}
+            onClick={() => setTab("deposits")}
           >
-            Refresh
+            Deposits ({depositTotal})
           </button>
           <button
             type="button"
-            className="admin-btn admin-btn--danger"
-            onClick={() => void handleLogout()}
-            disabled={loggingOut}
+            role="tab"
+            aria-selected={tab === "users"}
+            className={tab === "users" ? "admin-tab admin-tab--active" : "admin-tab"}
+            onClick={() => setTab("users")}
           >
-            {loggingOut ? "Signing out…" : "Sign out"}
+            Users ({userTotal})
           </button>
         </div>
-      </header>
 
-      {error && <div className="admin-error">{error}</div>}
-
-      {stats && (
-        <section className="admin-stats">
-          <article className="admin-stat-card">
-            <span className="admin-stat-label">Users</span>
-            <strong>{stats.totalUsers}</strong>
-          </article>
-          <article className="admin-stat-card">
-            <span className="admin-stat-label">Total real balance</span>
-            <strong>{formatUsd(stats.totalRealBalanceUsd)}</strong>
-          </article>
-          <article className="admin-stat-card">
-            <span className="admin-stat-label">Completed deposits</span>
-            <strong>{stats.depositsCompleted}</strong>
-            <span className="admin-stat-meta">
-              {formatKes(stats.totalDepositedKes)} · {formatUsd(stats.totalDepositedUsd)}
-            </span>
-          </article>
-          <article className="admin-stat-card">
-            <span className="admin-stat-label">Pending / failed</span>
-            <strong>
-              {stats.depositsPending} / {stats.depositsFailed}
-            </strong>
-          </article>
-        </section>
-      )}
-
-      <div className="admin-tabs">
-        <button
-          type="button"
-          className={tab === "deposits" ? "admin-tab admin-tab--active" : "admin-tab"}
-          onClick={() => setTab("deposits")}
-        >
-          Deposits ({depositTotal})
-        </button>
-        <button
-          type="button"
-          className={tab === "users" ? "admin-tab admin-tab--active" : "admin-tab"}
-          onClick={() => setTab("users")}
-        >
-          Users ({userTotal})
-        </button>
-      </div>
-
-      {loading ? (
-        <p className="admin-loading">Loading…</p>
-      ) : tab === "deposits" ? (
-        <section className="admin-panel">
-          <div className="admin-panel-toolbar">
-            <label className="admin-filter">
-              Status
-              <select
-                value={depositFilter}
-                onChange={(event) =>
-                  setDepositFilter(event.target.value as typeof depositFilter)
-                }
-              >
-                <option value="all">All</option>
-                <option value="pending">Pending</option>
-                <option value="completed">Completed</option>
-                <option value="failed">Failed</option>
-              </select>
-            </label>
+        {loading ? (
+          <div className="admin-loading" role="status">
+            <span className="admin-spinner" aria-hidden />
+            Loading dashboard…
           </div>
+        ) : tab === "deposits" ? (
+          <section className="admin-panel" aria-label="Deposits">
+            <div className="admin-panel-head">
+              <h2 className="admin-panel-title">M-Pesa deposits</h2>
+            </div>
+            <div className="admin-panel-toolbar">
+              <label className="admin-filter">
+                Status
+                <select
+                  value={depositFilter}
+                  onChange={(event) =>
+                    setDepositFilter(event.target.value as typeof depositFilter)
+                  }
+                >
+                  <option value="all">All</option>
+                  <option value="pending">Pending</option>
+                  <option value="completed">Completed</option>
+                  <option value="failed">Failed</option>
+                </select>
+              </label>
+            </div>
 
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>User</th>
-                  <th>Phone</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Receipt</th>
-                  <th>Details</th>
-                </tr>
-              </thead>
-              <tbody>
-                {deposits.length === 0 ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
                   <tr>
-                    <td colSpan={7} className="admin-empty">
-                      No deposits found
-                    </td>
+                    <th>Date</th>
+                    <th>User</th>
+                    <th>Phone</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Receipt</th>
+                    <th>Details</th>
                   </tr>
-                ) : (
-                  deposits.map((deposit) => (
-                    <tr key={deposit.id}>
-                      <td>{formatDate(deposit.createdAt)}</td>
-                      <td>
-                        <div className="admin-cell-stack">
-                          <span>{deposit.userName ?? "Unknown"}</span>
-                          <span className="admin-muted">{deposit.userEmail ?? deposit.userId}</span>
-                        </div>
-                      </td>
-                      <td>{deposit.phone}</td>
-                      <td>
-                        <div className="admin-cell-stack">
-                          <span>{formatKes(deposit.amountKes)}</span>
-                          <span className="admin-muted">{formatUsd(deposit.amountUsd)}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <span className={statusClass(deposit.status)}>{deposit.status}</span>
-                      </td>
-                      <td>{deposit.mpesaReceiptNumber ?? "—"}</td>
-                      <td className="admin-muted">
-                        {deposit.resultDesc ?? "—"}
-                        {deposit.resultCode != null ? ` (${deposit.resultCode})` : ""}
+                </thead>
+                <tbody>
+                  {deposits.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="admin-empty">
+                        No deposits found
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : (
-        <section className="admin-panel">
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                  <th>Real balance</th>
-                  <th>Demo balance</th>
-                  <th>Joined</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.length === 0 ? (
+                  ) : (
+                    deposits.map((deposit) => (
+                      <tr key={deposit.id}>
+                        <td>{formatDate(deposit.createdAt)}</td>
+                        <td>
+                          <div className="admin-cell-stack">
+                            <span>{deposit.userName ?? "Unknown"}</span>
+                            <span className="admin-muted">
+                              {deposit.userEmail ?? deposit.userId}
+                            </span>
+                          </div>
+                        </td>
+                        <td>{deposit.phone}</td>
+                        <td>
+                          <div className="admin-cell-stack">
+                            <span>{formatKes(deposit.amountKes)}</span>
+                            <span className="admin-muted">{formatUsd(deposit.amountUsd)}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <span className={statusClass(deposit.status)}>{deposit.status}</span>
+                        </td>
+                        <td>{deposit.mpesaReceiptNumber ?? "—"}</td>
+                        <td className="admin-muted">
+                          {deposit.resultDesc ?? "—"}
+                          {deposit.resultCode != null ? ` (${deposit.resultCode})` : ""}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : (
+          <section className="admin-panel" aria-label="Users">
+            <div className="admin-panel-head">
+              <h2 className="admin-panel-title">User accounts</h2>
+            </div>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
                   <tr>
-                    <td colSpan={6} className="admin-empty">
-                      No users found
-                    </td>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Real balance</th>
+                    <th>Demo balance</th>
+                    <th>Joined</th>
                   </tr>
-                ) : (
-                  users.map((user) => (
-                    <tr key={user.id}>
-                      <td>{user.name}</td>
-                      <td>{user.email}</td>
-                      <td>{user.phone ?? "—"}</td>
-                      <td>{formatUsd(user.realBalance)}</td>
-                      <td>{formatUsd(user.demoBalance)}</td>
-                      <td>{new Date(user.createdAt).toLocaleString()}</td>
+                </thead>
+                <tbody>
+                  {users.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="admin-empty">
+                        No users found
+                      </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-    </div>
+                  ) : (
+                    users.map((user) => (
+                      <tr key={user.id}>
+                        <td>{user.name}</td>
+                        <td>{user.email}</td>
+                        <td>{user.phone ?? "—"}</td>
+                        <td>{formatUsd(user.realBalance)}</td>
+                        <td>{formatUsd(user.demoBalance)}</td>
+                        <td>{new Date(user.createdAt).toLocaleString()}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <footer className="admin-footer">
+        <Link href="/">← Back to Pass Trades home</Link>
+      </footer>
+    </>
   );
 }

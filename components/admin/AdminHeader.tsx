@@ -1,0 +1,54 @@
+"use client";
+
+import Link from "next/link";
+
+import { LogoMark, LogoText } from "@/components/home/Logo";
+
+type AdminHeaderProps = {
+  onRefresh: () => void;
+  onLogout: () => void;
+  loading?: boolean;
+  loggingOut?: boolean;
+};
+
+export function AdminHeader({ onRefresh, onLogout, loading, loggingOut }: AdminHeaderProps) {
+  return (
+    <header className="admin-topbar">
+      <div className="admin-topbar-inner">
+        <Link href="/" className="admin-logo">
+          <LogoMark size={40} className="logo-mark" />
+          <div className="admin-logo-text">
+            <LogoText />
+            <span className="admin-logo-tag">Admin</span>
+          </div>
+        </Link>
+
+        <div className="admin-topbar-meta">
+          <span className="admin-ops-badge">
+            <span className="admin-ops-dot" aria-hidden />
+            Operations
+          </span>
+        </div>
+
+        <div className="admin-topbar-actions">
+          <button
+            type="button"
+            className="admin-btn admin-btn--outline"
+            onClick={onRefresh}
+            disabled={loading}
+          >
+            {loading ? "Refreshing…" : "Refresh"}
+          </button>
+          <button
+            type="button"
+            className="admin-btn admin-btn--ghost"
+            onClick={onLogout}
+            disabled={loggingOut}
+          >
+            {loggingOut ? "Signing out…" : "Sign out"}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

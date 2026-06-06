@@ -44,6 +44,7 @@ function toClosedPosition(doc: ClosedTradeDocument): ClosedPosition {
     exitPrice: doc.exitPrice,
     profit: doc.profit,
     closedAt: doc.closedAt,
+    accountType: doc.accountType,
   };
 }
 
