@@ -432,18 +432,43 @@ export function useTradingPortfolio(userEmail?: string) {
         return { ok: false, error: `Minimum withdrawal is ${minWithdrawalLabel(130)}` };
       }
 
+      const log = (step: string, details?: Record<string, unknown>) => {
+        console.log(`[withdrawal-client] ${step}`, {
+          at: new Date().toISOString(),
+          ...(details ?? {}),
+        });
+      };
+
       try {
+        log("start", { amountUsd: amount });
+
         const response = await fetch("/api/account/withdraw", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
           body: JSON.stringify({ amount }),
         });
-        const data = (await response.json()) as {
+        const rawText = await response.text();
+        let data: {
           message?: string;
           transaction?: Transaction;
           error?: string;
+          debug?: { reqId?: string };
         };
+        try {
+          data = JSON.parse(rawText) as typeof data;
+        } catch {
+          log("invalid-json", { status: response.status, rawPreview: rawText.slice(0, 300) });
+          return { ok: false, error: "Invalid response from withdrawal server" };
+        }
+
+        log("response", {
+          status: response.status,
+          ok: response.ok,
+          reqId: data.debug?.reqId ?? null,
+          error: data.error ?? null,
+          transactionStatus: data.transaction?.status ?? null,
+        });
 
         if (!response.ok) {
           return { ok: false, error: data.error ?? "Unable to submit withdrawal" };
@@ -465,7 +490,8 @@ export function useTradingPortfolio(userEmail?: string) {
             data.message ??
             "Withdrawal request submitted successfully. Your withdrawal is pending admin approval.",
         };
-      } catch {
+      } catch (error) {
+        console.error("[withdrawal-client] network-error", error);
         return { ok: false, error: "Unable to submit withdrawal" };
       }
     },

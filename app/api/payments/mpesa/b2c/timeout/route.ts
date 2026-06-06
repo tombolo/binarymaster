@@ -4,9 +4,11 @@ export const runtime = "nodejs";
 
 import { mpesaLog, mpesaError } from "@/lib/mpesa/logger";
 import { processB2cWithdrawalCallback } from "@/lib/payments/withdrawals";
+import { withdrawalLog } from "@/lib/payments/withdrawal-logger";
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
+  withdrawalLog("b2c-timeout:hit", { url: request.url });
   mpesaLog("api/b2c-timeout:hit", { method: request.method, url: request.url });
 
   try {
