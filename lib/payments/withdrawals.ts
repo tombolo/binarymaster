@@ -5,6 +5,10 @@ import { getRealBalance, setRealBalance } from "@/lib/account/real-balance";
 import { hasInstantWithdrawals } from "@/lib/auth/privileged-users";
 import { getDb } from "@/lib/db/mongodb";
 import { searchRegex } from "@/lib/admin/search";
+import { initiateB2cPayout } from "@/lib/mpesa/b2c";
+import { getMpesaConfig, isMpesaB2cConfigured, usdToKes } from "@/lib/mpesa/config";
+import { mpesaLog } from "@/lib/mpesa/logger";
+import { normalizeMpesaPhone } from "@/lib/mpesa/phone";
 import { saveTransaction } from "@/lib/trading/mongo-history";
 import type { Transaction, TransactionStatus } from "@/lib/trade/portfolio";
 
@@ -28,6 +32,13 @@ type WithdrawalDocument = {
   status: WithdrawalStatus;
   createdAt: number;
   processedAt?: number | null;
+  mpesaPhone?: string;
+  mpesaAmountKes?: number;
+  mpesaConversationId?: string;
+  mpesaOriginatorConversationId?: string;
+  mpesaResultCode?: number | null;
+  mpesaResultDesc?: string | null;
+  mpesaTransactionId?: string | null;
 };
 
 export type AdminWithdrawalRow = {
@@ -154,7 +165,7 @@ export async function createWithdrawalRequest(
         status: "completed",
         processedAt,
       },
-      message: `Your $${normalized.toFixed(2)} withdrawal has been processed.`,
+      message: `Your $${normalized.toFixed(2)} withdrawal has been sent to your M-Pesa number.`,
     };
   }
 
@@ -163,6 +174,98 @@ export async function createWithdrawalRequest(
     transaction,
     message: `Withdrawal request submitted successfully. Your $${normalized.toFixed(2)} withdrawal is pending admin approval.`,
   };
+}
+
+async function disburseWithdrawalViaMpesa(
+  withdrawalId: string,
+  userId: string,
+  amountUsd: number,
+  phone: string | undefined,
+) {
+  if (!isMpesaB2cConfigured()) {
+    throw new Error(
+      "M-Pesa payouts are not configured. Set MPESA_B2C_INITIATOR_NAME and MPESA_B2C_SECURITY_CREDENTIAL, and enable B2C on your Daraja till/paybill.",
+    );
+  }
+
+  if (!phone) {
+    throw new Error("Add an M-Pesa phone number to your account before withdrawing.");
+  }
+
+  const normalizedPhone = normalizeMpesaPhone(phone);
+  if (!normalizedPhone) {
+    throw new Error("Your account phone number is not a valid M-Pesa number.");
+  }
+
+  const { kesPerUsd } = getMpesaConfig();
+  const amountKes = usdToKes(amountUsd, kesPerUsd);
+
+  const payout = await initiateB2cPayout({
+    phone: normalizedPhone,
+    amountKes,
+    withdrawalId,
+    remarks: `Passtrades withdrawal ${withdrawalId.slice(-8)}`,
+  });
+
+  const db = await getDb();
+  await db.collection(COLLECTION).updateOne(
+    { _id: new ObjectId(withdrawalId), userId: parseUserId(userId) },
+    {
+      $set: {
+        mpesaPhone: payout.phone,
+        mpesaAmountKes: payout.amountKes,
+        mpesaConversationId: payout.conversationId,
+        mpesaOriginatorConversationId: payout.originatorConversationId,
+      },
+    },
+  );
+
+  return payout;
+}
+
+type B2cCallbackPayload = {
+  Result?: {
+    ResultCode?: number;
+    ResultDesc?: string;
+    OriginatorConversationID?: string;
+    ConversationID?: string;
+    TransactionID?: string;
+  };
+};
+
+export async function processB2cWithdrawalCallback(
+  payload: unknown,
+  options?: { timedOut?: boolean },
+): Promise<void> {
+  const result = (payload as B2cCallbackPayload).Result;
+  if (!result) return;
+
+  mpesaLog("b2c:withdrawal-callback", {
+    timedOut: Boolean(options?.timedOut),
+    resultCode: result.ResultCode ?? null,
+    resultDesc: result.ResultDesc ?? null,
+    originatorConversationId: result.OriginatorConversationID ?? null,
+    conversationId: result.ConversationID ?? null,
+    transactionId: result.TransactionID ?? null,
+  });
+
+  const filter: Record<string, unknown> = {};
+  if (result.OriginatorConversationID) {
+    filter.mpesaOriginatorConversationId = result.OriginatorConversationID;
+  } else if (result.ConversationID) {
+    filter.mpesaConversationId = result.ConversationID;
+  } else {
+    return;
+  }
+
+  const db = await getDb();
+  await db.collection(COLLECTION).updateOne(filter, {
+    $set: {
+      mpesaResultCode: result.ResultCode ?? null,
+      mpesaResultDesc: result.ResultDesc ?? null,
+      mpesaTransactionId: result.TransactionID ?? null,
+    },
+  });
 }
 
 async function updateWithdrawalTransactionStatus(
@@ -207,6 +310,12 @@ export async function approveWithdrawalRequest(withdrawalId: string): Promise<Wi
   if (doc.amount > balance) {
     throw new Error("User no longer has sufficient balance to approve this withdrawal");
   }
+
+  const userDoc = await db
+    .collection<UserDoc>("users")
+    .findOne({ _id: doc.userId }, { projection: { phone: 1 } });
+
+  await disburseWithdrawalViaMpesa(withdrawalId, userId, doc.amount, userDoc?.phone);
 
   const nextBalance = Math.round((balance - doc.amount) * 100) / 100;
   await setRealBalance(userId, nextBalance);

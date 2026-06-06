@@ -250,8 +250,8 @@ export function DashModal({
               </small>
             </label>
             <p className="dash-modal-note">
-              Withdrawals are taken from your Real USD balance. Requests are reviewed by our team
-              and usually processed within 24 hours.
+              Withdrawals are sent from our M-Pesa till to the phone number on your account. Funds
+              are taken from your Real USD balance.
             </p>
             {success && (
               <p className="dash-modal-success" role="status">

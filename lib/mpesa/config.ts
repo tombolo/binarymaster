@@ -229,3 +229,60 @@ export function buildStkDebugSummary(config: MpesaConfig) {
 export function kesToUsd(kes: number, kesPerUsd: number): number {
   return Math.round((kes / kesPerUsd) * 100) / 100;
 }
+
+export function usdToKes(usd: number, kesPerUsd: number): number {
+  return Math.round(usd * kesPerUsd);
+}
+
+/** Sandbox B2C shortcode from Daraja test credentials. */
+export const SANDBOX_B2C_SHORTCODE = "600997";
+export const SANDBOX_B2C_INITIATOR = "testapi";
+
+export type MpesaB2cConfig = {
+  initiatorName: string;
+  securityCredential: string;
+  shortCode: string;
+  resultUrl: string;
+  queueTimeoutUrl: string;
+  commandId: "BusinessPayment";
+};
+
+export function isMpesaB2cConfigured(): boolean {
+  if (!isMpesaConfigured()) return false;
+  const credential = readEnv("MPESA_B2C_SECURITY_CREDENTIAL");
+  if (!credential) return false;
+  if (resolveEnv() === "sandbox") return true;
+  return Boolean(readEnv("MPESA_B2C_INITIATOR_NAME"));
+}
+
+export function getMpesaB2cConfig(): MpesaB2cConfig {
+  const base = getMpesaConfig();
+  const securityCredential = readEnv("MPESA_B2C_SECURITY_CREDENTIAL");
+  const initiatorName =
+    readEnv("MPESA_B2C_INITIATOR_NAME") ||
+    (base.env === "sandbox" ? SANDBOX_B2C_INITIATOR : "");
+
+  if (!securityCredential || !initiatorName) {
+    throw new Error(
+      "M-Pesa B2C payouts are not configured. Set MPESA_B2C_INITIATOR_NAME and MPESA_B2C_SECURITY_CREDENTIAL.",
+    );
+  }
+
+  const shortCode =
+    readEnv("MPESA_B2C_SHORTCODE") ||
+    (base.env === "sandbox" ? SANDBOX_B2C_SHORTCODE : base.shortCode);
+
+  const callbackRoot = base.callbackUrl.replace(/\/callback\/?$/, "");
+  const resultUrl = readEnv("MPESA_B2C_RESULT_URL") || `${callbackRoot}/b2c/result`;
+  const queueTimeoutUrl =
+    readEnv("MPESA_B2C_TIMEOUT_URL") || `${callbackRoot}/b2c/timeout`;
+
+  return {
+    initiatorName,
+    securityCredential,
+    shortCode,
+    resultUrl,
+    queueTimeoutUrl,
+    commandId: "BusinessPayment",
+  };
+}

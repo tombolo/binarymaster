@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 
 import { getSessionUser } from "@/lib/auth/session";
-import { getMpesaConfig, isMpesaConfigured, readEnv, resolveStkShortCodes, buildStkDebugSummary } from "@/lib/mpesa/config";
+import { getMpesaConfig, getMpesaB2cConfig, isMpesaB2cConfigured, isMpesaConfigured, readEnv, resolveStkShortCodes, buildStkDebugSummary } from "@/lib/mpesa/config";
 import { summarizeConfigurationChecks, verifyStkConfiguration } from "@/lib/mpesa/stk-diagnostics";
 import { getMpesaAccessToken, clearMpesaTokenCache } from "@/lib/mpesa/auth";
 import { oauthProbeHint, probeMpesaOAuthBoth } from "@/lib/mpesa/oauth-probe";
@@ -73,6 +73,19 @@ export async function GET() {
     const envSnapshot = buildMpesaEnvSnapshot();
     const stkCodes = resolveStkShortCodes(config);
     const configurationChecks = verifyStkConfiguration(config, "254700000000");
+    const b2cConfigured = isMpesaB2cConfigured();
+    const b2c =
+      b2cConfigured
+        ? (() => {
+            const cfg = getMpesaB2cConfig();
+            return {
+              shortCode: cfg.shortCode,
+              initiatorName: cfg.initiatorName,
+              resultUrl: cfg.resultUrl,
+              queueTimeoutUrl: cfg.queueTimeoutUrl,
+            };
+          })()
+        : null;
 
     return NextResponse.json({
       reqId,
@@ -104,7 +117,13 @@ export async function GET() {
       usingSandboxDefaults: config.usingSandboxDefaults,
       consumerKey: maskSecret(config.consumerKey),
       callbackUrl: config.callbackUrl,
-      hint: oauthOk ? "OAuth works for your configured MPESA_ENV." : probeHint,
+      b2cConfigured,
+      b2c,
+      hint: oauthOk
+        ? b2cConfigured
+          ? "OAuth works. B2C withdrawal payouts are configured."
+          : "OAuth works for deposits (STK). Set MPESA_B2C_INITIATOR_NAME and MPESA_B2C_SECURITY_CREDENTIAL to enable till → customer withdrawals."
+        : probeHint,
     });
   } catch (error) {
     mpesaError("diagnose:failed", error);
