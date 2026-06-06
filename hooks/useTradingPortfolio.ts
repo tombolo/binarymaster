@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEMO_STARTING_BALANCE } from "@/lib/account/constants";
+import { DEMO_STARTING_BALANCE, MIN_DEPOSIT_USD, MIN_WITHDRAWAL_USD } from "@/lib/account/constants";
 import { contractDigitForDirection, type TradeBarriers } from "@/lib/deriv/contracts";
 import type { ContractQuote } from "@/lib/deriv/proposal";
 import type { AccountType } from "@/lib/account/types";
@@ -376,7 +376,9 @@ export function useTradingPortfolio() {
   const depositReal = useCallback(
     async (amount: number): Promise<{ ok: true } | { ok: false; error: string }> => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
-      if (amount <= 0) return { ok: false, error: "Amount must be greater than zero" };
+      if (amount < MIN_DEPOSIT_USD) {
+        return { ok: false, error: `Minimum deposit is $${MIN_DEPOSIT_USD.toFixed(2)}` };
+      }
 
       const nextBalance = realBalanceRef.current + amount;
 
@@ -416,7 +418,9 @@ export function useTradingPortfolio() {
       amount: number,
     ): Promise<{ ok: true; message: string } | { ok: false; error: string }> => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
-      if (amount <= 0) return { ok: false, error: "Amount must be greater than zero" };
+      if (amount < MIN_WITHDRAWAL_USD) {
+        return { ok: false, error: `Minimum withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}` };
+      }
 
       try {
         const response = await fetch("/api/account/withdraw", {

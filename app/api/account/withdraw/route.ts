@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { MIN_WITHDRAWAL_USD } from "@/lib/account/constants";
 import { createWithdrawalRequest } from "@/lib/payments/withdrawals";
 import { getSessionUser } from "@/lib/auth/session";
 
@@ -13,8 +14,11 @@ export async function POST(request: Request) {
     const body = (await request.json()) as { amount?: number };
     const amount = Number(body.amount);
 
-    if (!Number.isFinite(amount) || amount <= 0) {
-      return NextResponse.json({ error: "Enter a valid withdrawal amount" }, { status: 400 });
+    if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL_USD) {
+      return NextResponse.json(
+        { error: `Minimum withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}` },
+        { status: 400 },
+      );
     }
 
     const result = await createWithdrawalRequest(user.id, amount);
@@ -29,7 +33,11 @@ export async function POST(request: Request) {
     console.error("[account/withdraw POST]", error);
     const message = error instanceof Error ? error.message : "Unable to submit withdrawal";
     const status =
-      message.includes("Insufficient") || message.includes("greater than zero") ? 400 : 500;
+      message.includes("Insufficient") ||
+      message.includes("greater than zero") ||
+      message.includes("Minimum")
+        ? 400
+        : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }

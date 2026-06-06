@@ -2,6 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import {
+  MIN_DEPOSIT_USD,
+  MIN_WITHDRAWAL_USD,
+  minDepositKes,
+} from "@/lib/account/constants";
 import { formatMpesaPhoneDisplay } from "@/lib/mpesa/phone";
 
 export type MpesaDepositInput = {
@@ -54,6 +59,8 @@ export function DashModal({
     return Math.round((kes / kesPerUsd) * 100) / 100;
   }, [amountKes, kesPerUsd]);
 
+  const minDepositKesAmount = useMemo(() => minDepositKes(kesPerUsd), [kesPerUsd]);
+
   useEffect(() => {
     setError(null);
     setSuccess(null);
@@ -93,8 +100,10 @@ export function DashModal({
                 setError("No M-Pesa number on your account. Contact support to update your registered number.");
                 return;
               }
-              if (!Number.isFinite(kes) || kes < 1) {
-                setError("Enter a valid amount in KES");
+              if (!Number.isFinite(kes) || kes < minDepositKesAmount) {
+                setError(
+                  `Minimum deposit is $${MIN_DEPOSIT_USD.toFixed(2)} (about ${minDepositKesAmount.toLocaleString()} KES).`,
+                );
                 return;
               }
               if (!mpesaConfigured) {
@@ -140,13 +149,17 @@ export function DashModal({
               <input
                 name="amountKes"
                 type="number"
-                min="1"
+                min={minDepositKesAmount}
                 step="1"
                 value={amountKes}
                 onChange={(e) => setAmountKes(e.target.value)}
                 required
                 disabled={submitting}
               />
+              <small className="dash-modal-field-hint">
+                Minimum deposit: ${MIN_DEPOSIT_USD.toFixed(2)} USD (≈ {minDepositKesAmount.toLocaleString()}{" "}
+                KES)
+              </small>
             </label>
             {estimatedUsd != null && (
               <p className="dash-modal-estimate">
@@ -201,8 +214,8 @@ export function DashModal({
               setError(null);
               setSuccess(null);
               const amount = Number(withdrawAmount);
-              if (!Number.isFinite(amount) || amount <= 0) {
-                setError("Enter a valid amount");
+              if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL_USD) {
+                setError(`Minimum withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}`);
                 return;
               }
               setSubmitting(true);
@@ -225,13 +238,16 @@ export function DashModal({
               <input
                 name="amount"
                 type="number"
-                min="1"
+                min={MIN_WITHDRAWAL_USD}
                 step="1"
                 value={withdrawAmount}
                 onChange={(e) => setWithdrawAmount(e.target.value)}
                 required
                 disabled={submitting}
               />
+              <small className="dash-modal-field-hint">
+                Minimum withdrawal: ${MIN_WITHDRAWAL_USD.toFixed(2)} USD
+              </small>
             </label>
             <p className="dash-modal-note">
               Withdrawals are taken from your Real USD balance. Requests are reviewed by our team

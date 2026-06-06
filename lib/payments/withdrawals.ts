@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 
+import { MIN_WITHDRAWAL_USD } from "@/lib/account/constants";
 import { getRealBalance, setRealBalance } from "@/lib/account/real-balance";
 import { getDb } from "@/lib/db/mongodb";
 import { saveTransaction } from "@/lib/trading/mongo-history";
@@ -93,6 +94,9 @@ export async function createWithdrawalRequest(
   await ensureWithdrawalIndexes();
 
   const normalized = Math.round(amount * 100) / 100;
+  if (normalized < MIN_WITHDRAWAL_USD) {
+    throw new Error(`Minimum withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}`);
+  }
   if (normalized <= 0) {
     throw new Error("Amount must be greater than zero");
   }
