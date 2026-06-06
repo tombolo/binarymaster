@@ -316,6 +316,16 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
     [],
   );
 
+  const scanMarketTickPrices = useCallback(async (targetSymbol: string): Promise<number[]> => {
+    const client = clientRef.current;
+    if (!client) {
+      throw new Error("Market connection not ready");
+    }
+
+    const { prices } = await client.getTickHistory(targetSymbol, TICK_ANALYSIS_COUNT, true);
+    return prices;
+  }, []);
+
   return {
     markets,
     symbol,
@@ -334,5 +344,6 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
     selectMarket,
     setTimeframe,
     subscribeContractQuote,
+    scanMarketTickPrices,
   };
 };

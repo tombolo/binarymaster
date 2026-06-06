@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AiSignalsPanel } from "./AiSignalsPanel";
 import { ChatAssistant } from "./ChatAssistant";
 import { ChartMarketBar } from "./ChartMarketBar";
 import { ChartToolbar } from "./ChartToolbar";
@@ -11,12 +12,14 @@ import { DigitStats } from "./DigitStats";
 import { MobileDashTabs, type MobileDashView } from "./MobileDashTabs";
 import { PositionsPanel } from "./PositionsPanel";
 import { TradePanel, TradePanelActions } from "./TradePanel";
-import { useContractPayouts } from "@/hooks/useContractPayouts";
+import { useAiMarketScan } from "@/hooks/useAiMarketScan";
 import { useTradeUi } from "@/hooks/useTradeUi";
 import { useMobileDashLayout } from "@/hooks/useMobileDashLayout";
 import { useDerivMarket } from "@/hooks/useDerivMarket";
 import { TICK_DURATION_MS, useTradingPortfolio } from "@/hooks/useTradingPortfolio";
+import { useContractPayouts } from "@/hooks/useContractPayouts";
 import { DEFAULT_TRADE_BARRIERS, type TradeBarriers } from "@/lib/deriv/contracts";
+import type { TradeSignal } from "@/lib/trade/ai-signals";
 import { DEFAULT_DURATION_TICKS } from "@/lib/deriv/proposal";
 import type { ContractQuote } from "@/lib/deriv/proposal";
 import {
@@ -80,6 +83,7 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
   const [autoTradeDirection, setAutoTradeDirection] = useState<Position["direction"] | null>(null);
   const autoTradeDirectionRef = useRef<Position["direction"] | null>(null);
   const autoTradeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSignalRef = useRef<TradeSignal | null>(null);
   const executeSingleTradeRef = useRef<typeof executeSingleTrade | null>(null);
   const scheduleNextAutoTradeRef = useRef<(direction: Position["direction"]) => void | null>(null);
 
@@ -89,6 +93,7 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
   const [mpesaEnv, setMpesaEnv] = useState<"sandbox" | "production">("production");
   const [mpesaKesPerUsd, setMpesaKesPerUsd] = useState(130);
   const [accountMpesaPhone, setAccountMpesaPhone] = useState<string | null>(null);
+  const [executingSignalId, setExecutingSignalId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -158,7 +163,14 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
     selectMarket,
     setTimeframe,
     subscribeContractQuote,
+    scanMarketTickPrices,
   } = useDerivMarket(chartSettings.timeframe);
+
+  const aiScan = useAiMarketScan({
+    markets,
+    scanMarket: scanMarketTickPrices,
+    enabled: ui.aiOpen && status === "connected" && markets.length > 0,
+  });
 
   const contractQuotes = useContractPayouts({
     symbol,
@@ -197,7 +209,7 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
           break;
         case "chat":
           ui.setChatOpen(true);
-          ui.setAiOpen(true);
+          ui.setAiOpen(false);
           break;
         case "deposit":
           ui.setModal("deposit");
@@ -212,9 +224,18 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
 
   const handleCloseChat = useCallback(() => {
     ui.setChatOpen(false);
-    ui.setAiOpen(false);
     ui.setActiveNav("hub");
-  }, [ui.setActiveNav, ui.setAiOpen, ui.setChatOpen]);
+  }, [ui.setActiveNav, ui.setChatOpen]);
+
+  const handleToggleAi = useCallback(() => {
+    ui.setChatOpen(false);
+    ui.setAiOpen((open) => !open);
+    ui.setActiveNav("hub");
+  }, [ui.setAiOpen, ui.setChatOpen, ui.setActiveNav]);
+
+  const handleCloseAi = useCallback(() => {
+    ui.setAiOpen(false);
+  }, [ui.setAiOpen]);
 
   const formatPrice = (value: number) =>
     value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -427,6 +448,65 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
     executeSingleTradeRef.current = executeSingleTrade;
   }, [executeSingleTrade]);
 
+  const handleExecuteSignal = useCallback(
+    (signal: TradeSignal) => {
+      if (!canTradeBase) {
+        ui.pushNotification("Cannot trade", "Check your balance and stake amount.");
+        return;
+      }
+
+      setExecutingSignalId(signal.id);
+      pendingSignalRef.current = signal;
+
+      if (signal.symbol !== symbol) {
+        selectMarket(signal.symbol);
+        ui.pushNotification("Loading market", `Switching to ${signal.displayName}…`);
+      }
+
+      setTradeType(signal.tradeType);
+      setTradeBarriers((prev) => ({
+        matchDigit: signal.matchDigit ?? prev.matchDigit,
+        overUnderBarrier: signal.overUnderBarrier ?? prev.overUnderBarrier,
+      }));
+    },
+    [canTradeBase, selectMarket, symbol, ui],
+  );
+
+  useEffect(() => {
+    const signal = pendingSignalRef.current;
+    if (!signal || executingSignalId !== signal.id) return;
+    if (signal.symbol !== symbol || loadingHistory || status !== "connected") return;
+
+    const isPrimary = signal.direction === TRADE_DIRECTIONS[tradeType].primary;
+    const ready = isPrimary ? canTradePrimary : canTradeSecondary;
+    if (!ready) return;
+
+    pendingSignalRef.current = null;
+    const placed = executeSingleTrade(signal.direction, { notify: true, revealPositions: true });
+    setExecutingSignalId(null);
+
+    if (placed) {
+      ui.setAiOpen(false);
+      ui.pushNotification(
+        "AI signal executed",
+        `${signal.label} on ${signal.displayName} at $${stake.toFixed(2)} stake.`,
+      );
+    } else {
+      ui.pushNotification("Signal failed", "Could not place the trade. Try again after quotes load.");
+    }
+  }, [
+    canTradePrimary,
+    canTradeSecondary,
+    executeSingleTrade,
+    executingSignalId,
+    loadingHistory,
+    stake,
+    status,
+    symbol,
+    tradeType,
+    ui,
+  ]);
+
   // Define scheduleNextAutoTrade without useCallback to avoid stale closure in recursion
   const scheduleNextAutoTrade = (direction: Position["direction"]) => {
     const delay = contractDurationTicks * TICK_DURATION_MS + 80;
@@ -526,6 +606,7 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
         onProfileOpenChange={ui.setProfileOpen}
         onToggleMobileNav={() => setMobileNavOpen((open) => !open)}
         onCloseMobileNav={() => setMobileNavOpen(false)}
+        onToggleAi={handleToggleAi}
       />
 
       <div className="dash-body">
@@ -722,6 +803,23 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
         />
       )}
 
+      <AiSignalsPanel
+        open={ui.aiOpen}
+        onClose={handleCloseAi}
+        theme={ui.theme}
+        currentSymbol={symbol}
+        signals={aiScan.signals}
+        scanning={aiScan.scanning}
+        progress={aiScan.progress}
+        error={aiScan.error}
+        scannedAt={aiScan.scannedAt}
+        canExecute={canTradeBase}
+        stake={stake}
+        onRescan={() => void aiScan.rescan()}
+        onExecute={handleExecuteSignal}
+        executingId={executingSignalId}
+      />
+
       <ChatAssistant
         open={ui.chatOpen}
         onClose={handleCloseChat}
@@ -731,20 +829,6 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
         lastDigit={lastDigit}
         digitStats={digitStats}
       />
-
-      {ui.aiOpen && !ui.chatOpen && (
-        <aside className="dash-floating-panel dash-floating-panel--ai">
-          <div className="dash-floating-panel-head">
-            <strong>AI Assistant</strong>
-            <button type="button" aria-label="Close AI panel" onClick={() => ui.setAiOpen(false)}>
-              ×
-            </button>
-          </div>
-          <p className="dash-floating-panel-body">
-            Open the chat panel for the full Pass Trades AI experience with live digit analysis.
-          </p>
-        </aside>
-      )}
     </div>
   );
 }

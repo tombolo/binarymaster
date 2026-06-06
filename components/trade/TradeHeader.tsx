@@ -27,6 +27,7 @@ type TradeHeaderProps = {
   mobileNavOpen: boolean;
   activeNav: "hub" | "deposit" | "withdraw" | "history" | "chat";
   onNav: (nav: TradeHeaderProps["activeNav"]) => void;
+  onToggleAi: () => void;
   onToggleTheme: () => void;
   onToggleSound: () => void;
   onToggleNotif: () => void;
@@ -79,6 +80,7 @@ export function TradeHeader({
   onProfileOpenChange,
   onToggleMobileNav,
   onCloseMobileNav,
+  onToggleAi,
 }: TradeHeaderProps) {
   const router = useRouter();
   const accountWrapRef = useRef<HTMLDivElement>(null);
@@ -419,7 +421,7 @@ export function TradeHeader({
           <button
             type="button"
             className={`dash-pill-btn dash-pill-btn--ai dash-header-extra${aiOpen ? " is-active" : ""}`}
-            onClick={() => onNav("chat")}
+            onClick={onToggleAi}
           >
             AI
           </button>
@@ -630,8 +632,10 @@ export function TradeHeader({
           userEmail={userEmail}
           theme={theme}
           activeNav={activeNav}
+          aiOpen={aiOpen}
           onClose={onCloseMobileNav}
           onNav={handleNavClick}
+          onToggleAi={onToggleAi}
           onToggleTheme={onToggleTheme}
         />
       </div>

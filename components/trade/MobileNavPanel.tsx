@@ -14,8 +14,10 @@ type MobileNavPanelProps = {
   userEmail: string;
   theme: "dark" | "light";
   activeNav: NavId;
+  aiOpen: boolean;
   onClose: () => void;
   onNav: (nav: NavId) => void;
+  onToggleAi: () => void;
   onToggleTheme: () => void;
 };
 
@@ -102,8 +104,10 @@ export function MobileNavPanel({
   userEmail,
   theme,
   activeNav,
+  aiOpen,
   onClose,
   onNav,
+  onToggleAi,
   onToggleTheme,
 }: MobileNavPanelProps) {
   const router = useRouter();
@@ -216,13 +220,16 @@ export function MobileNavPanel({
 
         <button
           type="button"
-          className={`dash-mobile-nav-item${activeNav === "chat" ? " is-active" : ""}`}
-          onClick={() => onNav("chat")}
+          className={`dash-mobile-nav-item${aiOpen ? " is-active" : ""}`}
+          onClick={() => {
+            onToggleAi();
+            onClose();
+          }}
         >
           <span className="dash-mobile-nav-icon">
             <IconGift />
           </span>
-          <span className="dash-mobile-nav-label">AI Assistant</span>
+          <span className="dash-mobile-nav-label">AI Signals</span>
           <span className="dash-mobile-nav-chevron" aria-hidden>
             ›
           </span>
