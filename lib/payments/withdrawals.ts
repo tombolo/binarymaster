@@ -214,57 +214,59 @@ export async function createWithdrawalRequest(
   );
 
   if (instant) {
-    if (!isMpesaB2cConfigured()) {
-      withdrawalLog("create:instant-rejected-b2c-not-configured", {}, logId);
-      throw new Error(
-        "M-Pesa B2C payouts are not configured on the server. Add MPESA_B2C_INITIATOR_NAME and MPESA_B2C_SECURITY_CREDENTIAL on Vercel, then redeploy.",
-      );
-    }
-    if (!userDoc?.phone) {
-      withdrawalLog("create:instant-rejected-no-phone", { userId }, logId);
-      throw new Error("Add an M-Pesa phone number to your account before withdrawing.");
-    }
+    if (isMpesaB2cConfigured() && userDoc?.phone) {
+      withdrawalLog("create:instant-approve", { withdrawalId: doc._id.toHexString() }, logId);
+      try {
+        const approved = await approveWithdrawalRequest(doc._id.toHexString(), logId);
+        const processedAt = approved.processedAt ?? Date.now();
 
-    withdrawalLog("create:instant-approve", { withdrawalId: doc._id.toHexString() }, logId);
-    try {
-      const approved = await approveWithdrawalRequest(doc._id.toHexString(), logId);
-      const processedAt = approved.processedAt ?? Date.now();
+        withdrawalLog(
+          "create:instant-complete",
+          { withdrawalId: approved.id, status: approved.status, processedAt },
+          logId,
+        );
 
+        return {
+          request: approved,
+          transaction: {
+            ...transaction,
+            status: "completed",
+            processedAt,
+          },
+          message: `KSh ${normalizedKes.toLocaleString()} has been sent to your M-Pesa number.`,
+        };
+      } catch (error) {
+        withdrawalError(
+          "create:instant-fallback-pending",
+          error,
+          {
+            withdrawalId: doc._id.toHexString(),
+            note: "B2C payout failed — leaving withdrawal pending for admin",
+          },
+          logId,
+        );
+      }
+    } else {
       withdrawalLog(
-        "create:instant-complete",
-        { withdrawalId: approved.id, status: approved.status, processedAt },
-        logId,
-      );
-
-      return {
-        request: approved,
-        transaction: {
-          ...transaction,
-          status: "completed",
-          processedAt,
+        "create:instant-skipped",
+        {
+          withdrawalId: doc._id.toHexString(),
+          b2cConfigured: isMpesaB2cConfigured(),
+          hasPhone: Boolean(userDoc?.phone),
         },
-        message: `KSh ${normalizedKes.toLocaleString()} has been sent to your M-Pesa number.`,
-      };
-    } catch (error) {
-      await db.collection(COLLECTION).deleteOne({ _id: doc._id });
-      await db.collection("transactions").deleteOne({ userId: _id, id: doc._id.toHexString() });
-
-      withdrawalError(
-        "create:instant-failed",
-        error,
-        { withdrawalId: doc._id.toHexString(), note: "Pending request rolled back after payout failure" },
         logId,
       );
-      throw error;
     }
   }
 
   withdrawalLog("create:pending-admin", { withdrawalId: doc._id.toHexString() }, logId);
 
+  const pendingMessage = `Withdrawal request submitted. KSh ${normalizedKes.toLocaleString()} is pending and will be processed shortly.`;
+
   return {
     request: toRecord(doc),
     transaction,
-    message: `Withdrawal request submitted. KSh ${normalizedKes.toLocaleString()} is pending admin approval.`,
+    message: pendingMessage,
   };
 }
 
