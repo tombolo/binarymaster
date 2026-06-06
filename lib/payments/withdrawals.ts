@@ -1,12 +1,12 @@
 import { ObjectId } from "mongodb";
 
-import { minWithdrawalLabel, minWithdrawalUsd } from "@/lib/account/constants";
+import { minWithdrawalLabel, MIN_WITHDRAWAL_KES } from "@/lib/account/constants";
 import { getRealBalance, setRealBalance } from "@/lib/account/real-balance";
 import { hasInstantWithdrawals } from "@/lib/auth/privileged-users";
 import { getDb } from "@/lib/db/mongodb";
 import { searchRegex } from "@/lib/admin/search";
 import { initiateB2cPayout } from "@/lib/mpesa/b2c";
-import { getMpesaB2cConfig, getMpesaConfig, isMpesaB2cConfigured, usdToKes } from "@/lib/mpesa/config";
+import { getMpesaB2cConfig, getMpesaConfig, isMpesaB2cConfigured, kesToUsd, usdToKes } from "@/lib/mpesa/config";
 import { maskPhone } from "@/lib/mpesa/logger";
 import { normalizeMpesaPhone } from "@/lib/mpesa/phone";
 import {
@@ -33,7 +33,9 @@ export type WithdrawalRecord = {
 type WithdrawalDocument = {
   _id: ObjectId;
   userId: ObjectId;
+  /** USD deducted from real balance */
   amount: number;
+  amountKes?: number;
   status: WithdrawalStatus;
   createdAt: number;
   processedAt?: number | null;
@@ -107,27 +109,29 @@ export async function getPendingWithdrawalTotal(userId: string): Promise<number>
 
 export async function createWithdrawalRequest(
   userId: string,
-  amount: number,
+  amountKes: number,
   reqId?: string,
 ): Promise<{ request: WithdrawalRecord; transaction: Transaction; message: string }> {
   const logId = reqId ?? withdrawalRequestId();
+  const normalizedKes = Math.round(amountKes);
+
   withdrawalLog(
     "create:start",
-    { userId, amountUsd: amount, b2cConfigured: isMpesaB2cConfigured() },
+    { userId, amountKes: normalizedKes, b2cConfigured: isMpesaB2cConfigured() },
     logId,
   );
 
   await ensureWithdrawalIndexes();
 
   const { kesPerUsd } = getMpesaConfig();
-  const minUsd = minWithdrawalUsd(kesPerUsd);
-  const normalized = Math.round(amount * 100) / 100;
-  if (normalized < minUsd) {
-    withdrawalLog("create:rejected-minimum", { normalized, minUsd, kesPerUsd }, logId);
+  if (normalizedKes < MIN_WITHDRAWAL_KES) {
+    withdrawalLog("create:rejected-minimum", { normalizedKes, minKes: MIN_WITHDRAWAL_KES }, logId);
     throw new Error(`Minimum withdrawal is ${minWithdrawalLabel(kesPerUsd)}`);
   }
-  if (normalized <= 0) {
-    withdrawalLog("create:rejected-zero", { normalized }, logId);
+
+  const amountUsd = kesToUsd(normalizedKes, kesPerUsd);
+  if (amountUsd <= 0) {
+    withdrawalLog("create:rejected-zero", { normalizedKes, amountUsd }, logId);
     throw new Error("Amount must be greater than zero");
   }
 
@@ -137,12 +141,22 @@ export async function createWithdrawalRequest(
 
   withdrawalLog(
     "create:balance-check",
-    { balance, pendingTotal, available, requested: normalized },
+    {
+      balance,
+      pendingTotal,
+      available,
+      requestedUsd: amountUsd,
+      requestedKes: normalizedKes,
+    },
     logId,
   );
 
-  if (normalized > available) {
-    withdrawalLog("create:rejected-insufficient", { available, requested: normalized }, logId);
+  if (amountUsd > available) {
+    withdrawalLog(
+      "create:rejected-insufficient",
+      { available, requestedUsd: amountUsd, requestedKes: normalizedKes },
+      logId,
+    );
     throw new Error(
       pendingTotal > 0
         ? `Insufficient available balance. You have $${pendingTotal.toFixed(2)} in pending withdrawals.`
@@ -156,7 +170,8 @@ export async function createWithdrawalRequest(
   const doc: WithdrawalDocument = {
     _id: new ObjectId(),
     userId: _id,
-    amount: normalized,
+    amount: amountUsd,
+    amountKes: normalizedKes,
     status: "pending",
     createdAt: now,
     processedAt: null,
@@ -165,14 +180,14 @@ export async function createWithdrawalRequest(
   await db.collection<WithdrawalDocument>(COLLECTION).insertOne(doc);
   withdrawalLog(
     "create:inserted",
-    { withdrawalId: doc._id.toHexString(), amountUsd: normalized, amountKes: usdToKes(normalized, kesPerUsd) },
+    { withdrawalId: doc._id.toHexString(), amountUsd, amountKes: normalizedKes },
     logId,
   );
 
   const transaction: Transaction = {
     id: doc._id.toHexString(),
     type: "withdraw",
-    amount: normalized,
+    amount: amountUsd,
     status: "pending",
     createdAt: now,
   };
@@ -213,7 +228,7 @@ export async function createWithdrawalRequest(
           status: "completed",
           processedAt,
         },
-        message: `Your $${normalized.toFixed(2)} withdrawal has been sent to your M-Pesa number.`,
+        message: `KSh ${normalizedKes.toLocaleString()} has been sent to your M-Pesa number.`,
       };
     } catch (error) {
       withdrawalError(
@@ -231,23 +246,25 @@ export async function createWithdrawalRequest(
   return {
     request: toRecord(doc),
     transaction,
-    message: `Withdrawal request submitted successfully. Your $${normalized.toFixed(2)} withdrawal is pending admin approval.`,
+    message: `Withdrawal request submitted. KSh ${normalizedKes.toLocaleString()} is pending admin approval.`,
   };
 }
 
 async function disburseWithdrawalViaMpesa(
   withdrawalId: string,
   userId: string,
-  amountUsd: number,
+  amountKes: number,
   phone: string | undefined,
   reqId?: string,
 ) {
+  const normalizedKes = Math.round(amountKes);
+
   withdrawalLog(
     "disburse:start",
     {
       withdrawalId,
       userId,
-      amountUsd,
+      amountKes: normalizedKes,
       phone: phone ? maskPhone(phone) : null,
       b2cConfigured: isMpesaB2cConfigured(),
     },
@@ -272,17 +289,13 @@ async function disburseWithdrawalViaMpesa(
     throw new Error("Your account phone number is not a valid M-Pesa number.");
   }
 
-  const { kesPerUsd } = getMpesaConfig();
-  const amountKes = usdToKes(amountUsd, kesPerUsd);
   const b2c = getMpesaB2cConfig();
 
   withdrawalLog(
     "disburse:b2c-request",
     {
       withdrawalId,
-      amountUsd,
-      amountKes,
-      kesPerUsd,
+      amountKes: normalizedKes,
       b2cShortCode: b2c.shortCode,
       phone: maskPhone(normalizedPhone),
       resultUrl: b2c.resultUrl,
@@ -293,7 +306,7 @@ async function disburseWithdrawalViaMpesa(
   try {
     const payout = await initiateB2cPayout({
       phone: normalizedPhone,
-      amountKes,
+      amountKes: normalizedKes,
       withdrawalId,
       remarks: `Passtrades withdrawal ${withdrawalId.slice(-8)}`,
       reqId,
@@ -326,7 +339,7 @@ async function disburseWithdrawalViaMpesa(
 
     return payout;
   } catch (error) {
-    withdrawalError("disburse:b2c-failed", error, { withdrawalId, amountKes }, reqId);
+    withdrawalError("disburse:b2c-failed", error, { withdrawalId, amountKes: normalizedKes }, reqId);
     throw error;
   }
 }
@@ -450,7 +463,16 @@ export async function approveWithdrawalRequest(
     logId,
   );
 
-  await disburseWithdrawalViaMpesa(withdrawalId, userId, doc.amount, userDoc?.phone, logId);
+  const payoutKes =
+    doc.amountKes ?? usdToKes(doc.amount, getMpesaConfig().kesPerUsd);
+
+  await disburseWithdrawalViaMpesa(
+    withdrawalId,
+    userId,
+    payoutKes,
+    userDoc?.phone,
+    logId,
+  );
 
   const nextBalance = Math.round((balance - doc.amount) * 100) / 100;
   await setRealBalance(userId, nextBalance);

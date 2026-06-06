@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-import { minWithdrawalLabel, minWithdrawalUsd } from "@/lib/account/constants";
+import { minWithdrawalKes, minWithdrawalLabel, MIN_WITHDRAWAL_KES } from "@/lib/account/constants";
 import { createWithdrawalRequest } from "@/lib/payments/withdrawals";
 import {
   withdrawalError,
@@ -23,26 +23,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = (await request.json()) as { amount?: number };
-    const amount = Number(body.amount);
+    const body = (await request.json()) as { amountKes?: number };
+    const amountKes = Math.round(Number(body.amountKes));
+
+    const kesPerUsd = isMpesaConfigured() ? getMpesaConfig().kesPerUsd : 130;
 
     withdrawalLog(
       "api:start",
-      { userId: user.id, email: user.email, amountUsd: amount },
+      { userId: user.id, email: user.email, amountKes, kesPerUsd },
       reqId,
     );
 
-    const kesPerUsd = isMpesaConfigured() ? getMpesaConfig().kesPerUsd : 130;
-    const minUsd = minWithdrawalUsd(kesPerUsd);
-    if (!Number.isFinite(amount) || amount < minUsd) {
-      withdrawalLog("api:rejected-minimum", { amount, minUsd, kesPerUsd }, reqId);
+    if (!Number.isFinite(amountKes) || amountKes < minWithdrawalKes(kesPerUsd)) {
+      withdrawalLog("api:rejected-minimum", { amountKes, minKes: MIN_WITHDRAWAL_KES }, reqId);
       return NextResponse.json(
         { error: `Minimum withdrawal is ${minWithdrawalLabel(kesPerUsd)}` },
         { status: 400 },
       );
     }
 
-    const result = await createWithdrawalRequest(user.id, amount, reqId);
+    const result = await createWithdrawalRequest(user.id, amountKes, reqId);
 
     withdrawalLog(
       "api:success",

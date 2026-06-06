@@ -18,6 +18,10 @@ export function minDepositLabel(kesPerUsd: number): string {
   return `KSh ${MIN_DEPOSIT_KES} (~$${usd.toFixed(2)} USD)`;
 }
 
+export function minWithdrawalKes(_kesPerUsd?: number): number {
+  return MIN_WITHDRAWAL_KES;
+}
+
 export function minWithdrawalUsd(kesPerUsd: number): number {
   const rate = Number.isFinite(kesPerUsd) && kesPerUsd > 0 ? kesPerUsd : 130;
   return Math.ceil((MIN_WITHDRAWAL_KES / rate) * 100) / 100;

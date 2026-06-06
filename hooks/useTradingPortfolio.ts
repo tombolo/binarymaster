@@ -5,8 +5,8 @@ import {
   DEMO_STARTING_BALANCE,
   minDepositLabel,
   minDepositUsd,
+  minWithdrawalKes,
   minWithdrawalLabel,
-  minWithdrawalUsd,
 } from "@/lib/account/constants";
 import { contractDigitForDirection, type TradeBarriers } from "@/lib/deriv/contracts";
 import type { ContractQuote } from "@/lib/deriv/proposal";
@@ -424,11 +424,11 @@ export function useTradingPortfolio(userEmail?: string) {
 
   const withdrawReal = useCallback(
     async (
-      amount: number,
+      input: { amountKes: number },
     ): Promise<{ ok: true; message: string } | { ok: false; error: string }> => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
-      const minUsd = minWithdrawalUsd(130);
-      if (amount < minUsd) {
+      const kes = Math.round(input.amountKes);
+      if (kes < minWithdrawalKes(130)) {
         return { ok: false, error: `Minimum withdrawal is ${minWithdrawalLabel(130)}` };
       }
 
@@ -440,13 +440,13 @@ export function useTradingPortfolio(userEmail?: string) {
       };
 
       try {
-        log("start", { amountUsd: amount });
+        log("start", { amountKes: kes });
 
         const response = await fetch("/api/account/withdraw", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ amount }),
+          body: JSON.stringify({ amountKes: kes }),
         });
         const rawText = await response.text();
         let data: {

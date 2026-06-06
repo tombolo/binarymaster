@@ -788,8 +788,8 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
             }
             return result;
           }}
-          onWithdraw={async (amount) => {
-            const result = await portfolio.withdrawReal(amount);
+          onWithdraw={async (input) => {
+            const result = await portfolio.withdrawReal(input);
             if (result.ok) {
               ui.pushNotification("Withdrawal submitted", result.message);
               ui.setNotifOpen(true);

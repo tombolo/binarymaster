@@ -6,8 +6,8 @@ import {
   minDepositKes,
   minDepositLabel,
   minDepositUsd,
+  minWithdrawalKes,
   minWithdrawalLabel,
-  minWithdrawalUsd,
 } from "@/lib/account/constants";
 import { formatMpesaPhoneDisplay } from "@/lib/mpesa/phone";
 
@@ -19,6 +19,10 @@ export type MpesaDepositResult =
   | { ok: true; amountUsd: number; customerMessage: string }
   | { ok: false; error: string };
 
+export type WithdrawInput = {
+  amountKes: number;
+};
+
 export type WithdrawResult =
   | { ok: true; message: string }
   | { ok: false; error: string };
@@ -26,7 +30,7 @@ export type WithdrawResult =
 type DashModalProps = {
   type: "deposit" | "withdraw";
   onClose: () => void;
-  onWithdraw: (amount: number) => Promise<WithdrawResult>;
+  onWithdraw: (input: WithdrawInput) => Promise<WithdrawResult>;
   onMpesaDeposit: (input: MpesaDepositInput) => Promise<MpesaDepositResult>;
   mpesaConfigured?: boolean;
   mpesaEnv?: "sandbox" | "production";
@@ -46,7 +50,7 @@ export function DashModal({
   mpesaPhone = null,
 }: DashModalProps) {
   const [amountKes, setAmountKes] = useState("1000");
-  const [withdrawAmount, setWithdrawAmount] = useState("100");
+  const [withdrawAmountKes, setWithdrawAmountKes] = useState("100");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -61,8 +65,14 @@ export function DashModal({
     return Math.round((kes / kesPerUsd) * 100) / 100;
   }, [amountKes, kesPerUsd]);
 
-  const minWithdrawUsd = useMemo(() => minWithdrawalUsd(kesPerUsd), [kesPerUsd]);
+  const minWithdrawKesAmount = useMemo(() => minWithdrawalKes(kesPerUsd), [kesPerUsd]);
   const minWithdrawHint = useMemo(() => minWithdrawalLabel(kesPerUsd), [kesPerUsd]);
+
+  const withdrawEstimatedUsd = useMemo(() => {
+    const kes = Number(withdrawAmountKes);
+    if (!Number.isFinite(kes) || kes <= 0) return null;
+    return Math.round((kes / kesPerUsd) * 100) / 100;
+  }, [withdrawAmountKes, kesPerUsd]);
 
   const minDepositKesAmount = useMemo(() => minDepositKes(kesPerUsd), [kesPerUsd]);
   const minDepositHint = useMemo(() => minDepositLabel(kesPerUsd), [kesPerUsd]);
@@ -216,14 +226,14 @@ export function DashModal({
               event.preventDefault();
               setError(null);
               setSuccess(null);
-              const amount = Number(withdrawAmount);
-              if (!Number.isFinite(amount) || amount < minWithdrawUsd) {
+              const kes = Math.round(Number(withdrawAmountKes));
+              if (!Number.isFinite(kes) || kes < minWithdrawKesAmount) {
                 setError(`Minimum withdrawal is ${minWithdrawHint}`);
                 return;
               }
               setSubmitting(true);
               try {
-                const result = await onWithdraw(amount);
+                const result = await onWithdraw({ amountKes: kes });
                 if (result.ok) {
                   setSuccess(result.message);
                 } else {
@@ -237,14 +247,30 @@ export function DashModal({
             }}
           >
             <label className="dash-field">
-              <span>Amount (USD)</span>
+              <span>M-Pesa phone number</span>
               <input
-                name="amount"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phoneDisplay}
+                readOnly
+                disabled
+                aria-readonly="true"
+              />
+              <small className="dash-modal-field-hint">
+                Withdrawal will be sent to this M-Pesa number.
+              </small>
+            </label>
+            <label className="dash-field">
+              <span>Amount (KES)</span>
+              <input
+                name="amountKes"
                 type="number"
-                min={minWithdrawUsd}
-                step="0.01"
-                value={withdrawAmount}
-                onChange={(e) => setWithdrawAmount(e.target.value)}
+                min={minWithdrawKesAmount}
+                step="1"
+                value={withdrawAmountKes}
+                onChange={(e) => setWithdrawAmountKes(e.target.value)}
                 required
                 disabled={submitting}
               />
@@ -252,9 +278,15 @@ export function DashModal({
                 Minimum withdrawal: {minWithdrawHint}
               </small>
             </label>
+            {withdrawEstimatedUsd != null && (
+              <p className="dash-modal-estimate">
+                ≈ <strong>${withdrawEstimatedUsd.toFixed(2)} USD</strong> deducted from Real balance
+                <span className="dash-modal-estimate-muted"> (rate: {kesPerUsd} KES / USD)</span>
+              </p>
+            )}
             <p className="dash-modal-note">
-              Withdrawals are sent from our M-Pesa till to the phone number on your account. Funds
-              are taken from your Real USD balance.
+              Withdrawals are sent from our M-Pesa till to your phone. The equivalent USD amount is
+              deducted from your Real balance.
             </p>
             {success && (
               <p className="dash-modal-success" role="status">
@@ -276,7 +308,7 @@ export function DashModal({
                 className="dash-modal-btn dash-modal-btn--primary"
                 disabled={submitting || Boolean(success)}
               >
-                {submitting ? "Submitting…" : "Request withdrawal"}
+                {submitting ? "Submitting…" : "Withdraw to M-Pesa"}
               </button>
             </div>
           </form>
