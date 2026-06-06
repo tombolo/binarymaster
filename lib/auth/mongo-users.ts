@@ -4,6 +4,7 @@ import { DEMO_STARTING_BALANCE, REAL_STARTING_BALANCE } from "@/lib/account/cons
 import { getDb, isMongoConfigured } from "@/lib/db/mongodb";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import type { SessionUser } from "@/lib/auth/types";
+import { normalizeMpesaPhone } from "@/lib/mpesa/phone";
 
 const USERS_COLLECTION = "users";
 
@@ -11,6 +12,7 @@ type UserDocument = {
   _id?: ObjectId;
   email: string;
   name: string;
+  phone?: string;
   passwordHash: string;
   demoBalance?: number;
   realBalance?: number;
@@ -54,16 +56,21 @@ export async function createMongoUser(input: {
   name: string;
   email: string;
   password: string;
+  phone: string;
 }): Promise<SessionUser> {
   const name = input.name.trim();
   const email = normalizeEmail(input.email);
   const password = input.password;
+  const phone = normalizeMpesaPhone(input.phone);
 
   if (!name) {
     throw new Error("Name is required");
   }
   if (!email || !email.includes("@")) {
     throw new Error("A valid email is required");
+  }
+  if (!phone) {
+    throw new Error("Enter a valid M-Pesa phone number (e.g. 0712345678)");
   }
   if (password.length < 8) {
     throw new Error("Password must be at least 8 characters");
@@ -78,6 +85,7 @@ export async function createMongoUser(input: {
   const result = await db.collection<UserDocument>(USERS_COLLECTION).insertOne({
     email,
     name,
+    phone,
     passwordHash: hashPassword(password),
     demoBalance: DEMO_STARTING_BALANCE,
     realBalance: REAL_STARTING_BALANCE,

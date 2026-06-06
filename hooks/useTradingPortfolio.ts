@@ -221,7 +221,6 @@ export function useTradingPortfolio() {
 
   const depositViaMpesa = useCallback(
     async (input: {
-      phone: string;
       amountKes: number;
     }): Promise<
       | { ok: true; amountUsd: number; customerMessage: string }
@@ -237,13 +236,13 @@ export function useTradingPortfolio() {
       };
 
       try {
-        log("stk-push:start", { amountKes: input.amountKes, phoneLength: input.phone.length });
+        log("stk-push:start", { amountKes: input.amountKes });
 
         const response = await fetch("/api/payments/mpesa/stk-push", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify(input),
+          body: JSON.stringify({ amountKes: input.amountKes }),
         });
         const rawJson = await response.text();
         let data: {

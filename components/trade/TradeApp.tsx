@@ -88,6 +88,25 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
   const [mpesaConfigured, setMpesaConfigured] = useState(false);
   const [mpesaEnv, setMpesaEnv] = useState<"sandbox" | "production">("production");
   const [mpesaKesPerUsd, setMpesaKesPerUsd] = useState(130);
+  const [accountMpesaPhone, setAccountMpesaPhone] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const profileRes = await fetch("/api/account/profile", { credentials: "include" });
+        if (profileRes.ok) {
+          const profile = (await profileRes.json()) as { phone?: string | null };
+          if (!cancelled) setAccountMpesaPhone(profile.phone ?? null);
+        }
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -662,6 +681,7 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
           mpesaConfigured={mpesaConfigured}
           mpesaEnv={mpesaEnv}
           kesPerUsd={mpesaKesPerUsd}
+          mpesaPhone={accountMpesaPhone}
           onClose={() => {
             ui.setModal(null);
             if (ui.activeNav === "deposit" || ui.activeNav === "withdraw") {

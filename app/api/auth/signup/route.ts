@@ -8,17 +8,22 @@ export async function POST(request: Request) {
       name?: string;
       email?: string;
       password?: string;
+      phone?: string;
     };
 
     const name = body.name?.trim() ?? "";
     const email = body.email?.trim() ?? "";
     const password = body.password ?? "";
+    const phone = body.phone?.trim() ?? "";
 
-    if (!name || !email || !password) {
-      return NextResponse.json({ error: "Name, email, and password are required" }, { status: 400 });
+    if (!name || !email || !password || !phone) {
+      return NextResponse.json(
+        { error: "Name, email, M-Pesa phone number, and password are required" },
+        { status: 400 },
+      );
     }
 
-    const user = await createUser({ name, email, password });
+    const user = await createUser({ name, email, password, phone });
 
     await setSessionCookie(user);
     return NextResponse.json({ user }, { status: 201 });

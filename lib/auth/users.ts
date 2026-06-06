@@ -38,6 +38,7 @@ export async function createUser(input: {
   name: string;
   email: string;
   password: string;
+  phone: string;
 }): Promise<SessionUser> {
   if (!isMongoConfigured()) {
     throw new Error(

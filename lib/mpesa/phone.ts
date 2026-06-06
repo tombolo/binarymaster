@@ -18,3 +18,11 @@ export function normalizeMpesaPhone(input: string): string | null {
 
   return null;
 }
+
+/** Display stored 254… number as 07XXXXXXXX for Kenyan users. */
+export function formatMpesaPhoneDisplay(phone: string): string {
+  if (phone.startsWith("254") && phone.length === 12) {
+    return `0${phone.slice(3)}`;
+  }
+  return phone;
+}

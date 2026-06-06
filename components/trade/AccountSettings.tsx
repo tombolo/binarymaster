@@ -5,12 +5,14 @@ import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/home/Logo";
 import type { SessionUser } from "@/lib/auth/types";
+import { formatMpesaPhoneDisplay } from "@/lib/mpesa/phone";
 import type { DashTheme } from "@/lib/trade/theme-preference";
 
 type UserProfile = {
   id: string;
   name: string;
   email: string;
+  phone: string | null;
   emailVerified: boolean;
   createdAt: string | null;
 };
@@ -271,6 +273,18 @@ export function AccountSettings({ user, initialTheme = "dark" }: AccountSettings
                       <span>Email address</span>
                       <input type="email" value={email} readOnly />
                       <small>Contact support to change your login email.</small>
+                    </label>
+
+                    <label className="dash-settings-field">
+                      <span>M-Pesa phone number</span>
+                      <input
+                        type="tel"
+                        value={
+                          profile?.phone ? formatMpesaPhoneDisplay(profile.phone) : "Not set — contact support"
+                        }
+                        readOnly
+                      />
+                      <small>Used for deposits. Set when you created your account.</small>
                     </label>
 
                     <div className="dash-settings-form-grid">

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
+import { getUserMpesaPhone } from "@/lib/auth/profile";
 import { getSessionUser } from "@/lib/auth/session";
 import { isMpesaConfigured, getMpesaConfig, kesToUsd, buildStkDebugSummary, resolveStkShortCodes } from "@/lib/mpesa/config";
 import { buildMpesaEnvSnapshot, buildMpesaFailureDebug } from "@/lib/mpesa/env-debug";
@@ -37,17 +38,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized", debug: { reqId } }, { status: 401 });
     }
 
-    const body = (await request.json()) as { phone?: string; amountKes?: number };
-    const rawPhone = body.phone ?? "";
-    const phone = normalizeMpesaPhone(rawPhone);
+    const body = (await request.json()) as { amountKes?: number };
     const amountKes = Math.round(Number(body.amountKes));
+    const storedPhone = await getUserMpesaPhone(user.id);
+    const phone = storedPhone ? normalizeMpesaPhone(storedPhone) : null;
 
     mpesaLog(
       "api/stk-push:input",
       {
         userId: user.id,
-        rawPhone: maskPhone(rawPhone.replace(/\D/g, "") || "empty"),
-        normalizedPhone: phone ? maskPhone(phone) : null,
+        accountPhone: phone ? maskPhone(phone) : null,
         amountKes,
       },
       reqId,
@@ -55,7 +55,10 @@ export async function POST(request: Request) {
 
     if (!phone) {
       return NextResponse.json(
-        { error: "Enter a valid M-Pesa number (e.g. 0712345678 or 254712345678)", debug: { reqId } },
+        {
+          error: "No M-Pesa phone on your account. Use the number registered when you created your account.",
+          debug: { reqId },
+        },
         { status: 400 },
       );
     }

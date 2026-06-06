@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { formatMpesaPhoneDisplay } from "@/lib/mpesa/phone";
+
 export type MpesaDepositInput = {
-  phone: string;
   amountKes: number;
 };
 
@@ -19,6 +20,8 @@ type DashModalProps = {
   mpesaConfigured?: boolean;
   mpesaEnv?: "sandbox" | "production";
   kesPerUsd?: number;
+  /** M-Pesa number from account registration (254XXXXXXXXX) */
+  mpesaPhone?: string | null;
 };
 
 export function DashModal({
@@ -29,8 +32,8 @@ export function DashModal({
   mpesaConfigured = true,
   mpesaEnv = "production",
   kesPerUsd = 130,
+  mpesaPhone = null,
 }: DashModalProps) {
-  const [phone, setPhone] = useState("");
   const [amountKes, setAmountKes] = useState("1000");
   const [withdrawAmount, setWithdrawAmount] = useState("100");
   const [submitting, setSubmitting] = useState(false);
@@ -38,6 +41,8 @@ export function DashModal({
   const [success, setSuccess] = useState<string | null>(null);
 
   const title = type === "deposit" ? "Deposit via M-Pesa" : "Withdraw funds";
+
+  const phoneDisplay = mpesaPhone ? formatMpesaPhoneDisplay(mpesaPhone) : "";
 
   const estimatedUsd = useMemo(() => {
     const kes = Number(amountKes);
@@ -80,8 +85,8 @@ export function DashModal({
               setError(null);
               setSuccess(null);
               const kes = Math.round(Number(amountKes));
-              if (!phone.trim()) {
-                setError("Enter your M-Pesa phone number");
+              if (!mpesaPhone) {
+                setError("No M-Pesa number on your account. Contact support to update your registered number.");
                 return;
               }
               if (!Number.isFinite(kes) || kes < 1) {
@@ -94,7 +99,7 @@ export function DashModal({
               }
               setSubmitting(true);
               try {
-                const result = await onMpesaDeposit({ phone: phone.trim(), amountKes: kes });
+                const result = await onMpesaDeposit({ amountKes: kes });
                 if (result.ok) {
                   setSuccess(
                     result.customerMessage ||
@@ -117,12 +122,14 @@ export function DashModal({
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder="0712345678"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                required
-                disabled={submitting}
+                value={phoneDisplay}
+                readOnly
+                disabled
+                aria-readonly="true"
               />
+              <small className="dash-modal-field-hint">
+                From your account registration. This number cannot be changed here.
+              </small>
             </label>
             <label className="dash-field">
               <span>Amount (KES)</span>
@@ -176,7 +183,7 @@ export function DashModal({
               <button
                 type="submit"
                 className="dash-modal-btn dash-modal-btn--primary"
-                disabled={submitting || !mpesaConfigured || Boolean(success)}
+                disabled={submitting || !mpesaConfigured || Boolean(success) || !mpesaPhone}
               >
                 {submitting ? "Waiting for M-Pesa…" : "Pay with M-Pesa"}
               </button>

@@ -8,6 +8,7 @@ export type UserProfile = {
   id: string;
   name: string;
   email: string;
+  phone: string | null;
   emailVerified: boolean;
   createdAt: string | null;
 };
@@ -16,6 +17,7 @@ type UserProfileDocument = {
   _id: ObjectId;
   email: string;
   name: string;
+  phone?: string;
   createdAt?: Date;
   emailVerified?: boolean;
 };
@@ -25,9 +27,15 @@ function toUserProfile(doc: UserProfileDocument): UserProfile {
     id: doc._id.toString(),
     name: doc.name,
     email: doc.email,
+    phone: doc.phone ?? null,
     emailVerified: Boolean(doc.emailVerified),
     createdAt: doc.createdAt ? doc.createdAt.toISOString() : null,
   };
+}
+
+export async function getUserMpesaPhone(userId: string): Promise<string | null> {
+  const profile = await getUserProfile(userId);
+  return profile?.phone ?? null;
 }
 
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {

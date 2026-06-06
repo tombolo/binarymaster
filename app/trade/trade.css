@@ -4212,6 +4212,19 @@ a.dash-mobile-nav-item {
   font-size: 11px;
 }
 
+.dash-modal-field-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--dash-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.dash-field input:disabled {
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+
 .dash-modal-status {
   margin: 0;
   padding: 10px 12px;

@@ -37,7 +37,7 @@ export function useAuthSubmit(redirectTo: string) {
   );
 
   const signUp = useCallback(
-    async (name: string, email: string, password: string) => {
+    async (name: string, email: string, phone: string, password: string) => {
       setError("");
       setLoading(true);
 
@@ -49,6 +49,7 @@ export function useAuthSubmit(redirectTo: string) {
           body: JSON.stringify({
             name: name.trim(),
             email: email.trim(),
+            phone: phone.trim(),
             password,
           }),
         });

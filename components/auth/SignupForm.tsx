@@ -7,13 +7,14 @@ import { useAuthSubmit } from "./useAuthSubmit";
 export function SignupForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const { signUp, error, loading } = useAuthSubmit("/trade");
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    await signUp(name, email, password);
+    await signUp(name, email, phone, password);
   }
 
   return (
@@ -52,6 +53,25 @@ export function SignupForm() {
               placeholder="you@example.com"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </div>
+        </div>
+
+        <div className="auth-field">
+          <label htmlFor="signup-phone">M-Pesa phone number</label>
+          <div className="auth-input-wrap">
+            <span className="auth-input-icon" aria-hidden>
+              📱
+            </span>
+            <input
+              id="signup-phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="0712345678"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
               required
             />
           </div>
