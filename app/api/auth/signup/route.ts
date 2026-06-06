@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clearAdminSessionCookie } from "@/lib/auth/admin-session";
 import { setSessionCookie } from "@/lib/auth/session";
 import { createUser } from "@/lib/auth/users";
 
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
 
     const user = await createUser({ name, email, password, phone });
 
+    await clearAdminSessionCookie();
     await setSessionCookie(user);
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {

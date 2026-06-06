@@ -1,0 +1,252 @@
+.admin-shell {
+  min-height: 100vh;
+  background: #0b0f14;
+  color: #e8edf5;
+}
+
+.admin-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.admin-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin-header h1 {
+  margin: 0.25rem 0 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.admin-kicker {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7b8aa0;
+}
+
+.admin-subtitle {
+  margin: 0.35rem 0 0;
+  color: #9aa8bc;
+}
+
+.admin-header-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.admin-btn {
+  border: 1px solid #2a3545;
+  background: #141b24;
+  color: #e8edf5;
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.admin-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-btn--ghost:hover:not(:disabled) {
+  background: #1a2330;
+}
+
+.admin-btn--danger {
+  border-color: #5c2b2b;
+  background: #2a1515;
+}
+
+.admin-btn--danger:hover:not(:disabled) {
+  background: #3a1b1b;
+}
+
+.admin-error {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: rgba(220, 53, 69, 0.15);
+  border: 1px solid rgba(220, 53, 69, 0.35);
+  color: #ffb3bd;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-stat-card {
+  background: #121922;
+  border: 1px solid #243041;
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.admin-stat-label {
+  font-size: 0.75rem;
+  color: #8b9bb0;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.admin-stat-card strong {
+  font-size: 1.35rem;
+}
+
+.admin-stat-meta {
+  font-size: 0.8rem;
+  color: #8b9bb0;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-tab {
+  border: 1px solid #2a3545;
+  background: transparent;
+  color: #9aa8bc;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+
+.admin-tab--active {
+  background: #1e2a3a;
+  color: #fff;
+  border-color: #3d5168;
+}
+
+.admin-panel {
+  background: #121922;
+  border: 1px solid #243041;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.admin-panel-toolbar {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #243041;
+}
+
+.admin-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: #9aa8bc;
+}
+
+.admin-filter select {
+  background: #0b0f14;
+  color: #e8edf5;
+  border: 1px solid #2a3545;
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid #1e2835;
+  vertical-align: top;
+}
+
+.admin-table th {
+  color: #8b9bb0;
+  font-weight: 600;
+  background: #0f151d;
+  white-space: nowrap;
+}
+
+.admin-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.admin-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.admin-muted {
+  color: #8b9bb0;
+  font-size: 0.8rem;
+}
+
+.admin-empty {
+  text-align: center;
+  color: #8b9bb0;
+  padding: 2rem 1rem !important;
+}
+
+.admin-loading {
+  color: #9aa8bc;
+  padding: 1rem 0;
+}
+
+.admin-badge {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  text-transform: capitalize;
+  font-weight: 600;
+}
+
+.admin-badge--completed {
+  background: rgba(40, 167, 69, 0.15);
+  color: #7ddea0;
+}
+
+.admin-badge--pending {
+  background: rgba(255, 193, 7, 0.12);
+  color: #ffd76a;
+}
+
+.admin-badge--failed {
+  background: rgba(220, 53, 69, 0.15);
+  color: #ff9aa6;
+}
+
+@media (max-width: 720px) {
+  .admin-header {
+    flex-direction: column;
+  }
+
+  .admin-header-actions {
+    width: 100%;
+  }
+
+  .admin-header-actions .admin-btn {
+    flex: 1;
+  }
+}

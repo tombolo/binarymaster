@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { ADMIN_SESSION_COOKIE } from "@/lib/auth/admin-config";
+import { verifyAdminSessionToken } from "@/lib/auth/admin-token";
 import { SESSION_COOKIE } from "@/lib/auth/config";
 import { verifySessionToken } from "@/lib/auth/token";
 
 export async function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const user = token ? await verifySessionToken(token) : null;
+
+  const adminToken = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+  const admin = adminToken ? await verifyAdminSessionToken(adminToken) : null;
+
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/dashboard")) {
@@ -14,7 +20,38 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(tradeUrl);
   }
 
+  if (pathname.startsWith("/admin")) {
+    if (pathname === "/admin/login") {
+      if (admin) {
+        return NextResponse.redirect(new URL("/admin", request.url));
+      }
+      return NextResponse.next();
+    }
+
+    if (!admin) {
+      return NextResponse.redirect(new URL("/admin/login", request.url));
+    }
+
+    return NextResponse.next();
+  }
+
+  if (pathname.startsWith("/api/admin")) {
+    if (pathname === "/api/admin/login") {
+      return NextResponse.next();
+    }
+
+    if (!admin) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    return NextResponse.next();
+  }
+
   if (pathname.startsWith("/trade")) {
+    if (admin) {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+
     if (!user) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("redirect", pathname);
@@ -24,6 +61,10 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname === "/login" || pathname === "/signup") {
+    if (admin) {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+
     if (user) {
       return NextResponse.redirect(new URL("/trade", request.url));
     }
@@ -33,5 +74,16 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/trade", "/trade/:path*", "/dashboard", "/dashboard/:path*", "/login", "/signup"],
+  matcher: [
+    "/trade",
+    "/trade/:path*",
+    "/dashboard",
+    "/dashboard/:path*",
+    "/login",
+    "/signup",
+    "/admin",
+    "/admin/:path*",
+    "/api/admin",
+    "/api/admin/:path*",
+  ],
 };

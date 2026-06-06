@@ -1,0 +1,202 @@
+import { ObjectId } from "mongodb";
+
+import { getDb } from "@/lib/db/mongodb";
+import type { MpesaDepositStatus } from "@/lib/payments/mpesa-deposits";
+
+const DEPOSITS_COLLECTION = "mpesa_deposits";
+const USERS_COLLECTION = "users";
+
+export type AdminDepositRow = {
+  id: string;
+  userId: string;
+  userName: string | null;
+  userEmail: string | null;
+  phone: string;
+  amountKes: number;
+  amountUsd: number;
+  status: MpesaDepositStatus;
+  mpesaReceiptNumber: string | null;
+  resultCode: number | null;
+  resultDesc: string | null;
+  createdAt: number;
+  completedAt: number | null;
+};
+
+export type AdminUserRow = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  realBalance: number;
+  demoBalance: number;
+  createdAt: string;
+};
+
+export type AdminStats = {
+  totalUsers: number;
+  totalRealBalanceUsd: number;
+  depositsCompleted: number;
+  depositsPending: number;
+  depositsFailed: number;
+  totalDepositedKes: number;
+  totalDepositedUsd: number;
+};
+
+type DepositDoc = {
+  _id: ObjectId;
+  userId: ObjectId;
+  phone: string;
+  amountKes: number;
+  amountUsd: number;
+  status: MpesaDepositStatus;
+  mpesaReceiptNumber?: string | null;
+  resultCode?: number | null;
+  resultDesc?: string | null;
+  createdAt: number;
+  completedAt?: number | null;
+};
+
+type UserDoc = {
+  _id: ObjectId;
+  name: string;
+  email: string;
+  phone?: string;
+  realBalance?: number;
+  demoBalance?: number;
+  createdAt: Date;
+};
+
+export async function listAdminDeposits(options?: {
+  status?: MpesaDepositStatus | "all";
+  limit?: number;
+  offset?: number;
+}): Promise<{ deposits: AdminDepositRow[]; total: number }> {
+  const db = await getDb();
+  const limit = Math.min(Math.max(options?.limit ?? 50, 1), 200);
+  const offset = Math.max(options?.offset ?? 0, 0);
+  const status = options?.status ?? "all";
+
+  const filter =
+    status === "all" ? {} : { status };
+
+  const [docs, total] = await Promise.all([
+    db
+      .collection<DepositDoc>(DEPOSITS_COLLECTION)
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip(offset)
+      .limit(limit)
+      .toArray(),
+    db.collection(DEPOSITS_COLLECTION).countDocuments(filter),
+  ]);
+
+  const userIds = [...new Set(docs.map((doc) => doc.userId.toHexString()))];
+  const users =
+    userIds.length > 0
+      ? await db
+          .collection<UserDoc>(USERS_COLLECTION)
+          .find({ _id: { $in: userIds.map((id) => new ObjectId(id)) } })
+          .project({ name: 1, email: 1 })
+          .toArray()
+      : [];
+
+  const userMap = new Map(users.map((user) => [user._id.toHexString(), user]));
+
+  const deposits: AdminDepositRow[] = docs.map((doc) => {
+    const user = userMap.get(doc.userId.toHexString());
+    return {
+      id: doc._id.toHexString(),
+      userId: doc.userId.toHexString(),
+      userName: user?.name ?? null,
+      userEmail: user?.email ?? null,
+      phone: doc.phone,
+      amountKes: doc.amountKes,
+      amountUsd: doc.amountUsd,
+      status: doc.status,
+      mpesaReceiptNumber: doc.mpesaReceiptNumber ?? null,
+      resultCode: doc.resultCode ?? null,
+      resultDesc: doc.resultDesc ?? null,
+      createdAt: doc.createdAt,
+      completedAt: doc.completedAt ?? null,
+    };
+  });
+
+  return { deposits, total };
+}
+
+export async function listAdminUsers(options?: {
+  limit?: number;
+  offset?: number;
+}): Promise<{ users: AdminUserRow[]; total: number }> {
+  const db = await getDb();
+  const limit = Math.min(Math.max(options?.limit ?? 50, 1), 200);
+  const offset = Math.max(options?.offset ?? 0, 0);
+
+  const [docs, total] = await Promise.all([
+    db
+      .collection<UserDoc>(USERS_COLLECTION)
+      .find({})
+      .sort({ createdAt: -1 })
+      .skip(offset)
+      .limit(limit)
+      .toArray(),
+    db.collection(USERS_COLLECTION).countDocuments({}),
+  ]);
+
+  const users: AdminUserRow[] = docs.map((doc) => ({
+    id: doc._id.toHexString(),
+    name: doc.name,
+    email: doc.email,
+    phone: doc.phone ?? null,
+    realBalance: doc.realBalance ?? 0,
+    demoBalance: doc.demoBalance ?? 0,
+    createdAt: doc.createdAt.toISOString(),
+  }));
+
+  return { users, total };
+}
+
+export async function getAdminStats(): Promise<AdminStats> {
+  const db = await getDb();
+
+  const [totalUsers, balanceAgg, depositStats] = await Promise.all([
+    db.collection(USERS_COLLECTION).countDocuments({}),
+    db
+      .collection(USERS_COLLECTION)
+      .aggregate<{ total: number }>([
+        { $group: { _id: null, total: { $sum: { $ifNull: ["$realBalance", 0] } } } },
+      ])
+      .toArray(),
+    db
+      .collection(DEPOSITS_COLLECTION)
+      .aggregate<{
+        _id: MpesaDepositStatus;
+        count: number;
+        kes: number;
+        usd: number;
+      }>([
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
+            kes: { $sum: "$amountKes" },
+            usd: { $sum: "$amountUsd" },
+          },
+        },
+      ])
+      .toArray(),
+  ]);
+
+  const byStatus = new Map(depositStats.map((row) => [row._id, row]));
+  const completed = byStatus.get("completed");
+
+  return {
+    totalUsers,
+    totalRealBalanceUsd: balanceAgg[0]?.total ?? 0,
+    depositsCompleted: byStatus.get("completed")?.count ?? 0,
+    depositsPending: byStatus.get("pending")?.count ?? 0,
+    depositsFailed: byStatus.get("failed")?.count ?? 0,
+    totalDepositedKes: completed?.kes ?? 0,
+    totalDepositedUsd: completed?.usd ?? 0,
+  };
+}
