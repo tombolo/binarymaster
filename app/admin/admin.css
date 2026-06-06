@@ -556,6 +556,48 @@
   border: 1px solid rgba(255, 77, 109, 0.3);
 }
 
+.admin-badge--approved {
+  background: rgba(0, 229, 160, 0.12);
+  color: var(--green);
+  border: 1px solid rgba(0, 229, 160, 0.3);
+}
+
+.admin-badge--rejected {
+  background: rgba(255, 77, 109, 0.12);
+  color: #ff8fa3;
+  border: 1px solid rgba(255, 77, 109, 0.3);
+}
+
+.admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-btn--approve {
+  border: 1px solid rgba(0, 229, 160, 0.35);
+  background: rgba(0, 229, 160, 0.1);
+  color: var(--green);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-btn--approve:hover:not(:disabled) {
+  background: rgba(0, 229, 160, 0.18);
+}
+
+.admin-btn--reject {
+  border: 1px solid rgba(255, 77, 109, 0.35);
+  background: rgba(255, 77, 109, 0.1);
+  color: #ff8fa3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-btn--reject:hover:not(:disabled) {
+  background: rgba(255, 77, 109, 0.16);
+}
+
 /* Footer */
 .admin-footer {
   position: relative;

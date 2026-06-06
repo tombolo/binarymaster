@@ -5,8 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import type { AdminDepositRow, AdminStats, AdminUserRow } from "@/lib/admin/queries";
+import type { AdminWithdrawalRow } from "@/lib/payments/withdrawals";
 
-type Tab = "deposits" | "users";
+type Tab = "deposits" | "withdrawals" | "users";
 
 function formatDate(ms: number | null) {
   if (!ms) return "—";
@@ -30,34 +31,48 @@ export function AdminDashboard() {
   const [depositFilter, setDepositFilter] = useState<"all" | "pending" | "completed" | "failed">(
     "all",
   );
+  const [withdrawalFilter, setWithdrawalFilter] = useState<
+    "all" | "pending" | "approved" | "rejected"
+  >("pending");
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [deposits, setDeposits] = useState<AdminDepositRow[]>([]);
   const [depositTotal, setDepositTotal] = useState(0);
+  const [withdrawals, setWithdrawals] = useState<AdminWithdrawalRow[]>([]);
+  const [withdrawalTotal, setWithdrawalTotal] = useState(0);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [userTotal, setUserTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [actingOnId, setActingOnId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
-      const [statsRes, depositsRes, usersRes] = await Promise.all([
+      const [statsRes, depositsRes, withdrawalsRes, usersRes] = await Promise.all([
         fetch("/api/admin/stats", { credentials: "include" }),
         fetch(`/api/admin/deposits?status=${depositFilter}&limit=100`, {
+          credentials: "include",
+        }),
+        fetch(`/api/admin/withdrawals?status=${withdrawalFilter}&limit=100`, {
           credentials: "include",
         }),
         fetch("/api/admin/users?limit=100", { credentials: "include" }),
       ]);
 
-      if (statsRes.status === 401 || depositsRes.status === 401 || usersRes.status === 401) {
+      if (
+        statsRes.status === 401 ||
+        depositsRes.status === 401 ||
+        withdrawalsRes.status === 401 ||
+        usersRes.status === 401
+      ) {
         window.location.assign("/login");
         return;
       }
 
-      if (!statsRes.ok || !depositsRes.ok || !usersRes.ok) {
+      if (!statsRes.ok || !depositsRes.ok || !withdrawalsRes.ok || !usersRes.ok) {
         setError("Unable to load admin data");
         return;
       }
@@ -67,11 +82,17 @@ export function AdminDashboard() {
         deposits: AdminDepositRow[];
         total: number;
       };
+      const withdrawalsData = (await withdrawalsRes.json()) as {
+        withdrawals: AdminWithdrawalRow[];
+        total: number;
+      };
       const usersData = (await usersRes.json()) as { users: AdminUserRow[]; total: number };
 
       setStats(statsData.stats);
       setDeposits(depositsData.deposits);
       setDepositTotal(depositsData.total);
+      setWithdrawals(withdrawalsData.withdrawals);
+      setWithdrawalTotal(withdrawalsData.total);
       setUsers(usersData.users);
       setUserTotal(usersData.total);
     } catch {
@@ -79,11 +100,34 @@ export function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [depositFilter]);
+  }, [depositFilter, withdrawalFilter]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  async function handleWithdrawalAction(id: string, action: "approve" | "reject") {
+    setActingOnId(id);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/withdrawals/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ action }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setError(data.error ?? "Unable to update withdrawal");
+        return;
+      }
+      await loadData();
+    } catch {
+      setError("Unable to update withdrawal");
+    } finally {
+      setActingOnId(null);
+    }
+  }
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -111,8 +155,8 @@ export function AdminDashboard() {
             <em>Admin</em> dashboard
           </h1>
           <p className="admin-hero-sub">
-            Monitor M-Pesa deposits, track user balances, and keep an eye on platform activity —
-            all in one place.
+            Monitor M-Pesa deposits, approve withdrawal requests, and track user balances — all in
+            one place.
           </p>
         </section>
 
@@ -146,12 +190,10 @@ export function AdminDashboard() {
             </article>
             <article className="admin-stat-card">
               <span className="admin-stat-icon" aria-hidden>
-                ⏳
+                ↑
               </span>
-              <span className="admin-stat-label">Pending / failed</span>
-              <strong className="admin-stat-value">
-                {stats.depositsPending} / {stats.depositsFailed}
-              </strong>
+              <span className="admin-stat-label">Pending withdrawals</span>
+              <strong className="admin-stat-value">{stats.withdrawalsPending}</strong>
             </article>
           </section>
         )}
@@ -165,6 +207,15 @@ export function AdminDashboard() {
             onClick={() => setTab("deposits")}
           >
             Deposits ({depositTotal})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "withdrawals"}
+            className={tab === "withdrawals" ? "admin-tab admin-tab--active" : "admin-tab"}
+            onClick={() => setTab("withdrawals")}
+          >
+            Withdrawals ({withdrawalTotal})
           </button>
           <button
             type="button"
@@ -250,6 +301,103 @@ export function AdminDashboard() {
                         <td className="admin-muted">
                           {deposit.resultDesc ?? "—"}
                           {deposit.resultCode != null ? ` (${deposit.resultCode})` : ""}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : tab === "withdrawals" ? (
+          <section className="admin-panel" aria-label="Withdrawals">
+            <div className="admin-panel-head">
+              <h2 className="admin-panel-title">Withdrawal requests</h2>
+            </div>
+            <div className="admin-panel-toolbar">
+              <label className="admin-filter">
+                Status
+                <select
+                  value={withdrawalFilter}
+                  onChange={(event) =>
+                    setWithdrawalFilter(event.target.value as typeof withdrawalFilter)
+                  }
+                >
+                  <option value="pending">Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="all">All</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>User</th>
+                    <th>Phone</th>
+                    <th>Amount</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {withdrawals.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="admin-empty">
+                        No withdrawal requests found
+                      </td>
+                    </tr>
+                  ) : (
+                    withdrawals.map((withdrawal) => (
+                      <tr key={withdrawal.id}>
+                        <td>{formatDate(withdrawal.createdAt)}</td>
+                        <td>
+                          <div className="admin-cell-stack">
+                            <span>{withdrawal.userName ?? "Unknown"}</span>
+                            <span className="admin-muted">
+                              {withdrawal.userEmail ?? withdrawal.userId}
+                            </span>
+                          </div>
+                        </td>
+                        <td>{withdrawal.phone ?? "—"}</td>
+                        <td>{formatUsd(withdrawal.amount)}</td>
+                        <td>{formatUsd(withdrawal.userRealBalance)}</td>
+                        <td>
+                          <span className={statusClass(withdrawal.status)}>{withdrawal.status}</span>
+                        </td>
+                        <td>
+                          {withdrawal.status === "pending" ? (
+                            <div className="admin-row-actions">
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn--approve"
+                                disabled={actingOnId === withdrawal.id}
+                                onClick={() =>
+                                  void handleWithdrawalAction(withdrawal.id, "approve")
+                                }
+                              >
+                                {actingOnId === withdrawal.id ? "…" : "Approve"}
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn--reject"
+                                disabled={actingOnId === withdrawal.id}
+                                onClick={() =>
+                                  void handleWithdrawalAction(withdrawal.id, "reject")
+                                }
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="admin-muted">
+                              {formatDate(withdrawal.processedAt)}
+                            </span>
+                          )}
                         </td>
                       </tr>
                     ))

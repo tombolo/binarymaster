@@ -12,10 +12,14 @@ export type MpesaDepositResult =
   | { ok: true; amountUsd: number; customerMessage: string }
   | { ok: false; error: string };
 
+export type WithdrawResult =
+  | { ok: true; message: string }
+  | { ok: false; error: string };
+
 type DashModalProps = {
   type: "deposit" | "withdraw";
   onClose: () => void;
-  onWithdraw: (amount: number) => void | Promise<void>;
+  onWithdraw: (amount: number) => Promise<WithdrawResult>;
   onMpesaDeposit: (input: MpesaDepositInput) => Promise<MpesaDepositResult>;
   mpesaConfigured?: boolean;
   mpesaEnv?: "sandbox" | "production";
@@ -195,6 +199,7 @@ export function DashModal({
             onSubmit={async (event) => {
               event.preventDefault();
               setError(null);
+              setSuccess(null);
               const amount = Number(withdrawAmount);
               if (!Number.isFinite(amount) || amount <= 0) {
                 setError("Enter a valid amount");
@@ -202,7 +207,14 @@ export function DashModal({
               }
               setSubmitting(true);
               try {
-                await onWithdraw(amount);
+                const result = await onWithdraw(amount);
+                if (result.ok) {
+                  setSuccess(result.message);
+                } else {
+                  setError(result.error);
+                }
+              } catch {
+                setError("Something went wrong. Try again.");
               } finally {
                 setSubmitting(false);
               }
@@ -222,8 +234,14 @@ export function DashModal({
               />
             </label>
             <p className="dash-modal-note">
-              Withdrawals are taken from your Real USD balance only.
+              Withdrawals are taken from your Real USD balance. Requests are reviewed by our team
+              and usually processed within 24 hours.
             </p>
+            {success && (
+              <p className="dash-modal-success" role="status">
+                {success}
+              </p>
+            )}
             {error && <p className="dash-modal-error">{error}</p>}
             <div className="dash-modal-actions">
               <button
@@ -232,10 +250,14 @@ export function DashModal({
                 onClick={onClose}
                 disabled={submitting}
               >
-                Cancel
+                {success ? "Close" : "Cancel"}
               </button>
-              <button type="submit" className="dash-modal-btn dash-modal-btn--primary" disabled={submitting}>
-                {submitting ? "Processing…" : "Withdraw"}
+              <button
+                type="submit"
+                className="dash-modal-btn dash-modal-btn--primary"
+                disabled={submitting || Boolean(success)}
+              >
+                {submitting ? "Submitting…" : "Request withdrawal"}
               </button>
             </div>
           </form>

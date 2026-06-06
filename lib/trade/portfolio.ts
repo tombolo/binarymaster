@@ -29,11 +29,15 @@ export type ClosedPosition = Position & {
   accountType?: AccountType;
 };
 
+export type TransactionStatus = "pending" | "completed" | "rejected";
+
 export type Transaction = {
   id: string;
   type: "deposit" | "withdraw";
   amount: number;
   createdAt: number;
+  status?: TransactionStatus;
+  processedAt?: number | null;
 };
 
 export type SessionStats = {

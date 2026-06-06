@@ -3760,6 +3760,18 @@ a.dash-mobile-nav-item {
   color: var(--dash-gold);
 }
 
+.dash-pos-status--complete {
+  color: var(--dash-green, #00e5a0);
+}
+
+.dash-pos-status--pending {
+  color: var(--dash-gold);
+}
+
+.dash-pos-status--rejected {
+  color: var(--dash-red);
+}
+
 .dash-pos-currency {
   display: inline-block;
   margin: 0 0 10px 36px;

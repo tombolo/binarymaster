@@ -412,41 +412,41 @@ export function useTradingPortfolio() {
   );
 
   const withdrawReal = useCallback(
-    async (amount: number): Promise<{ ok: true } | { ok: false; error: string }> => {
+    async (
+      amount: number,
+    ): Promise<{ ok: true; message: string } | { ok: false; error: string }> => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
       if (amount <= 0) return { ok: false, error: "Amount must be greater than zero" };
-      if (amount > realBalanceRef.current) {
-        return { ok: false, error: "Insufficient real balance" };
-      }
-
-      const nextBalance = realBalanceRef.current - amount;
 
       try {
-        const response = await fetch("/api/account/real", {
-          method: "PATCH",
+        const response = await fetch("/api/account/withdraw", {
+          method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ balance: nextBalance }),
+          body: JSON.stringify({ amount }),
         });
-        const data = (await response.json()) as { balance?: number; error?: string };
+        const data = (await response.json()) as {
+          message?: string;
+          transaction?: Transaction;
+          error?: string;
+        };
 
-        if (!response.ok || typeof data.balance !== "number") {
-          return { ok: false, error: data.error ?? "Unable to withdraw" };
+        if (!response.ok) {
+          return { ok: false, error: data.error ?? "Unable to submit withdrawal" };
         }
 
-        skipRealSyncRef.current = true;
-        setRealBalance(data.balance);
-        const tx: Transaction = {
-          id: crypto.randomUUID(),
-          type: "withdraw",
-          amount,
-          createdAt: Date.now(),
+        if (data.transaction) {
+          setTransactions((prev) => [data.transaction!, ...prev]);
+        }
+
+        return {
+          ok: true,
+          message:
+            data.message ??
+            "Withdrawal request submitted successfully. Your withdrawal is pending admin approval.",
         };
-        setTransactions((prev) => [tx, ...prev]);
-        void persistTransaction(tx);
-        return { ok: true };
       } catch {
-        return { ok: false, error: "Unable to withdraw" };
+        return { ok: false, error: "Unable to submit withdrawal" };
       }
     },
     [balanceReady],

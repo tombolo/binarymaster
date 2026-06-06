@@ -172,6 +172,13 @@ function ClosedContractCard({ pos }: { pos: ClosedPosition }) {
 
 function TransactionCard({ tx }: { tx: Transaction }) {
   const isDeposit = tx.type === "deposit";
+  const status = tx.status ?? (isDeposit ? "completed" : "completed");
+  const statusLabel =
+    status === "pending"
+      ? "Pending approval"
+      : status === "rejected"
+        ? "Rejected"
+        : "Completed";
 
   return (
     <li className="dash-pos-card dash-pos-card--tx">
@@ -190,7 +197,17 @@ function TransactionCard({ tx }: { tx: Transaction }) {
           {formatMoney(tx.amount)}
         </span>
       </div>
-      <p className="dash-pos-status dash-pos-status--complete">Completed</p>
+      <p
+        className={`dash-pos-status${
+          status === "pending"
+            ? " dash-pos-status--pending"
+            : status === "rejected"
+              ? " dash-pos-status--rejected"
+              : " dash-pos-status--complete"
+        }`}
+      >
+        {statusLabel}
+      </p>
       <span className="dash-pos-currency">USD</span>
     </li>
   );

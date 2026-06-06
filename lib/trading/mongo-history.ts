@@ -54,6 +54,8 @@ function toTransaction(doc: TransactionDocument): Transaction {
     type: doc.type,
     amount: doc.amount,
     createdAt: doc.createdAt,
+    status: doc.status,
+    processedAt: doc.processedAt ?? null,
   };
 }
 

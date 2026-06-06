@@ -791,14 +791,13 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
           onWithdraw={async (amount) => {
             const result = await portfolio.withdrawReal(amount);
             if (result.ok) {
-              ui.pushNotification(
-                "Withdrawal recorded",
-                `$${amount.toFixed(2)} withdrawn from your Real USD balance.`,
-              );
-              ui.setModal(null);
+              ui.pushNotification("Withdrawal submitted", result.message);
+              ui.setNotifOpen(true);
             } else {
               ui.pushNotification("Withdrawal failed", result.error);
+              ui.setNotifOpen(true);
             }
+            return result;
           }}
         />
       )}
