@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-import { MIN_DEPOSIT_KES, minDepositLabel } from "@/lib/account/constants";
+import { minDepositKes, minDepositLabel } from "@/lib/account/constants";
 import { getUserMpesaPhone } from "@/lib/auth/profile";
 import { getSessionUser } from "@/lib/auth/session";
 import { isMpesaConfigured, getMpesaConfig, kesToUsd, buildStkDebugSummary, resolveStkShortCodes } from "@/lib/mpesa/config";
@@ -66,7 +66,8 @@ export async function POST(request: Request) {
 
     const config = getMpesaConfig();
 
-    if (!Number.isFinite(amountKes) || amountKes < MIN_DEPOSIT_KES) {
+    const minKes = minDepositKes(config.kesPerUsd);
+    if (!Number.isFinite(amountKes) || amountKes < minKes) {
       return NextResponse.json(
         {
           error: `Minimum deposit is ${minDepositLabel(config.kesPerUsd)}`,

@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 
-import { minWithdrawalLabel, MIN_WITHDRAWAL_KES } from "@/lib/account/constants";
+import { minWithdrawalKes, minWithdrawalLabel } from "@/lib/account/constants";
 import { getRealBalance, setRealBalance } from "@/lib/account/real-balance";
 import { hasInstantWithdrawals } from "@/lib/auth/privileged-users";
 import { getDb } from "@/lib/db/mongodb";
@@ -125,8 +125,9 @@ export async function createWithdrawalRequest(
   await ensureWithdrawalIndexes();
 
   const kesPerUsd = resolveKesPerUsd();
-  if (normalizedKes < MIN_WITHDRAWAL_KES) {
-    withdrawalLog("create:rejected-minimum", { normalizedKes, minKes: MIN_WITHDRAWAL_KES }, logId);
+  const minKes = minWithdrawalKes(kesPerUsd);
+  if (normalizedKes < minKes) {
+    withdrawalLog("create:rejected-minimum", { normalizedKes, minKes, kesPerUsd }, logId);
     throw new Error(`Minimum withdrawal is ${minWithdrawalLabel(kesPerUsd)}`);
   }
 

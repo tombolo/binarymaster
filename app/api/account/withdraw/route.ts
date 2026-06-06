@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-import { minWithdrawalKes, minWithdrawalLabel, MIN_WITHDRAWAL_KES } from "@/lib/account/constants";
+import { minWithdrawalKes, minWithdrawalLabel } from "@/lib/account/constants";
 import { createWithdrawalRequest } from "@/lib/payments/withdrawals";
 import {
   withdrawalError,
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     );
 
     if (!Number.isFinite(amountKes) || amountKes < minWithdrawalKes(kesPerUsd)) {
-      withdrawalLog("api:rejected-minimum", { amountKes, minKes: MIN_WITHDRAWAL_KES }, reqId);
+      withdrawalLog("api:rejected-minimum", { amountKes, minKes: minWithdrawalKes(kesPerUsd) }, reqId);
       return NextResponse.json(
         { error: `Minimum withdrawal is ${minWithdrawalLabel(kesPerUsd)}`, debug: { reqId } },
         { status: 400 },
