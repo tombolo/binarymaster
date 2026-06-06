@@ -19,14 +19,15 @@ export function useAuthSubmit(redirectTo: string) {
           body: JSON.stringify({ email: email.trim(), password: password.trim() }),
         });
 
-        const data = (await response.json()) as { error?: string };
+        const data = (await response.json()) as { error?: string; redirect?: string };
 
         if (!response.ok) {
           setError(data.error ?? "Unable to sign in");
           return;
         }
 
-        window.location.assign(redirectTo);
+        const destination = data.redirect === "/admin" ? "/admin" : redirectTo;
+        window.location.assign(destination);
       } catch {
         setError("Unable to sign in right now. Please try again.");
       } finally {

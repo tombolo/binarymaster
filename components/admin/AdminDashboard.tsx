@@ -51,7 +51,7 @@ export function AdminDashboard() {
       ]);
 
       if (statsRes.status === 401 || depositsRes.status === 401 || usersRes.status === 401) {
-        window.location.assign("/admin/login");
+        window.location.assign("/login");
         return;
       }
 
@@ -86,8 +86,8 @@ export function AdminDashboard() {
   async function handleLogout() {
     setLoggingOut(true);
     try {
-      await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
-      window.location.assign("/admin/login");
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+      window.location.assign("/login");
     } catch {
       setLoggingOut(false);
     }

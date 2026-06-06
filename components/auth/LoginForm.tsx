@@ -75,7 +75,7 @@ export function LoginForm() {
               Signing in…
             </>
           ) : (
-            "Sign in to trade"
+            "Sign in"
           )}
         </button>
       </form>
