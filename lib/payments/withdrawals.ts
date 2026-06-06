@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 
-import { MIN_WITHDRAWAL_USD } from "@/lib/account/constants";
+import { minWithdrawalLabel, minWithdrawalUsd } from "@/lib/account/constants";
 import { getRealBalance, setRealBalance } from "@/lib/account/real-balance";
 import { hasInstantWithdrawals } from "@/lib/auth/privileged-users";
 import { getDb } from "@/lib/db/mongodb";
@@ -106,9 +106,11 @@ export async function createWithdrawalRequest(
 ): Promise<{ request: WithdrawalRecord; transaction: Transaction; message: string }> {
   await ensureWithdrawalIndexes();
 
+  const { kesPerUsd } = getMpesaConfig();
+  const minUsd = minWithdrawalUsd(kesPerUsd);
   const normalized = Math.round(amount * 100) / 100;
-  if (normalized < MIN_WITHDRAWAL_USD) {
-    throw new Error(`Minimum withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}`);
+  if (normalized < minUsd) {
+    throw new Error(`Minimum withdrawal is ${minWithdrawalLabel(kesPerUsd)}`);
   }
   if (normalized <= 0) {
     throw new Error("Amount must be greater than zero");

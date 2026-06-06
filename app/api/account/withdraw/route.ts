@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { MIN_WITHDRAWAL_USD } from "@/lib/account/constants";
+import { minWithdrawalLabel, minWithdrawalUsd } from "@/lib/account/constants";
 import { createWithdrawalRequest } from "@/lib/payments/withdrawals";
 import { getSessionUser } from "@/lib/auth/session";
+import { getMpesaConfig, isMpesaConfigured } from "@/lib/mpesa/config";
 
 export async function POST(request: Request) {
   try {
@@ -14,9 +15,11 @@ export async function POST(request: Request) {
     const body = (await request.json()) as { amount?: number };
     const amount = Number(body.amount);
 
-    if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL_USD) {
+    const kesPerUsd = isMpesaConfigured() ? getMpesaConfig().kesPerUsd : 130;
+    const minUsd = minWithdrawalUsd(kesPerUsd);
+    if (!Number.isFinite(amount) || amount < minUsd) {
       return NextResponse.json(
-        { error: `Minimum withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}` },
+        { error: `Minimum withdrawal is ${minWithdrawalLabel(kesPerUsd)}` },
         { status: 400 },
       );
     }

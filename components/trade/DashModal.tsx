@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import {
   MIN_DEPOSIT_USD,
-  MIN_WITHDRAWAL_USD,
   minDepositKes,
+  minWithdrawalLabel,
+  minWithdrawalUsd,
 } from "@/lib/account/constants";
 import { formatMpesaPhoneDisplay } from "@/lib/mpesa/phone";
 
@@ -58,6 +59,9 @@ export function DashModal({
     if (!Number.isFinite(kes) || kes <= 0) return null;
     return Math.round((kes / kesPerUsd) * 100) / 100;
   }, [amountKes, kesPerUsd]);
+
+  const minWithdrawUsd = useMemo(() => minWithdrawalUsd(kesPerUsd), [kesPerUsd]);
+  const minWithdrawHint = useMemo(() => minWithdrawalLabel(kesPerUsd), [kesPerUsd]);
 
   const minDepositKesAmount = useMemo(() => minDepositKes(kesPerUsd), [kesPerUsd]);
 
@@ -214,8 +218,8 @@ export function DashModal({
               setError(null);
               setSuccess(null);
               const amount = Number(withdrawAmount);
-              if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL_USD) {
-                setError(`Minimum withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}`);
+              if (!Number.isFinite(amount) || amount < minWithdrawUsd) {
+                setError(`Minimum withdrawal is ${minWithdrawHint}`);
                 return;
               }
               setSubmitting(true);
@@ -238,15 +242,15 @@ export function DashModal({
               <input
                 name="amount"
                 type="number"
-                min={MIN_WITHDRAWAL_USD}
-                step="1"
+                min={minWithdrawUsd}
+                step="0.01"
                 value={withdrawAmount}
                 onChange={(e) => setWithdrawAmount(e.target.value)}
                 required
                 disabled={submitting}
               />
               <small className="dash-modal-field-hint">
-                Minimum withdrawal: ${MIN_WITHDRAWAL_USD.toFixed(2)} USD
+                Minimum withdrawal: {minWithdrawHint}
               </small>
             </label>
             <p className="dash-modal-note">

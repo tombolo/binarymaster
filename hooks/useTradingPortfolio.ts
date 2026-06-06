@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEMO_STARTING_BALANCE, MIN_DEPOSIT_USD, MIN_WITHDRAWAL_USD } from "@/lib/account/constants";
+import {
+  DEMO_STARTING_BALANCE,
+  MIN_DEPOSIT_USD,
+  minWithdrawalLabel,
+  minWithdrawalUsd,
+} from "@/lib/account/constants";
 import { contractDigitForDirection, type TradeBarriers } from "@/lib/deriv/contracts";
 import type { ContractQuote } from "@/lib/deriv/proposal";
 import type { AccountType } from "@/lib/account/types";
@@ -420,8 +425,9 @@ export function useTradingPortfolio(userEmail?: string) {
       amount: number,
     ): Promise<{ ok: true; message: string } | { ok: false; error: string }> => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
-      if (amount < MIN_WITHDRAWAL_USD) {
-        return { ok: false, error: `Minimum withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}` };
+      const minUsd = minWithdrawalUsd(130);
+      if (amount < minUsd) {
+        return { ok: false, error: `Minimum withdrawal is ${minWithdrawalLabel(130)}` };
       }
 
       try {
