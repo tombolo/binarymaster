@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-import { MIN_DEPOSIT_USD } from "@/lib/account/constants";
+import { MIN_DEPOSIT_KES, minDepositLabel } from "@/lib/account/constants";
 import { getUserMpesaPhone } from "@/lib/auth/profile";
 import { getSessionUser } from "@/lib/auth/session";
 import { isMpesaConfigured, getMpesaConfig, kesToUsd, buildStkDebugSummary, resolveStkShortCodes } from "@/lib/mpesa/config";
@@ -64,25 +64,20 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!Number.isFinite(amountKes) || amountKes < 1) {
-      return NextResponse.json({ error: "Enter a valid amount in KES", debug: { reqId } }, { status: 400 });
-    }
-
-    if (amountKes > 150_000) {
-      return NextResponse.json({ error: "Amount exceeds M-Pesa limit", debug: { reqId } }, { status: 400 });
-    }
-
     const config = getMpesaConfig();
-    const amountUsdPreview = kesToUsd(amountKes, config.kesPerUsd);
 
-    if (amountUsdPreview < MIN_DEPOSIT_USD) {
+    if (!Number.isFinite(amountKes) || amountKes < MIN_DEPOSIT_KES) {
       return NextResponse.json(
         {
-          error: `Minimum deposit is $${MIN_DEPOSIT_USD.toFixed(2)} USD`,
+          error: `Minimum deposit is ${minDepositLabel(config.kesPerUsd)}`,
           debug: { reqId },
         },
         { status: 400 },
       );
+    }
+
+    if (amountKes > 150_000) {
+      return NextResponse.json({ error: "Amount exceeds M-Pesa limit", debug: { reqId } }, { status: 400 });
     }
 
     const stkDebug = buildStkDebugSummary(config);

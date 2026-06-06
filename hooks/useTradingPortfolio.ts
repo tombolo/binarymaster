@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DEMO_STARTING_BALANCE,
-  MIN_DEPOSIT_USD,
+  minDepositLabel,
+  minDepositUsd,
   minWithdrawalLabel,
   minWithdrawalUsd,
 } from "@/lib/account/constants";
@@ -383,8 +384,9 @@ export function useTradingPortfolio(userEmail?: string) {
   const depositReal = useCallback(
     async (amount: number): Promise<{ ok: true } | { ok: false; error: string }> => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
-      if (amount < MIN_DEPOSIT_USD) {
-        return { ok: false, error: `Minimum deposit is $${MIN_DEPOSIT_USD.toFixed(2)}` };
+      const minUsd = minDepositUsd(130);
+      if (amount < minUsd) {
+        return { ok: false, error: `Minimum deposit is ${minDepositLabel(130)}` };
       }
 
       const nextBalance = realBalanceRef.current + amount;

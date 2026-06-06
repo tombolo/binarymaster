@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
-  MIN_DEPOSIT_USD,
   minDepositKes,
+  minDepositLabel,
+  minDepositUsd,
   minWithdrawalLabel,
   minWithdrawalUsd,
 } from "@/lib/account/constants";
@@ -64,6 +65,7 @@ export function DashModal({
   const minWithdrawHint = useMemo(() => minWithdrawalLabel(kesPerUsd), [kesPerUsd]);
 
   const minDepositKesAmount = useMemo(() => minDepositKes(kesPerUsd), [kesPerUsd]);
+  const minDepositHint = useMemo(() => minDepositLabel(kesPerUsd), [kesPerUsd]);
 
   useEffect(() => {
     setError(null);
@@ -105,9 +107,7 @@ export function DashModal({
                 return;
               }
               if (!Number.isFinite(kes) || kes < minDepositKesAmount) {
-                setError(
-                  `Minimum deposit is $${MIN_DEPOSIT_USD.toFixed(2)} (about ${minDepositKesAmount.toLocaleString()} KES).`,
-                );
+                setError(`Minimum deposit is ${minDepositHint}.`);
                 return;
               }
               if (!mpesaConfigured) {
@@ -161,8 +161,7 @@ export function DashModal({
                 disabled={submitting}
               />
               <small className="dash-modal-field-hint">
-                Minimum deposit: ${MIN_DEPOSIT_USD.toFixed(2)} USD (≈ {minDepositKesAmount.toLocaleString()}{" "}
-                KES)
+                Minimum deposit: {minDepositHint}
               </small>
             </label>
             {estimatedUsd != null && (
