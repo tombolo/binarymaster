@@ -36,6 +36,7 @@ export type AdminUserRow = {
 
 export type AdminStats = {
   totalUsers: number;
+  /** Sum of completed M-Pesa deposit USD (excludes trading profits). */
   totalRealBalanceUsd: number;
   depositsCompleted: number;
   depositsPending: number;
@@ -194,14 +195,8 @@ export async function listAdminUsers(options?: {
 export async function getAdminStats(): Promise<AdminStats> {
   const db = await getDb();
 
-  const [totalUsers, balanceAgg, depositStats, withdrawalsPending] = await Promise.all([
+  const [totalUsers, depositStats, withdrawalsPending] = await Promise.all([
     db.collection(USERS_COLLECTION).countDocuments({}),
-    db
-      .collection(USERS_COLLECTION)
-      .aggregate<{ total: number }>([
-        { $group: { _id: null, total: { $sum: { $ifNull: ["$realBalance", 0] } } } },
-      ])
-      .toArray(),
     db
       .collection(DEPOSITS_COLLECTION)
       .aggregate<{
@@ -225,10 +220,11 @@ export async function getAdminStats(): Promise<AdminStats> {
 
   const byStatus = new Map(depositStats.map((row) => [row._id, row]));
   const completed = byStatus.get("completed");
+  const totalDepositedUsd = completed?.usd ?? 0;
 
   return {
     totalUsers,
-    totalRealBalanceUsd: balanceAgg[0]?.total ?? 0,
+    totalRealBalanceUsd: totalDepositedUsd,
     depositsCompleted: byStatus.get("completed")?.count ?? 0,
     depositsPending: byStatus.get("pending")?.count ?? 0,
     depositsFailed: byStatus.get("failed")?.count ?? 0,

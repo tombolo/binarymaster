@@ -336,8 +336,9 @@ export function AdminDashboard() {
               <span className="admin-stat-icon" aria-hidden>
                 💰
               </span>
-              <span className="admin-stat-label">Total real balance</span>
+              <span className="admin-stat-label">Total deposited</span>
               <strong className="admin-stat-value">{formatUsd(stats.totalRealBalanceUsd)}</strong>
+              <span className="admin-stat-meta">Completed M-Pesa deposits only</span>
             </article>
             <article className="admin-stat-card">
               <span className="admin-stat-icon" aria-hidden>
