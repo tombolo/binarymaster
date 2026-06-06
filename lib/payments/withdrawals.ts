@@ -6,7 +6,7 @@ import { hasInstantWithdrawals } from "@/lib/auth/privileged-users";
 import { getDb } from "@/lib/db/mongodb";
 import { searchRegex } from "@/lib/admin/search";
 import { initiateB2cPayout } from "@/lib/mpesa/b2c";
-import { getMpesaB2cConfig, getMpesaConfig, isMpesaB2cConfigured, kesToUsd, usdToKes } from "@/lib/mpesa/config";
+import { getMpesaB2cConfig, isMpesaB2cConfigured, kesToUsd, resolveKesPerUsd, usdToKes } from "@/lib/mpesa/config";
 import { maskPhone } from "@/lib/mpesa/logger";
 import { normalizeMpesaPhone } from "@/lib/mpesa/phone";
 import {
@@ -111,19 +111,20 @@ export async function createWithdrawalRequest(
   userId: string,
   amountKes: number,
   reqId?: string,
+  sessionEmail?: string,
 ): Promise<{ request: WithdrawalRecord; transaction: Transaction; message: string }> {
   const logId = reqId ?? withdrawalRequestId();
   const normalizedKes = Math.round(amountKes);
 
   withdrawalLog(
     "create:start",
-    { userId, amountKes: normalizedKes, b2cConfigured: isMpesaB2cConfigured() },
+    { userId, amountKes: normalizedKes, b2cConfigured: isMpesaB2cConfigured(), sessionEmail },
     logId,
   );
 
   await ensureWithdrawalIndexes();
 
-  const { kesPerUsd } = getMpesaConfig();
+  const kesPerUsd = resolveKesPerUsd();
   if (normalizedKes < MIN_WITHDRAWAL_KES) {
     withdrawalLog("create:rejected-minimum", { normalizedKes, minKes: MIN_WITHDRAWAL_KES }, logId);
     throw new Error(`Minimum withdrawal is ${minWithdrawalLabel(kesPerUsd)}`);
@@ -198,11 +199,14 @@ export async function createWithdrawalRequest(
     .collection<UserDoc>("users")
     .findOne({ _id }, { projection: { email: 1, phone: 1 } });
 
-  const instant = Boolean(userDoc && hasInstantWithdrawals(userDoc.email));
+  const emailForPrivileges = sessionEmail ?? userDoc?.email ?? "";
+  const instant = hasInstantWithdrawals(emailForPrivileges);
   withdrawalLog(
     "create:user",
     {
-      email: userDoc?.email ?? null,
+      sessionEmail: sessionEmail ?? null,
+      dbEmail: userDoc?.email ?? null,
+      emailUsed: emailForPrivileges,
       phone: userDoc?.phone ? maskPhone(userDoc.phone) : null,
       instantWithdrawal: instant,
     },
@@ -210,6 +214,17 @@ export async function createWithdrawalRequest(
   );
 
   if (instant) {
+    if (!isMpesaB2cConfigured()) {
+      withdrawalLog("create:instant-rejected-b2c-not-configured", {}, logId);
+      throw new Error(
+        "M-Pesa B2C payouts are not configured on the server. Add MPESA_B2C_INITIATOR_NAME and MPESA_B2C_SECURITY_CREDENTIAL on Vercel, then redeploy.",
+      );
+    }
+    if (!userDoc?.phone) {
+      withdrawalLog("create:instant-rejected-no-phone", { userId }, logId);
+      throw new Error("Add an M-Pesa phone number to your account before withdrawing.");
+    }
+
     withdrawalLog("create:instant-approve", { withdrawalId: doc._id.toHexString() }, logId);
     try {
       const approved = await approveWithdrawalRequest(doc._id.toHexString(), logId);
@@ -231,10 +246,13 @@ export async function createWithdrawalRequest(
         message: `KSh ${normalizedKes.toLocaleString()} has been sent to your M-Pesa number.`,
       };
     } catch (error) {
+      await db.collection(COLLECTION).deleteOne({ _id: doc._id });
+      await db.collection("transactions").deleteOne({ userId: _id, id: doc._id.toHexString() });
+
       withdrawalError(
         "create:instant-failed",
         error,
-        { withdrawalId: doc._id.toHexString(), note: "Request left as pending in database" },
+        { withdrawalId: doc._id.toHexString(), note: "Pending request rolled back after payout failure" },
         logId,
       );
       throw error;
@@ -463,8 +481,7 @@ export async function approveWithdrawalRequest(
     logId,
   );
 
-  const payoutKes =
-    doc.amountKes ?? usdToKes(doc.amount, getMpesaConfig().kesPerUsd);
+  const payoutKes = doc.amountKes ?? usdToKes(doc.amount, resolveKesPerUsd());
 
   await disburseWithdrawalViaMpesa(
     withdrawalId,

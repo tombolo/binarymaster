@@ -5,6 +5,7 @@ export const runtime = "nodejs";
 import { approveWithdrawalRequest, rejectWithdrawalRequest } from "@/lib/payments/withdrawals";
 import {
   withdrawalError,
+  withdrawalHttpStatus,
   withdrawalLog,
   withdrawalRequestId,
 } from "@/lib/payments/withdrawal-logger";
@@ -49,14 +50,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   } catch (error) {
     withdrawalError("admin:failed", error, {}, reqId);
     const message = error instanceof Error ? error.message : "Unable to update withdrawal";
-    const status =
-      message.includes("not found") ||
-      message.includes("no longer") ||
-      message.includes("Insufficient") ||
-      message.includes("M-Pesa") ||
-      message.includes("phone")
-        ? 400
-        : 500;
+    const status = withdrawalHttpStatus(message);
     return NextResponse.json({ error: message, debug: { reqId } }, { status });
   }
 }

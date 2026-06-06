@@ -467,10 +467,16 @@ export function useTradingPortfolio(userEmail?: string) {
           ok: response.ok,
           reqId: data.debug?.reqId ?? null,
           error: data.error ?? null,
+          message: data.message ?? null,
           transactionStatus: data.transaction?.status ?? null,
         });
 
         if (!response.ok) {
+          console.error("[withdrawal-client] failed", {
+            status: response.status,
+            error: data.error,
+            reqId: data.debug?.reqId,
+          });
           return { ok: false, error: data.error ?? "Unable to submit withdrawal" };
         }
 

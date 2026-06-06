@@ -6,11 +6,13 @@ import { minWithdrawalKes, minWithdrawalLabel, MIN_WITHDRAWAL_KES } from "@/lib/
 import { createWithdrawalRequest } from "@/lib/payments/withdrawals";
 import {
   withdrawalError,
+  withdrawalHttpStatus,
   withdrawalLog,
   withdrawalRequestId,
 } from "@/lib/payments/withdrawal-logger";
 import { getSessionUser } from "@/lib/auth/session";
-import { getMpesaConfig, isMpesaConfigured } from "@/lib/mpesa/config";
+import { hasInstantWithdrawals } from "@/lib/auth/privileged-users";
+import { isMpesaB2cConfigured, resolveKesPerUsd } from "@/lib/mpesa/config";
 
 export async function POST(request: Request) {
   const reqId = withdrawalRequestId();
@@ -25,24 +27,30 @@ export async function POST(request: Request) {
 
     const body = (await request.json()) as { amountKes?: number };
     const amountKes = Math.round(Number(body.amountKes));
-
-    const kesPerUsd = isMpesaConfigured() ? getMpesaConfig().kesPerUsd : 130;
+    const kesPerUsd = resolveKesPerUsd();
 
     withdrawalLog(
       "api:start",
-      { userId: user.id, email: user.email, amountKes, kesPerUsd },
+      {
+        userId: user.id,
+        email: user.email,
+        amountKes,
+        kesPerUsd,
+        instantWithdrawal: hasInstantWithdrawals(user.email),
+        b2cConfigured: isMpesaB2cConfigured(),
+      },
       reqId,
     );
 
     if (!Number.isFinite(amountKes) || amountKes < minWithdrawalKes(kesPerUsd)) {
       withdrawalLog("api:rejected-minimum", { amountKes, minKes: MIN_WITHDRAWAL_KES }, reqId);
       return NextResponse.json(
-        { error: `Minimum withdrawal is ${minWithdrawalLabel(kesPerUsd)}` },
+        { error: `Minimum withdrawal is ${minWithdrawalLabel(kesPerUsd)}`, debug: { reqId } },
         { status: 400 },
       );
     }
 
-    const result = await createWithdrawalRequest(user.id, amountKes, reqId);
+    const result = await createWithdrawalRequest(user.id, amountKes, reqId, user.email);
 
     withdrawalLog(
       "api:success",
@@ -66,14 +74,7 @@ export async function POST(request: Request) {
   } catch (error) {
     withdrawalError("api:failed", error, { durationMs: Date.now() - startedAt }, reqId);
     const message = error instanceof Error ? error.message : "Unable to submit withdrawal";
-    const status =
-      message.includes("Insufficient") ||
-      message.includes("greater than zero") ||
-      message.includes("Minimum") ||
-      message.includes("M-Pesa") ||
-      message.includes("phone")
-        ? 400
-        : 500;
+    const status = withdrawalHttpStatus(message);
     return NextResponse.json({ error: message, debug: { reqId } }, { status });
   }
 }

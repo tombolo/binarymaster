@@ -226,6 +226,15 @@ export function buildStkDebugSummary(config: MpesaConfig) {
   };
 }
 
+export function resolveKesPerUsd(): number {
+  try {
+    if (isMpesaConfigured()) return getMpesaConfig().kesPerUsd;
+  } catch {
+    /* fall through */
+  }
+  return 130;
+}
+
 export function kesToUsd(kes: number, kesPerUsd: number): number {
   return Math.round((kes / kesPerUsd) * 100) / 100;
 }

@@ -33,3 +33,16 @@ export function withdrawalError(
       : { raw: String(error) };
   console.error(`${prefix} ${step}`, { at: timestamp(), ...(details ?? {}), error: err });
 }
+
+/** Map withdrawal failures to HTTP status — most user-facing errors are 400. */
+export function withdrawalHttpStatus(message: string): number {
+  if (/unauthorized/i.test(message)) return 401;
+  if (
+    /insufficient|minimum|greater than zero|phone|m-pesa|mpesa|b2c|configured|daraja|invalid|credential|balance|security credential|initiator|shortcode|payout|withdrawal amount|valid m-pesa/i.test(
+      message,
+    )
+  ) {
+    return 400;
+  }
+  return 500;
+}
