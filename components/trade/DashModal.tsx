@@ -7,11 +7,15 @@ export type MpesaDepositInput = {
   amountKes: number;
 };
 
+export type MpesaDepositResult =
+  | { ok: true; amountUsd: number; customerMessage: string }
+  | { ok: false; error: string };
+
 type DashModalProps = {
   type: "deposit" | "withdraw";
   onClose: () => void;
   onWithdraw: (amount: number) => void | Promise<void>;
-  onMpesaDeposit: (input: MpesaDepositInput) => void | Promise<void>;
+  onMpesaDeposit: (input: MpesaDepositInput) => Promise<MpesaDepositResult>;
   mpesaConfigured?: boolean;
   mpesaEnv?: "sandbox" | "production";
   kesPerUsd?: number;
@@ -31,6 +35,7 @@ export function DashModal({
   const [withdrawAmount, setWithdrawAmount] = useState("100");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   const title = type === "deposit" ? "Deposit via M-Pesa" : "Withdraw funds";
 
@@ -42,7 +47,14 @@ export function DashModal({
 
   useEffect(() => {
     setError(null);
+    setSuccess(null);
   }, [type]);
+
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => onClose(), 2500);
+    return () => window.clearTimeout(timer);
+  }, [success, onClose]);
 
   return (
     <div className="dash-modal-backdrop" onClick={onClose} role="presentation">
@@ -66,6 +78,7 @@ export function DashModal({
             onSubmit={async (event) => {
               event.preventDefault();
               setError(null);
+              setSuccess(null);
               const kes = Math.round(Number(amountKes));
               if (!phone.trim()) {
                 setError("Enter your M-Pesa phone number");
@@ -81,7 +94,15 @@ export function DashModal({
               }
               setSubmitting(true);
               try {
-                await onMpesaDeposit({ phone: phone.trim(), amountKes: kes });
+                const result = await onMpesaDeposit({ phone: phone.trim(), amountKes: kes });
+                if (result.ok) {
+                  setSuccess(
+                    result.customerMessage ||
+                      `$${result.amountUsd.toFixed(2)} has been added to your Real USD balance.`,
+                  );
+                } else {
+                  setError(result.error);
+                }
               } catch {
                 setError("Something went wrong. Try again.");
               } finally {
@@ -132,6 +153,16 @@ export function DashModal({
                 Server M-Pesa keys are missing. Add MPESA_* variables to <code>.env.local</code>.
               </p>
             )}
+            {submitting && (
+              <p className="dash-modal-status" role="status">
+                STK push sent. Complete the M-Pesa prompt on your phone — waiting for confirmation…
+              </p>
+            )}
+            {success && (
+              <p className="dash-modal-success" role="status">
+                {success}
+              </p>
+            )}
             {error && <p className="dash-modal-error">{error}</p>}
             <div className="dash-modal-actions">
               <button
@@ -140,14 +171,14 @@ export function DashModal({
                 onClick={onClose}
                 disabled={submitting}
               >
-                Cancel
+                {success ? "Close" : "Cancel"}
               </button>
               <button
                 type="submit"
                 className="dash-modal-btn dash-modal-btn--primary"
-                disabled={submitting || !mpesaConfigured}
+                disabled={submitting || !mpesaConfigured || Boolean(success)}
               >
-                {submitting ? "Sending STK push…" : "Pay with M-Pesa"}
+                {submitting ? "Waiting for M-Pesa…" : "Pay with M-Pesa"}
               </button>
             </div>
           </form>

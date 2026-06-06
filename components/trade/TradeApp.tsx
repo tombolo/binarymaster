@@ -676,10 +676,16 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
                 result.customerMessage ||
                   `$${result.amountUsd.toFixed(2)} added to your Real USD balance.`,
               );
-              ui.setModal(null);
+              ui.setNotifOpen(true);
             } else {
-              ui.pushNotification("Deposit failed", result.error);
+              const cancelled = /cancel/i.test(result.error);
+              ui.pushNotification(
+                cancelled ? "Payment cancelled" : "Deposit failed",
+                result.error,
+              );
+              ui.setNotifOpen(true);
             }
+            return result;
           }}
           onWithdraw={async (amount) => {
             const result = await portfolio.withdrawReal(amount);
