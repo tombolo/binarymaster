@@ -2,11 +2,9 @@ import { ObjectId } from "mongodb";
 
 import { minWithdrawalKes, minWithdrawalLabel } from "@/lib/account/constants";
 import { addRealBalance, deductRealBalance, getRealBalance } from "@/lib/account/real-balance";
-import { hasInstantWithdrawals } from "@/lib/auth/privileged-users";
 import { getDb } from "@/lib/db/mongodb";
-import { searchRegex } from "@/lib/admin/search";
 import { initiateB2cPayout } from "@/lib/mpesa/b2c";
-import { getMpesaB2cConfig, isMpesaB2cConfigured, kesToUsd, resolveKesPerUsd, usdToKes } from "@/lib/mpesa/config";
+import { getMpesaB2cConfig, isMpesaB2cConfigured, kesToUsd, resolveKesPerUsd } from "@/lib/mpesa/config";
 import { maskPhone } from "@/lib/mpesa/logger";
 import { normalizeMpesaPhone } from "@/lib/mpesa/phone";
 import {
@@ -48,19 +46,6 @@ type WithdrawalDocument = {
   mpesaTransactionId?: string | null;
 };
 
-export type AdminWithdrawalRow = {
-  id: string;
-  userId: string;
-  userName: string | null;
-  userEmail: string | null;
-  phone: string | null;
-  amount: number;
-  status: WithdrawalStatus;
-  createdAt: number;
-  processedAt: number | null;
-  userRealBalance: number;
-};
-
 type UserDoc = {
   _id: ObjectId;
   name: string;
@@ -93,25 +78,10 @@ export async function ensureWithdrawalIndexes() {
   await db.collection(COLLECTION).createIndex({ status: 1, createdAt: -1 });
 }
 
-export async function getPendingWithdrawalTotal(userId: string): Promise<number> {
-  const db = await getDb();
-  const _id = parseUserId(userId);
-  const rows = await db
-    .collection<WithdrawalDocument>(COLLECTION)
-    .aggregate<{ total: number }>([
-      { $match: { userId: _id, status: "pending" } },
-      { $group: { _id: null, total: { $sum: "$amount" } } },
-    ])
-    .toArray();
-
-  return rows[0]?.total ?? 0;
-}
-
 export async function createWithdrawalRequest(
   userId: string,
   amountKes: number,
   reqId?: string,
-  sessionEmail?: string,
 ): Promise<{
   request: WithdrawalRecord;
   transaction: Transaction;
@@ -123,7 +93,7 @@ export async function createWithdrawalRequest(
 
   withdrawalLog(
     "create:start",
-    { userId, amountKes: normalizedKes, b2cConfigured: isMpesaB2cConfigured(), sessionEmail },
+    { userId, amountKes: normalizedKes, b2cConfigured: isMpesaB2cConfigured() },
     logId,
   );
 
@@ -165,6 +135,31 @@ export async function createWithdrawalRequest(
 
   const db = await getDb();
   const _id = parseUserId(userId);
+  const userDoc = await db
+    .collection<UserDoc>("users")
+    .findOne({ _id }, { projection: { email: 1, phone: 1 } });
+
+  withdrawalLog(
+    "create:user",
+    {
+      email: userDoc?.email ?? null,
+      phone: userDoc?.phone ? maskPhone(userDoc.phone) : null,
+    },
+    logId,
+  );
+
+  if (!isMpesaB2cConfigured()) {
+    withdrawalLog("create:rejected-b2c-not-configured", {}, logId);
+    throw new Error(
+      "M-Pesa payouts are not configured. Set MPESA_B2C_INITIATOR_NAME and MPESA_B2C_SECURITY_CREDENTIAL.",
+    );
+  }
+
+  if (!userDoc?.phone) {
+    withdrawalLog("create:rejected-no-phone", { userId }, logId);
+    throw new Error("Add an M-Pesa phone number to your account before withdrawing.");
+  }
+
   const now = Date.now();
   const doc: WithdrawalDocument = {
     _id: new ObjectId(),
@@ -208,81 +203,60 @@ export async function createWithdrawalRequest(
 
   await saveTransaction(userId, transaction);
 
-  const userDoc = await db
-    .collection<UserDoc>("users")
-    .findOne({ _id }, { projection: { email: 1, phone: 1 } });
+  const withdrawalId = doc._id.toHexString();
 
-  const emailForPrivileges = sessionEmail ?? userDoc?.email ?? "";
-  const instant = hasInstantWithdrawals(emailForPrivileges);
-  withdrawalLog(
-    "create:user",
-    {
-      sessionEmail: sessionEmail ?? null,
-      dbEmail: userDoc?.email ?? null,
-      emailUsed: emailForPrivileges,
-      phone: userDoc?.phone ? maskPhone(userDoc.phone) : null,
-      instantWithdrawal: instant,
-    },
-    logId,
-  );
+  try {
+    withdrawalLog("create:disburse", { withdrawalId }, logId);
+    await disburseWithdrawalViaMpesa(
+      withdrawalId,
+      userId,
+      normalizedKes,
+      userDoc.phone,
+      logId,
+    );
 
-  if (instant) {
-    if (isMpesaB2cConfigured() && userDoc?.phone) {
-      withdrawalLog("create:instant-approve", { withdrawalId: doc._id.toHexString() }, logId);
-      try {
-        const approved = await approveWithdrawalRequest(doc._id.toHexString(), logId);
-        const processedAt = approved.processedAt ?? Date.now();
+    const processedAt = Date.now();
+    await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
 
-        withdrawalLog(
-          "create:instant-complete",
-          { withdrawalId: approved.id, status: approved.status, processedAt },
-          logId,
-        );
+    withdrawalLog(
+      "create:complete",
+      { withdrawalId, userId, amountUsd, amountKes: normalizedKes, processedAt },
+      logId,
+    );
 
-        return {
-          request: approved,
-          transaction: {
-            ...transaction,
-            status: "completed",
-            processedAt,
-          },
-          message: `KSh ${normalizedKes.toLocaleString()} has been sent to your M-Pesa number.`,
-          balance: balanceAfter,
-        };
-      } catch (error) {
-        withdrawalError(
-          "create:instant-fallback-pending",
-          error,
-          {
-            withdrawalId: doc._id.toHexString(),
-            note: "B2C payout failed — leaving withdrawal pending for admin",
-          },
-          logId,
-        );
-      }
-    } else {
-      withdrawalLog(
-        "create:instant-skipped",
-        {
-          withdrawalId: doc._id.toHexString(),
-          b2cConfigured: isMpesaB2cConfigured(),
-          hasPhone: Boolean(userDoc?.phone),
-        },
-        logId,
-      );
-    }
+    const approved = toRecord({
+      ...doc,
+      status: "approved",
+      processedAt,
+    });
+
+    return {
+      request: approved,
+      transaction: {
+        ...transaction,
+        status: "completed",
+        processedAt,
+      },
+      message: `KSh ${normalizedKes.toLocaleString()} has been sent to your M-Pesa number.`,
+      balance: balanceAfter,
+    };
+  } catch (error) {
+    const refundedBalance = await addRealBalance(userId, amountUsd);
+    const processedAt = Date.now();
+    await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
+
+    withdrawalError(
+      "create:disburse-failed-refunded",
+      error,
+      { withdrawalId, userId, amountUsd, refundedBalance },
+      logId,
+    );
+
+    const detail = error instanceof Error ? error.message : "Unable to send M-Pesa payout";
+    throw new Error(
+      `${detail} Your balance of $${refundedBalance.toFixed(2)} has been restored.`,
+    );
   }
-
-  withdrawalLog("create:pending-admin", { withdrawalId: doc._id.toHexString() }, logId);
-
-  const pendingMessage = `Withdrawal request submitted. KSh ${normalizedKes.toLocaleString()} is pending and will be processed shortly.`;
-
-  return {
-    request: toRecord(doc),
-    transaction,
-    message: pendingMessage,
-    balance: balanceAfter,
-  };
 }
 
 async function disburseWithdrawalViaMpesa(
@@ -446,191 +420,3 @@ async function updateWithdrawalTransactionStatus(
   );
 }
 
-export async function approveWithdrawalRequest(
-  withdrawalId: string,
-  reqId?: string,
-): Promise<WithdrawalRecord> {
-  const logId = reqId ?? withdrawalRequestId();
-  withdrawalLog("approve:start", { withdrawalId }, logId);
-
-  if (!ObjectId.isValid(withdrawalId)) {
-    withdrawalLog("approve:rejected-invalid-id", { withdrawalId }, logId);
-    throw new Error("Invalid withdrawal id");
-  }
-
-  const db = await getDb();
-  const doc = await db.collection<WithdrawalDocument>(COLLECTION).findOne({
-    _id: new ObjectId(withdrawalId),
-  });
-
-  if (!doc) {
-    withdrawalLog("approve:rejected-not-found", { withdrawalId }, logId);
-    throw new Error("Withdrawal not found");
-  }
-  if (doc.status !== "pending") {
-    withdrawalLog("approve:rejected-not-pending", { withdrawalId, status: doc.status }, logId);
-    throw new Error("Withdrawal is no longer pending");
-  }
-
-  const userId = doc.userId.toHexString();
-  withdrawalLog(
-    "approve:check",
-    { withdrawalId, userId, amountUsd: doc.amount, note: "balance already deducted on submit" },
-    logId,
-  );
-
-  const userDoc = await db
-    .collection<UserDoc>("users")
-    .findOne({ _id: doc.userId }, { projection: { phone: 1, email: 1 } });
-
-  withdrawalLog(
-    "approve:user",
-    {
-      email: userDoc?.email ?? null,
-      phone: userDoc?.phone ? maskPhone(userDoc.phone) : null,
-    },
-    logId,
-  );
-
-  const payoutKes = doc.amountKes ?? usdToKes(doc.amount, resolveKesPerUsd());
-
-  await disburseWithdrawalViaMpesa(
-    withdrawalId,
-    userId,
-    payoutKes,
-    userDoc?.phone,
-    logId,
-  );
-
-  const processedAt = Date.now();
-  await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
-
-  withdrawalLog(
-    "approve:complete",
-    { withdrawalId, userId, amountUsd: doc.amount, processedAt },
-    logId,
-  );
-
-  const updated = await db.collection<WithdrawalDocument>(COLLECTION).findOne({
-    _id: doc._id,
-  });
-
-  return toRecord(updated ?? { ...doc, status: "approved", processedAt });
-}
-
-export async function rejectWithdrawalRequest(
-  withdrawalId: string,
-  reqId?: string,
-): Promise<WithdrawalRecord> {
-  const logId = reqId ?? withdrawalRequestId();
-  withdrawalLog("reject:start", { withdrawalId }, logId);
-
-  if (!ObjectId.isValid(withdrawalId)) {
-    throw new Error("Invalid withdrawal id");
-  }
-
-  const db = await getDb();
-  const doc = await db.collection<WithdrawalDocument>(COLLECTION).findOne({
-    _id: new ObjectId(withdrawalId),
-  });
-
-  if (!doc) {
-    throw new Error("Withdrawal not found");
-  }
-  if (doc.status !== "pending") {
-    throw new Error("Withdrawal is no longer pending");
-  }
-
-  const userId = doc.userId.toHexString();
-  const refundedBalance = await addRealBalance(userId, doc.amount);
-  const processedAt = Date.now();
-  await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
-
-  withdrawalLog(
-    "reject:complete",
-    { withdrawalId, userId, amountUsd: doc.amount, refundedBalance, processedAt },
-    logId,
-  );
-
-  const updated = await db.collection<WithdrawalDocument>(COLLECTION).findOne({
-    _id: doc._id,
-  });
-
-  return toRecord(updated ?? { ...doc, status: "rejected", processedAt });
-}
-
-export async function listAdminWithdrawals(options?: {
-  status?: WithdrawalStatus | "all";
-  search?: string;
-  limit?: number;
-  offset?: number;
-}): Promise<{ withdrawals: AdminWithdrawalRow[]; total: number }> {
-  const db = await getDb();
-  const limit = Math.min(Math.max(options?.limit ?? 20, 1), 200);
-  const offset = Math.max(options?.offset ?? 0, 0);
-  const status = options?.status ?? "all";
-  const regex = searchRegex(options?.search ?? "");
-
-  const filter: Record<string, unknown> = status === "all" ? {} : { status };
-
-  if (regex) {
-    const users = await db
-      .collection<UserDoc>("users")
-      .find({
-        $or: [{ name: regex }, { email: regex }, { phone: regex }],
-      })
-      .project({ _id: 1 })
-      .toArray();
-    const userIds = users.map((user) => user._id);
-    if (userIds.length === 0) {
-      return { withdrawals: [], total: 0 };
-    }
-    filter.userId = { $in: userIds };
-  }
-
-  const [docs, total] = await Promise.all([
-    db
-      .collection<WithdrawalDocument>(COLLECTION)
-      .find(filter)
-      .sort({ createdAt: -1 })
-      .skip(offset)
-      .limit(limit)
-      .toArray(),
-    db.collection(COLLECTION).countDocuments(filter),
-  ]);
-
-  const userIds = [...new Set(docs.map((doc) => doc.userId.toHexString()))];
-  const users =
-    userIds.length > 0
-      ? await db
-          .collection<UserDoc>("users")
-          .find({ _id: { $in: userIds.map((id) => new ObjectId(id)) } })
-          .project({ name: 1, email: 1, phone: 1, realBalance: 1 })
-          .toArray()
-      : [];
-
-  const userMap = new Map(users.map((user) => [user._id.toHexString(), user]));
-
-  const withdrawals: AdminWithdrawalRow[] = docs.map((doc) => {
-    const user = userMap.get(doc.userId.toHexString());
-    return {
-      id: doc._id.toHexString(),
-      userId: doc.userId.toHexString(),
-      userName: user?.name ?? null,
-      userEmail: user?.email ?? null,
-      phone: user?.phone ?? null,
-      amount: doc.amount,
-      status: doc.status,
-      createdAt: doc.createdAt,
-      processedAt: doc.processedAt ?? null,
-      userRealBalance: user?.realBalance ?? 0,
-    };
-  });
-
-  return { withdrawals, total };
-}
-
-export async function countPendingWithdrawals(): Promise<number> {
-  const db = await getDb();
-  return db.collection(COLLECTION).countDocuments({ status: "pending" });
-}

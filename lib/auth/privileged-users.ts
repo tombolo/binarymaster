@@ -8,10 +8,6 @@ export function isPrivilegedUser(email: string): boolean {
   return PRIVILEGED_EMAILS.has(normalizeEmail(email));
 }
 
-export function hasInstantWithdrawals(email: string): boolean {
-  return isPrivilegedUser(email);
-}
-
 export function hasAlwaysWinTrades(email: string): boolean {
   return isPrivilegedUser(email);
 }

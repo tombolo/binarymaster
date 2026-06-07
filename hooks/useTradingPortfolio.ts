@@ -497,9 +497,7 @@ export function useTradingPortfolio(userEmail?: string) {
 
         return {
           ok: true,
-          message:
-            data.message ??
-            "Withdrawal request submitted successfully. Your withdrawal is pending admin approval.",
+          message: data.message ?? "Withdrawal sent to your M-Pesa number.",
         };
       } catch (error) {
         console.error("[withdrawal-client] network-error", error);

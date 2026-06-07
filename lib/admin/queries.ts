@@ -2,7 +2,6 @@ import { ObjectId } from "mongodb";
 
 import { getDb } from "@/lib/db/mongodb";
 import { searchRegex } from "@/lib/admin/search";
-import { countPendingWithdrawals } from "@/lib/payments/withdrawals";
 import type { MpesaDepositStatus } from "@/lib/payments/mpesa-deposits";
 
 const DEPOSITS_COLLECTION = "mpesa_deposits";
@@ -43,7 +42,6 @@ export type AdminStats = {
   depositsFailed: number;
   totalDepositedKes: number;
   totalDepositedUsd: number;
-  withdrawalsPending: number;
 };
 
 type DepositDoc = {
@@ -195,7 +193,7 @@ export async function listAdminUsers(options?: {
 export async function getAdminStats(): Promise<AdminStats> {
   const db = await getDb();
 
-  const [totalUsers, depositStats, withdrawalsPending] = await Promise.all([
+  const [totalUsers, depositStats] = await Promise.all([
     db.collection(USERS_COLLECTION).countDocuments({}),
     db
       .collection(DEPOSITS_COLLECTION)
@@ -215,7 +213,6 @@ export async function getAdminStats(): Promise<AdminStats> {
         },
       ])
       .toArray(),
-    countPendingWithdrawals(),
   ]);
 
   const byStatus = new Map(depositStats.map((row) => [row._id, row]));
@@ -230,6 +227,5 @@ export async function getAdminStats(): Promise<AdminStats> {
     depositsFailed: byStatus.get("failed")?.count ?? 0,
     totalDepositedKes: completed?.kes ?? 0,
     totalDepositedUsd: completed?.usd ?? 0,
-    withdrawalsPending,
   };
 }

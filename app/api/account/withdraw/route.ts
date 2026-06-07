@@ -11,7 +11,6 @@ import {
   withdrawalRequestId,
 } from "@/lib/payments/withdrawal-logger";
 import { getSessionUser } from "@/lib/auth/session";
-import { hasInstantWithdrawals } from "@/lib/auth/privileged-users";
 import { isMpesaB2cConfigured, resolveKesPerUsd } from "@/lib/mpesa/config";
 
 export async function POST(request: Request) {
@@ -36,7 +35,6 @@ export async function POST(request: Request) {
         email: user.email,
         amountKes,
         kesPerUsd,
-        instantWithdrawal: hasInstantWithdrawals(user.email),
         b2cConfigured: isMpesaB2cConfigured(),
       },
       reqId,
@@ -50,7 +48,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await createWithdrawalRequest(user.id, amountKes, reqId, user.email);
+    const result = await createWithdrawalRequest(user.id, amountKes, reqId);
 
     withdrawalLog(
       "api:success",
