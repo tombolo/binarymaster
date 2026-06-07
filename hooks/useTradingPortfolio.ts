@@ -452,6 +452,7 @@ export function useTradingPortfolio(userEmail?: string) {
         let data: {
           message?: string;
           transaction?: Transaction;
+          balance?: number;
           error?: string;
           debug?: { reqId?: string };
         };
@@ -482,12 +483,16 @@ export function useTradingPortfolio(userEmail?: string) {
 
         if (data.transaction) {
           setTransactions((prev) => [data.transaction!, ...prev]);
-          if (data.transaction.status === "completed") {
-            skipRealSyncRef.current = true;
-            setRealBalance((prev) =>
-              Math.max(0, Math.round((prev - data.transaction!.amount) * 100) / 100),
-            );
-          }
+        }
+
+        if (typeof data.balance === "number") {
+          skipRealSyncRef.current = true;
+          setRealBalance(data.balance);
+        } else if (data.transaction) {
+          skipRealSyncRef.current = true;
+          setRealBalance((prev) =>
+            Math.max(0, Math.round((prev - data.transaction!.amount) * 100) / 100),
+          );
         }
 
         return {

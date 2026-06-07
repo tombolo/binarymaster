@@ -69,6 +69,7 @@ export async function POST(request: Request) {
       message: result.message,
       request: result.request,
       transaction: result.transaction,
+      balance: result.balance,
       debug: { reqId },
     });
   } catch (error) {

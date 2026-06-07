@@ -1,7 +1,7 @@
 import { ObjectId } from "mongodb";
 
 import { minWithdrawalKes, minWithdrawalLabel } from "@/lib/account/constants";
-import { getRealBalance, setRealBalance } from "@/lib/account/real-balance";
+import { addRealBalance, deductRealBalance, getRealBalance } from "@/lib/account/real-balance";
 import { hasInstantWithdrawals } from "@/lib/auth/privileged-users";
 import { getDb } from "@/lib/db/mongodb";
 import { searchRegex } from "@/lib/admin/search";
@@ -112,7 +112,12 @@ export async function createWithdrawalRequest(
   amountKes: number,
   reqId?: string,
   sessionEmail?: string,
-): Promise<{ request: WithdrawalRecord; transaction: Transaction; message: string }> {
+): Promise<{
+  request: WithdrawalRecord;
+  transaction: Transaction;
+  message: string;
+  balance: number;
+}> {
   const logId = reqId ?? withdrawalRequestId();
   const normalizedKes = Math.round(amountKes);
 
@@ -137,33 +142,25 @@ export async function createWithdrawalRequest(
     throw new Error("Amount must be greater than zero");
   }
 
-  const balance = await getRealBalance(userId);
-  const pendingTotal = await getPendingWithdrawalTotal(userId);
-  const available = Math.round((balance - pendingTotal) * 100) / 100;
+  const balanceBefore = await getRealBalance(userId);
 
   withdrawalLog(
     "create:balance-check",
     {
-      balance,
-      pendingTotal,
-      available,
+      balance: balanceBefore,
       requestedUsd: amountUsd,
       requestedKes: normalizedKes,
     },
     logId,
   );
 
-  if (amountUsd > available) {
+  if (amountUsd > balanceBefore) {
     withdrawalLog(
       "create:rejected-insufficient",
-      { available, requestedUsd: amountUsd, requestedKes: normalizedKes },
+      { balance: balanceBefore, requestedUsd: amountUsd, requestedKes: normalizedKes },
       logId,
     );
-    throw new Error(
-      pendingTotal > 0
-        ? `Insufficient available balance. You have $${pendingTotal.toFixed(2)} in pending withdrawals.`
-        : "Insufficient real balance",
-    );
+    throw new Error("Insufficient real balance");
   }
 
   const db = await getDb();
@@ -180,9 +177,24 @@ export async function createWithdrawalRequest(
   };
 
   await db.collection<WithdrawalDocument>(COLLECTION).insertOne(doc);
+
+  let balanceAfter: number;
+  try {
+    balanceAfter = await deductRealBalance(userId, amountUsd);
+  } catch (error) {
+    await db.collection<WithdrawalDocument>(COLLECTION).deleteOne({ _id: doc._id });
+    throw error;
+  }
+
   withdrawalLog(
     "create:inserted",
-    { withdrawalId: doc._id.toHexString(), amountUsd, amountKes: normalizedKes },
+    {
+      withdrawalId: doc._id.toHexString(),
+      amountUsd,
+      amountKes: normalizedKes,
+      balanceBefore,
+      balanceAfter,
+    },
     logId,
   );
 
@@ -235,6 +247,7 @@ export async function createWithdrawalRequest(
             processedAt,
           },
           message: `KSh ${normalizedKes.toLocaleString()} has been sent to your M-Pesa number.`,
+          balance: balanceAfter,
         };
       } catch (error) {
         withdrawalError(
@@ -268,6 +281,7 @@ export async function createWithdrawalRequest(
     request: toRecord(doc),
     transaction,
     message: pendingMessage,
+    balance: balanceAfter,
   };
 }
 
@@ -459,17 +473,11 @@ export async function approveWithdrawalRequest(
   }
 
   const userId = doc.userId.toHexString();
-  const balance = await getRealBalance(userId);
   withdrawalLog(
-    "approve:balance-check",
-    { withdrawalId, userId, amountUsd: doc.amount, balance },
+    "approve:check",
+    { withdrawalId, userId, amountUsd: doc.amount, note: "balance already deducted on submit" },
     logId,
   );
-
-  if (doc.amount > balance) {
-    withdrawalLog("approve:rejected-insufficient-balance", { balance, amountUsd: doc.amount }, logId);
-    throw new Error("User no longer has sufficient balance to approve this withdrawal");
-  }
 
   const userDoc = await db
     .collection<UserDoc>("users")
@@ -494,15 +502,12 @@ export async function approveWithdrawalRequest(
     logId,
   );
 
-  const nextBalance = Math.round((balance - doc.amount) * 100) / 100;
-  await setRealBalance(userId, nextBalance);
-
   const processedAt = Date.now();
   await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
 
   withdrawalLog(
     "approve:complete",
-    { withdrawalId, userId, amountUsd: doc.amount, nextBalance, processedAt },
+    { withdrawalId, userId, amountUsd: doc.amount, processedAt },
     logId,
   );
 
@@ -537,10 +542,15 @@ export async function rejectWithdrawalRequest(
   }
 
   const userId = doc.userId.toHexString();
+  const refundedBalance = await addRealBalance(userId, doc.amount);
   const processedAt = Date.now();
   await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
 
-  withdrawalLog("reject:complete", { withdrawalId, userId, processedAt }, logId);
+  withdrawalLog(
+    "reject:complete",
+    { withdrawalId, userId, amountUsd: doc.amount, refundedBalance, processedAt },
+    logId,
+  );
 
   const updated = await db.collection<WithdrawalDocument>(COLLECTION).findOne({
     _id: doc._id,
