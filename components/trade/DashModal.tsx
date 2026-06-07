@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   minDepositKes,
   minDepositLabel,
-  minDepositUsd,
   minWithdrawalKes,
   minWithdrawalLabel,
 } from "@/lib/account/constants";
