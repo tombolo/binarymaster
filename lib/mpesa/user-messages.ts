@@ -40,3 +40,29 @@ export function mpesaFailureMessage(resultDesc: string | null, resultCode: numbe
   if (resultDesc) return resultDesc;
   return "M-Pesa payment failed. Please try again.";
 }
+
+/** User-facing text for B2C withdrawal / payout failures. */
+export function withdrawalFailureMessage(detail: string): string {
+  const lower = detail.toLowerCase();
+
+  if (lower.includes("no apiproduct match") || lower.includes("apiproduct")) {
+    return "Withdrawals are not available yet — M-Pesa payouts are still being set up. Please try again later or contact support.";
+  }
+  if (lower.includes("invalid access token")) {
+    return "Withdrawal could not be processed right now. Please try again in a few minutes.";
+  }
+  if (lower.includes("initiator information is invalid") || lower.includes("security credential")) {
+    return "Withdrawal could not be processed. Please contact support.";
+  }
+  if (lower.includes("insufficient") && lower.includes("balance")) {
+    return "Our M-Pesa payout account has insufficient funds. Please try again later.";
+  }
+  if (lower.includes("not configured") || lower.includes("b2c")) {
+    return "Withdrawals are temporarily unavailable. Please try again later.";
+  }
+  if (lower.includes("phone")) {
+    return "Add a valid M-Pesa phone number to your account before withdrawing.";
+  }
+
+  return "Withdrawal could not be completed. Please try again later.";
+}

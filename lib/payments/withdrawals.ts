@@ -12,6 +12,7 @@ import {
   withdrawalLog,
   withdrawalRequestId,
 } from "@/lib/payments/withdrawal-logger";
+import { withdrawalFailureMessage } from "@/lib/mpesa/user-messages";
 import { saveTransaction } from "@/lib/trading/mongo-history";
 import type { Transaction, TransactionStatus } from "@/lib/trade/portfolio";
 
@@ -252,10 +253,9 @@ export async function createWithdrawalRequest(
       logId,
     );
 
-    const detail = error instanceof Error ? error.message : "Unable to send M-Pesa payout";
-    throw new Error(
-      `${detail} Your balance of $${refundedBalance.toFixed(2)} has been restored.`,
-    );
+    const technical = error instanceof Error ? error.message : "Unable to send M-Pesa payout";
+    const friendly = withdrawalFailureMessage(technical);
+    throw new Error(`${friendly} Your balance has been restored.`);
   }
 }
 

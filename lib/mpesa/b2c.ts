@@ -158,9 +158,7 @@ export async function initiateB2cPayout(input: {
 
   if (!response.ok || data.ResponseCode !== "0" || !data.ConversationID) {
     mpesaError("b2c:failed", new Error(detail), { responseCode: data.ResponseCode ?? null }, reqId);
-    throw new Error(
-      `${detail}. Verify MPESA_B2C_INITIATOR_NAME, MPESA_B2C_SECURITY_CREDENTIAL, and that your till/paybill has B2C disbursement enabled on Daraja.`,
-    );
+    throw new Error(detail);
   }
 
   return {
