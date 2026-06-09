@@ -1,7 +1,5 @@
 # Deploy Pass Trades on Vercel
 
-## Prerequisites
-
 - A [Vercel](https://vercel.com) account
 - This project pushed to GitHub, GitLab, or Bitbucket (recommended)
 
