@@ -49,7 +49,9 @@ export function DashModal({
   mpesaPhone = null,
 }: DashModalProps) {
   const [amountKes, setAmountKes] = useState("1000");
-  const [withdrawAmountKes, setWithdrawAmountKes] = useState("100");
+  const [withdrawAmountKes, setWithdrawAmountKes] = useState(() =>
+    String(minWithdrawalKes(kesPerUsd)),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -284,8 +286,9 @@ export function DashModal({
               </p>
             )}
             <p className="dash-modal-note">
-              Withdrawals are sent from our M-Pesa till to your phone. The equivalent USD amount is
-              deducted from your Real balance.
+              The equivalent USD amount is deducted from your Real balance immediately. Your
+              withdrawal stays pending until an admin approves it, then funds are sent to your M-Pesa
+              number.
             </p>
             {success && (
               <p className="dash-modal-success" role="status">

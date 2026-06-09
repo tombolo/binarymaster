@@ -149,16 +149,15 @@ export async function createWithdrawalRequest(
     logId,
   );
 
-  if (!isMpesaB2cConfigured()) {
-    withdrawalLog("create:rejected-b2c-not-configured", {}, logId);
-    throw new Error(
-      "M-Pesa payouts are not configured. Set MPESA_B2C_INITIATOR_NAME and MPESA_B2C_SECURITY_CREDENTIAL.",
-    );
-  }
-
   if (!userDoc?.phone) {
     withdrawalLog("create:rejected-no-phone", { userId }, logId);
     throw new Error("Add an M-Pesa phone number to your account before withdrawing.");
+  }
+
+  const normalizedPhone = normalizeMpesaPhone(userDoc.phone);
+  if (!normalizedPhone) {
+    withdrawalLog("create:rejected-invalid-phone", { phone: maskPhone(userDoc.phone) }, logId);
+    throw new Error("Your account phone number is not a valid M-Pesa number.");
   }
 
   const now = Date.now();
@@ -170,6 +169,7 @@ export async function createWithdrawalRequest(
     status: "pending",
     createdAt: now,
     processedAt: null,
+    mpesaPhone: normalizedPhone,
   };
 
   await db.collection<WithdrawalDocument>(COLLECTION).insertOne(doc);
@@ -206,57 +206,119 @@ export async function createWithdrawalRequest(
 
   const withdrawalId = doc._id.toHexString();
 
+  withdrawalLog(
+    "create:pending",
+    { withdrawalId, userId, amountUsd, amountKes: normalizedKes, balanceAfter },
+    logId,
+  );
+
+  return {
+    request: toRecord(doc),
+    transaction,
+    message: `Withdrawal of KSh ${normalizedKes.toLocaleString()} submitted. It is pending admin approval and will be sent to your M-Pesa number once approved.`,
+    balance: balanceAfter,
+  };
+}
+
+export async function approveWithdrawalRequest(
+  withdrawalId: string,
+  reqId?: string,
+): Promise<{ request: WithdrawalRecord; message: string }> {
+  const logId = reqId ?? withdrawalRequestId();
+
+  if (!ObjectId.isValid(withdrawalId)) {
+    throw new Error("Invalid withdrawal id");
+  }
+
+  const db = await getDb();
+  const doc = await db.collection<WithdrawalDocument>(COLLECTION).findOne({
+    _id: new ObjectId(withdrawalId),
+    status: "pending",
+  });
+
+  if (!doc) {
+    throw new Error("Withdrawal not found or already processed");
+  }
+
+  const userId = doc.userId.toHexString();
+  const amountKes = doc.amountKes ?? Math.round(doc.amount * resolveKesPerUsd());
+
+  const userDoc = await db
+    .collection<UserDoc>("users")
+    .findOne({ _id: doc.userId }, { projection: { phone: 1 } });
+
+  const phone = doc.mpesaPhone ?? userDoc?.phone;
+  if (!phone) {
+    throw new Error("User has no M-Pesa phone number on file");
+  }
+
+  withdrawalLog("approve:start", { withdrawalId, userId, amountKes }, logId);
+
   try {
-    withdrawalLog("create:disburse", { withdrawalId }, logId);
-    await disburseWithdrawalViaMpesa(
-      withdrawalId,
-      userId,
-      normalizedKes,
-      userDoc.phone,
-      logId,
-    );
+    await disburseWithdrawalViaMpesa(withdrawalId, userId, amountKes, phone, logId);
 
     const processedAt = Date.now();
     await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
 
-    withdrawalLog(
-      "create:complete",
-      { withdrawalId, userId, amountUsd, amountKes: normalizedKes, processedAt },
-      logId,
-    );
-
-    const approved = toRecord({
-      ...doc,
-      status: "approved",
-      processedAt,
-    });
+    withdrawalLog("approve:complete", { withdrawalId, userId, processedAt }, logId);
 
     return {
-      request: approved,
-      transaction: {
-        ...transaction,
-        status: "completed",
-        processedAt,
-      },
-      message: `KSh ${normalizedKes.toLocaleString()} has been sent to your M-Pesa number.`,
-      balance: balanceAfter,
+      request: toRecord({ ...doc, status: "approved", processedAt }),
+      message: `KSh ${amountKes.toLocaleString()} sent to M-Pesa.`,
     };
   } catch (error) {
-    const refundedBalance = await addRealBalance(userId, amountUsd);
+    const refundedBalance = await addRealBalance(userId, doc.amount);
     const processedAt = Date.now();
     await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
 
     withdrawalError(
-      "create:disburse-failed-refunded",
+      "approve:disburse-failed-refunded",
       error,
-      { withdrawalId, userId, amountUsd, refundedBalance },
+      { withdrawalId, userId, amountUsd: doc.amount, refundedBalance },
       logId,
     );
 
     const technical = error instanceof Error ? error.message : "Unable to send M-Pesa payout";
-    const friendly = withdrawalFailureMessage(technical);
-    throw new Error(`${friendly} Your balance has been restored.`);
+    throw new Error(withdrawalFailureMessage(technical));
   }
+}
+
+export async function rejectWithdrawalRequest(
+  withdrawalId: string,
+  reqId?: string,
+): Promise<{ request: WithdrawalRecord; message: string }> {
+  const logId = reqId ?? withdrawalRequestId();
+
+  if (!ObjectId.isValid(withdrawalId)) {
+    throw new Error("Invalid withdrawal id");
+  }
+
+  const db = await getDb();
+  const doc = await db.collection<WithdrawalDocument>(COLLECTION).findOne({
+    _id: new ObjectId(withdrawalId),
+    status: "pending",
+  });
+
+  if (!doc) {
+    throw new Error("Withdrawal not found or already processed");
+  }
+
+  const userId = doc.userId.toHexString();
+  const processedAt = Date.now();
+
+  await addRealBalance(userId, doc.amount);
+  await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
+
+  withdrawalLog(
+    "reject:complete",
+    { withdrawalId, userId, amountUsd: doc.amount, processedAt },
+    logId,
+  );
+
+  return {
+    request: toRecord({ ...doc, status: "rejected", processedAt }),
+    message: "Withdrawal rejected and balance restored.",
+  };
 }
 
 async function disburseWithdrawalViaMpesa(
