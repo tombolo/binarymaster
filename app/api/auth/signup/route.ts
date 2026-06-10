@@ -31,13 +31,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
     console.error("[auth/signup]", error);
-    const message = error instanceof Error ? error.message : "Unable to create account";
+    const raw = error instanceof Error ? error.message : "Unable to create account";
+    const isDbTls =
+      /SSL|TLS|tlsv1|MongoServerSelectionError|MongoNetworkError/i.test(raw);
+    const message = isDbTls
+      ? "Database connection failed. Restart the app after updating MONGODB_URI, and confirm MongoDB Atlas Network Access allows your IP (0.0.0.0/0 for Vercel)."
+      : raw;
     const status =
       message.includes("already exists") || message.includes("required") || message.includes("valid")
         ? 400
         : message.includes("not configured")
           ? 503
-          : 500;
+          : isDbTls
+            ? 503
+            : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }
