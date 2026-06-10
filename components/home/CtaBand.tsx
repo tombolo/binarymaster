@@ -1,30 +1,24 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ScrollReveal } from "./ScrollReveal";
 
 export function CtaBand() {
   return (
-    <div id="cta" className="cta-section">
-      <div className="cta-bg-image" aria-hidden>
-        <Image src="/image.png" alt="" fill sizes="100vw" className="cta-bg-img" unoptimized />
-      </div>
-      <div className="cta-overlay" aria-hidden />
-      <ScrollReveal variant="up" className="cta-content">
-        <h2>
-          Ready to Start
-          <br />
-          <em>Winning?</em>
-        </h2>
-        <p>Join 2.4 million traders earning up to 95% per trade. Get started with a $100 deposit or practice free with $10,000 demo.</p>
-        <div className="cta-actions">
-          <Link href="/signup" className="btn-hero">
-            Open Live Account
-          </Link>
-          <Link href="/signup" className="btn-demo">
-            Try Demo First
-          </Link>
+    <section className="cta-section" id="cta">
+      <div className="section-inner">
+        <div className="cta-card">
+          <h2>Ready to start earning?</h2>
+          <p>
+            Join a million traders worldwide. Create your free account in under 60 seconds.
+          </p>
+          <div className="cta-actions">
+            <Link href="/signup" className="cta-btn-primary">
+              Create Free Account <span aria-hidden>→</span>
+            </Link>
+            <Link href="/signup" className="cta-btn-secondary">
+              Try Demo
+            </Link>
+          </div>
         </div>
-      </ScrollReveal>
-    </div>
+      </div>
+    </section>
   );
 }

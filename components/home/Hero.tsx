@@ -1,59 +1,48 @@
 import Link from "next/link";
-import { HERO_STATS } from "./data";
-import { Counter } from "./Counter";
-import { HeroLiveStage } from "./HeroLiveStage";
-import { ScrollReveal } from "./ScrollReveal";
+import { HERO_PILLS } from "./data";
 
 export function Hero() {
   return (
     <section id="top" className="hero">
-      <div className="hero-grid-bg" />
+      <div className="hero-glow" aria-hidden />
 
-      <ScrollReveal variant="left" className="hero-content" duration={0.9}>
+      <div className="hero-inner">
         <div className="hero-badge">
-          <span className="live-dot" /> Live Markets Open
+          <span className="hero-badge-icon" aria-hidden>🔥</span>
+          Over 1 million traders and counting
         </div>
-        <h1>
-          Trade Binary.
+
+        <h1 className="hero-title">
+          Trading Made Easy,
           <br />
-          <em>Win Bigger.</em>
-          <br />
-          Every Second.
+          <span className="hero-title-gradient">Trade Smart</span>
         </h1>
-        <p>
-          Earn up to <strong style={{ color: "var(--gold)" }}>95% returns</strong> on 250+ global assets in as little as 60 seconds. The world&apos;s most intuitive binary options platform — built for winners.
+
+        <p className="hero-sub">
+          Trade 100+ assets worldwide with lightning execution and up to 95% returns.
+          Start with as little as <strong>$5</strong>.
         </p>
+
         <div className="hero-actions">
           <Link href="/signup" className="btn-hero">
-            Start Trading Free →
+            Get Started — It&apos;s Free
+            <span aria-hidden>→</span>
           </Link>
-          <Link href="/signup" className="btn-demo">
-            Try Demo $10,000
+          <Link href="/signup" className="btn-ghost">
+            <span className="btn-play-icon" aria-hidden>▶</span>
+            Try Demo
           </Link>
         </div>
-        <div className="hero-stats-panel">
-          <div className="hero-stats">
-            {HERO_STATS.map((s, i) => (
-              <div key={s.label} className="hero-stat-item" style={{ animationDelay: `${i * 0.12}s` }}>
-                <div className="hero-stat-val">
-                  <Counter
-                    target={s.val}
-                    suffix={s.suf}
-                    format={s.compact ? "compact" : "full"}
-                    duration={s.val >= 1000000 ? 2800 : 2000}
-                    delay={i * 180}
-                  />
-                </div>
-                <div className="hero-stat-label" style={{ animationDelay: `${0.35 + i * 0.12}s` }}>
-                  {s.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </ScrollReveal>
 
-      <HeroLiveStage />
+        <div className="hero-pills">
+          {HERO_PILLS.map((pill) => (
+            <span key={pill.label} className="hero-pill">
+              <span aria-hidden>{pill.icon}</span>
+              {pill.label}
+            </span>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

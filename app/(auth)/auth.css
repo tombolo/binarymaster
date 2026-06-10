@@ -1,15 +1,15 @@
 /* ── Auth pages — split layout, Pass Trades brand ── */
 .auth-page {
-  --bg: #040810;
-  --bg2: #080e1e;
-  --bg3: #0d1528;
-  --gold: #f5c542;
-  --gold2: #e0a800;
-  --green: #00e5a0;
-  --text: #e8edf8;
-  --muted: #6b7a99;
-  --border: rgba(245, 197, 66, 0.15);
-  --glow: rgba(245, 197, 66, 0.35);
+  --bg: #0b0e14;
+  --bg2: #111827;
+  --bg3: #161d2e;
+  --gold: #3b82f6;
+  --gold2: #2563eb;
+  --green: #22c55e;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: rgba(148, 163, 184, 0.14);
+  --glow: rgba(59, 130, 246, 0.35);
   --font-hd: var(--app-font-sans);
 
   min-height: 100vh;
@@ -26,8 +26,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(245, 197, 66, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(245, 197, 66, 0.035) 1px, transparent 1px);
+    linear-gradient(rgba(59, 130, 246, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, 0.04) 1px, transparent 1px);
   background-size: 56px 56px;
   pointer-events: none;
 }
@@ -44,7 +44,7 @@
   height: 480px;
   top: -120px;
   left: -80px;
-  background: rgba(245, 197, 66, 0.1);
+  background: rgba(59, 130, 246, 0.12);
 }
 
 .auth-glow--right {

@@ -1,37 +1,29 @@
 import "@/components/home/home.css";
-import { Ticker } from "@/components/home/Ticker";
 import { Nav } from "@/components/home/Nav";
 import { Hero } from "@/components/home/Hero";
-import { StatsBand } from "@/components/home/StatsBand";
-import { PlatformShowcase } from "@/components/home/PlatformShowcase";
-import { MarketsSection } from "@/components/home/MarketsSection";
-import { TradingGallery } from "@/components/home/TradingGallery";
+import { LivePreview } from "@/components/home/LivePreview";
+import { PlatformSection } from "@/components/home/PlatformSection";
 import { HowItWorks } from "@/components/home/HowItWorks";
-import { Features } from "@/components/home/Features";
+import { StatsGrid } from "@/components/home/StatsGrid";
 import { Testimonials } from "@/components/home/Testimonials";
-import { FaqSection } from "@/components/home/FaqSection";
 import { CtaBand } from "@/components/home/CtaBand";
-import { Contact } from "@/components/home/Contact";
+import { AppPromo } from "@/components/home/AppPromo";
 import { Footer } from "@/components/home/Footer";
 
 export default function Home() {
   return (
     <div className="home-page">
       <header className="home-header">
-        <Ticker />
         <Nav />
       </header>
       <Hero />
-      <StatsBand />
-      <PlatformShowcase />
-      <MarketsSection />
-      <TradingGallery />
+      <LivePreview />
+      <PlatformSection />
       <HowItWorks />
-      <Features />
+      <StatsGrid />
       <Testimonials />
-      <FaqSection />
       <CtaBand />
-      <Contact />
+      <AppPromo />
       <Footer />
     </div>
   );

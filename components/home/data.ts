@@ -1,151 +1,136 @@
-export const TICKERS = [
-  { pair: "EUR/USD", price: "1.08432", change: "+0.12%", up: true },
-  { pair: "BTC/USD", price: "67,841", change: "+2.34%", up: true },
-  { pair: "GBP/USD", price: "1.27651", change: "-0.08%", up: false },
-  { pair: "GOLD", price: "2,341.50", change: "+0.55%", up: true },
-  { pair: "USD/JPY", price: "154.320", change: "-0.21%", up: false },
-  { pair: "OIL/WTI", price: "78.94", change: "+1.10%", up: true },
-  { pair: "ETH/USD", price: "3,421.00", change: "+3.12%", up: true },
-  { pair: "S&P 500", price: "5,234.18", change: "+0.44%", up: true },
+export const ASSET_TICKER = [
+  { symbol: "SOL", name: "SOL", price: "$98.42", change: "+5.67%", up: true, color: "#8b5cf6" },
+  { symbol: "BTC", name: "BTC", price: "$43,406", change: "+0.35%", up: true, color: "#f59e0b" },
+  { symbol: "ETH", name: "ETH", price: "$2,284", change: "+1.82%", up: true, color: "#6366f1" },
+  { symbol: "EUR", name: "EUR/USD", price: "1.0843", change: "+0.12%", up: true, color: "#3b82f6" },
+  { symbol: "GOLD", name: "GOLD", price: "$2,341", change: "+0.55%", up: true, color: "#eab308" },
+  { symbol: "AAPL", name: "AAPL", price: "$189.20", change: "-0.24%", up: false, color: "#64748b" },
 ];
 
-export const TESTIMONIALS = [
-  {
-    name: "Marcus E.",
-    role: "Full-time Trader",
-    avatar: "ME",
-    text: "ApexBinary gave me the edge I needed. The real-time signals and clean interface helped me grow my portfolio by 340% in six months.",
-    stars: 5,
-    profit: "+$24,800",
-  },
-  {
-    name: "Sophia R.",
-    role: "Forex Analyst",
-    avatar: "SR",
-    text: "The platform's precision is unmatched. Instant execution, live charts, and 95% payout on winning trades. I haven't looked back.",
-    stars: 5,
-    profit: "+$18,200",
-  },
-  {
-    name: "James K.",
-    role: "Algorithmic Trader",
-    avatar: "JK",
-    text: "From beginner to pro in 3 months. The education hub and demo account were game-changers. Now I trade live with full confidence.",
-    stars: 5,
-    profit: "+$31,500",
-  },
-  {
-    name: "Aisha M.",
-    role: "Part-time Investor",
-    avatar: "AM",
-    text: "I love how simple yet powerful this platform is. $100 minimum deposit, massive asset selection, and withdrawals within 24 hours.",
-    stars: 5,
-    profit: "+$9,600",
-  },
+export const LIVE_TRADES = [
+  { name: "Sarah", amount: 10, direction: "Higher" as const, ago: "just now" },
+  { name: "Peter", amount: 25, direction: "Higher" as const, ago: "just now" },
+  { name: "Maria", amount: 10, direction: "Lower" as const, ago: "just now" },
+  { name: "Nina", amount: 5, direction: "Higher" as const, ago: "1m ago" },
+  { name: "David", amount: 50, direction: "Lower" as const, ago: "1m ago" },
 ];
 
-export const ASSETS = [
-  { icon: "💱", label: "Forex Pairs", count: "60+" },
-  { icon: "₿", label: "Cryptocurrencies", count: "40+" },
-  { icon: "📈", label: "Stocks & Indices", count: "120+" },
-  { icon: "🪙", label: "Commodities", count: "30+" },
+export const PLATFORM_FEATURES = [
+  {
+    icon: "⚡",
+    iconBg: "rgba(251, 146, 60, 0.15)",
+    title: "Blazing Fast",
+    desc: "Trades execute in under 1 second. Zero lag, zero requotes.",
+  },
+  {
+    icon: "🛡️",
+    iconBg: "rgba(34, 197, 94, 0.15)",
+    title: "Fully Secured",
+    desc: "256-bit SSL encryption and segregated client accounts.",
+  },
+  {
+    icon: "🌐",
+    iconBg: "rgba(59, 130, 246, 0.15)",
+    title: "100+ Markets",
+    desc: "Forex, crypto, stocks, indices, commodities — all in one place.",
+  },
+  {
+    icon: "💰",
+    iconBg: "rgba(239, 68, 68, 0.12)",
+    title: "No Hidden Fees",
+    desc: "Zero fees on deposits and withdrawals. What you see is what you get.",
+  },
+  {
+    icon: "📱",
+    iconBg: "rgba(34, 211, 238, 0.12)",
+    title: "Trade Anywhere",
+    desc: "Responsive web app works perfectly on any device, any screen.",
+  },
+  {
+    icon: "💬",
+    iconBg: "rgba(139, 92, 246, 0.15)",
+    title: "24/7 Support",
+    desc: "Real human support around the clock via live chat and email.",
+  },
 ];
 
 export const STEPS = [
   {
-    num: "01",
-    title: "Create Account",
-    desc: "Sign up in under 2 minutes. No paperwork, instant verification.",
+    num: 1,
+    icon: "👆",
+    title: "Sign Up",
+    desc: "Create your free account in 30 seconds. No documents needed to start.",
   },
   {
-    num: "02",
-    title: "Deposit Funds",
-    desc: "Fund your account from $100 via card, crypto, or bank transfer.",
+    num: 2,
+    icon: "👛",
+    title: "Deposit",
+    desc: "Fund with M-Pesa. Start from just $5.",
   },
   {
-    num: "03",
-    title: "Choose Asset",
-    desc: "Pick from 250+ assets across forex, crypto, stocks & commodities.",
-  },
-  {
-    num: "04",
-    title: "Predict & Profit",
-    desc: "Call UP or DOWN. Earn up to 95% return in as fast as 60 seconds.",
+    num: 3,
+    icon: "🏆",
+    title: "Trade & Earn",
+    desc: "Choose an asset, predict the direction, and earn up to 95% profit.",
   },
 ];
 
-export const FAQS = [
+export const STATS_GRID = [
+  { icon: "👥", value: "1M+", label: "Active traders" },
+  { icon: "📊", value: "$2B+", label: "Total traded" },
+  { icon: "🌍", value: "150+", label: "Countries" },
+  { icon: "⭐", value: "4.9/5", label: "User rating" },
+];
+
+export const TESTIMONIALS = [
   {
-    q: "What is binary options trading?",
-    a: "Binary options are a simple financial instrument where you predict whether an asset's price will be higher or lower at a set expiry time. If correct, you earn a fixed payout of up to 95%.",
+    name: "Alex M.",
+    location: "USA",
+    avatar: "AM",
+    text: "Switched from three other platforms. Pass Trades is the fastest and most reliable by far.",
+    stars: 5,
   },
   {
-    q: "What is the minimum deposit?",
-    a: "You can start trading with as little as $100. We accept Visa, MasterCard, Bitcoin, USDT, and wire transfers.",
+    name: "Sofia K.",
+    location: "UK",
+    avatar: "SK",
+    text: "Started with demo and now trade real money. Withdrawals are super fast!",
+    stars: 5,
   },
   {
-    q: "How fast are withdrawals processed?",
-    a: "Withdrawals are processed within 24 hours on business days. Crypto withdrawals are typically instant after approval.",
+    name: "Maria G.",
+    location: "Brazil",
+    avatar: "MG",
+    text: "Sub-second execution. Perfect for my scalping strategy. Highly recommended.",
+    stars: 5,
   },
   {
-    q: "Is my money safe?",
-    a: "Client funds are held in segregated accounts with tier-1 banking partners. We are fully regulated and use 256-bit SSL encryption.",
+    name: "David H.",
+    location: "Japan",
+    avatar: "DH",
+    text: "I trade part-time and the mobile experience is flawless. Love the simplicity.",
+    stars: 5,
   },
   {
-    q: "Can I practice before trading real money?",
-    a: "Yes! We offer a free $10,000 demo account with full platform access so you can master your strategy risk-free.",
+    name: "Lisa T.",
+    location: "France",
+    avatar: "LT",
+    text: "Clean interface, great payouts, and the demo account helped me learn risk-free.",
+    stars: 5,
   },
+];
+
+export const HERO_PILLS = [
+  { icon: "⏱", label: "<1s execution" },
+  { icon: "💵", label: "Up to 95% payout" },
+  { icon: "🛡", label: "Bank-level security" },
+  { icon: "✓", label: "Zero fees" },
 ];
 
 export type NavItem = { label: string; href: string };
 
-export const NAV_LINKS: NavItem[] = [
-  { label: "Markets", href: "#markets" },
-  { label: "Platform", href: "#signals" },
-  { label: "Education", href: "#education" },
-  { label: "How it works", href: "#platform" },
-  { label: "About", href: "#about" },
-];
-
 export const FOOTER_LINKS: NavItem[] = [
-  { label: "Markets", href: "#markets" },
-  { label: "Platform", href: "#signals" },
-  { label: "How it works", href: "#platform" },
-  { label: "FAQ", href: "#faq" },
-  { label: "Contact", href: "#contact" },
+  { label: "Privacy", href: "#" },
+  { label: "Terms", href: "#" },
+  { label: "Support", href: "#contact" },
 ];
-
-export const FOOTER_LEGAL_LINKS: NavItem[] = [
-  { label: "Privacy policy", href: "#contact" },
-  { label: "Terms of service", href: "#contact" },
-];
-
-export const HERO_STATS = [
-  { val: 2400000, suf: "+", label: "Active Traders", compact: true },
-  { val: 95, suf: "%", label: "Max Payout", compact: false },
-  { val: 250, suf: "+", label: "Assets", compact: false },
-] as const;
-
-export const BAND_STATS = [
-  { n: 2400000, s: "+", d: "Active Traders Worldwide", compact: true, dur: 2800, prefix: "" },
-  { n: 98, s: "%", d: "Platform Uptime SLA", compact: false, dur: 2000, prefix: "" },
-  { n: 250, s: "+", d: "Tradeable Assets", compact: false, dur: 2200, prefix: "" },
-  { n: 1000000000, s: "+", d: "USD Paid in Profits", compact: true, dur: 3000, prefix: "$" },
-] as const;
-
-export const FEATURES = [
-  { icon: "⚡", t: "Instant Execution", d: "Trades placed in under 50ms. No slippage, no re-quotes. Every millisecond counts in binary trading." },
-  { icon: "🔒", t: "Bank-Grade Security", d: "256-bit SSL, 2FA, segregated client accounts, and regular third-party audits keep your funds protected." },
-  { icon: "📊", t: "Live Signals", d: "AI-powered trading signals with 80%+ historical accuracy, delivered to your trade platform in real-time." },
-  { icon: "🎓", t: "Education Hub", d: "From beginner guides to advanced strategy masterclasses — learn everything you need to trade profitably." },
-  { icon: "💸", t: "95% Payouts", d: "Industry-leading returns on successful trades. The highest payout rates available anywhere, guaranteed." },
-  { icon: "📱", t: "Trade Anywhere", d: "Full-featured mobile app for iOS & Android. Your entire trading suite in the palm of your hand." },
-];
-
-export const CONTACT_METHODS = [
-  { icon: "✉️", label: "Email Support", val: "support@apexbinary.com" },
-  { icon: "💬", label: "Live Chat", val: "Available 24/7 on platform" },
-  { icon: "📞", label: "Phone", val: "+1 (800) 555-APEX" },
-  { icon: "📍", label: "Headquarters", val: "123 Finance St, Limassol, Cyprus" },
-];
-

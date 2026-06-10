@@ -1,26 +1,25 @@
 import { STEPS } from "./data";
-import { ScrollReveal } from "./ScrollReveal";
-import { StaggerItem, StaggerReveal } from "./ScrollReveal";
 
 export function HowItWorks() {
   return (
-    <section id="platform" className="how-section">
-      <ScrollReveal variant="up" className="text-center">
-        <div className="section-label">Get Started in Minutes</div>
-        <div className="section-title">How It Works</div>
-        <div className="section-sub centered">Four simple steps stand between you and your first profitable trade.</div>
-      </ScrollReveal>
-      <StaggerReveal className="steps-grid" stagger={100}>
-        {STEPS.map((s, i) => (
-          <StaggerItem key={s.num} index={i}>
-            <div className="step-card">
-              <div className="step-num">{s.num}</div>
-              <div className="step-title">{s.title}</div>
-              <div className="step-desc">{s.desc}</div>
+    <section className="steps-section" id="how-it-works">
+      <div className="section-inner">
+        <p className="section-eyebrow">GET STARTED</p>
+        <h2 className="section-title">Three steps to your first trade</h2>
+
+        <div className="steps-list">
+          {STEPS.map((step) => (
+            <div key={step.num} className="step-block">
+              <span className="step-num">{step.num}</span>
+              <article className="step-card">
+                <span className="step-icon">{step.icon}</span>
+                <h3>{step.title}</h3>
+                <p>{step.desc}</p>
+              </article>
             </div>
-          </StaggerItem>
-        ))}
-      </StaggerReveal>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

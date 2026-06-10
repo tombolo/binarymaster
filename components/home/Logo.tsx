@@ -3,15 +3,30 @@ type LogoProps = {
   className?: string;
 };
 
-export function LogoMark({ size = 44, className = "logo-mark" }: LogoProps) {
+export function LogoMark({ size = 40, className = "logo-mark" }: LogoProps) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 44 44" fill="none">
-      <polygon points="22,2 42,12 42,32 22,42 2,32 2,12" stroke="#f5c542" strokeWidth="1.5" fill="rgba(245,197,66,0.06)" />
-      <polygon points="22,8 36,15.5 36,28.5 22,36 8,28.5 8,15.5" stroke="#f5c542" strokeWidth="1" fill="rgba(245,197,66,0.04)" opacity=".6" />
-      <text x="22" y="28" textAnchor="middle" fontSize="16" fontWeight="700" fontFamily="ui-sans-serif,system-ui,sans-serif" fill="#f5c542">
-        P
-      </text>
-      <circle cx="22" cy="22" r="20" stroke="rgba(245,197,66,0.2)" strokeWidth=".5" />
+    <svg className={className} width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden>
+      <rect width="40" height="40" rx="10" fill="url(#logoGrad)" />
+      <path
+        d="M10 26 L16 18 L22 22 L30 12"
+        stroke="white"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M26 12 H30 V16"
+        stroke="white"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <defs>
+        <linearGradient id="logoGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#14b8a6" />
+          <stop offset="1" stopColor="#3b82f6" />
+        </linearGradient>
+      </defs>
     </svg>
   );
 }
@@ -19,8 +34,7 @@ export function LogoMark({ size = 44, className = "logo-mark" }: LogoProps) {
 export function LogoText() {
   return (
     <span className="logo-text">
-      <span className="logo-word-pass">Pass</span>
-      <span className="logo-word-trades">Trades</span>
+      Pass<span className="logo-text-accent">Trades</span>
     </span>
   );
 }
@@ -28,8 +42,7 @@ export function LogoText() {
 export function LogoWordmark({ className = "logo-wordmark" }: { className?: string }) {
   return (
     <span className={className}>
-      <span className="logo-word-pass">Pass</span>
-      <span className="logo-word-trades">Trades</span>
+      Pass<span className="logo-text-accent">Trades</span>
     </span>
   );
 }

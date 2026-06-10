@@ -3,34 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { NAV_LINKS } from "./data";
 import { LogoMark, LogoText } from "./Logo";
 import { ScrollLink } from "./ScrollLink";
-
-function NavMenuItems({ onNavigate }: { onNavigate: () => void }) {
-  return (
-    <>
-      <ul className="nav-links">
-        {NAV_LINKS.map((link) => (
-          <li key={link.label}>
-            <ScrollLink href={link.href} onClick={onNavigate}>
-              {link.label}
-            </ScrollLink>
-          </li>
-        ))}
-      </ul>
-
-      <div className="nav-cta">
-        <Link href="/login" className="btn-outline" onClick={onNavigate}>
-          Login
-        </Link>
-        <Link href="/signup" className="btn-primary" onClick={onNavigate}>
-          Start Trading
-        </Link>
-      </div>
-    </>
-  );
-}
 
 export function Nav() {
   const [open, setOpen] = useState(false);
@@ -57,16 +31,26 @@ export function Nav() {
 
   const closeMenu = () => setOpen(false);
 
+  const actions = (
+    <div className="nav-actions">
+      <Link href="/login" className="nav-link-login" onClick={closeMenu}>
+        Log in
+      </Link>
+      <Link href="/signup" className="btn-primary" onClick={closeMenu}>
+        Get Started
+      </Link>
+    </div>
+  );
+
   const mobileDrawer = (
     <>
       <div
         id="nav-menu"
-        className={`nav-menu nav-menu--drawer${open ? " is-open" : ""}`}
+        className={`nav-drawer${open ? " is-open" : ""}`}
         aria-hidden={!open}
       >
-        <NavMenuItems onNavigate={closeMenu} />
+        {actions}
       </div>
-
       <button
         type="button"
         className={`nav-backdrop${open ? " is-visible" : ""}`}
@@ -79,13 +63,13 @@ export function Nav() {
 
   return (
     <>
-      <nav className={open ? "nav-is-open" : ""}>
-        <ScrollLink href="#top" className="logo" onClick={closeMenu}>
+      <nav className={`site-nav${open ? " nav-is-open" : ""}`}>
+        <ScrollLink href="#top" className="nav-brand" onClick={closeMenu}>
           <LogoMark />
-          <div>
-            <LogoText />
-          </div>
+          <LogoText />
         </ScrollLink>
+
+        <div className="nav-actions nav-actions--desktop">{actions}</div>
 
         <button
           type="button"
@@ -95,14 +79,10 @@ export function Nav() {
           aria-label={open ? "Close menu" : "Open menu"}
           onClick={() => setOpen((v) => !v)}
         >
-          <span className="nav-toggle-bar" />
-          <span className="nav-toggle-bar" />
-          <span className="nav-toggle-bar" />
+          <span />
+          <span />
+          <span />
         </button>
-
-        <div className="nav-menu nav-menu--inline">
-          <NavMenuItems onNavigate={closeMenu} />
-        </div>
       </nav>
 
       {mounted ? createPortal(mobileDrawer, document.body) : null}

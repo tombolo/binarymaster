@@ -1,9 +1,18 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+
 import "./globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
+
 export const metadata: Metadata = {
-  title: "Pass Trades",
-  description: "Binary options trading platform",
+  title: "Pass Trades — Trade Smart",
+  description:
+    "Trade 100+ assets with lightning execution and up to 95% returns. Start with as little as $5.",
 };
 
 export const viewport: Viewport = {
@@ -18,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`h-full antialiased ${inter.variable}`}>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );
