@@ -20,7 +20,7 @@ export function Hero() {
 
         <p className="hero-sub">
           Trade 100+ assets worldwide with lightning execution and up to 95% returns.
-          Start with as little as <strong>$5</strong>.
+          Start with as little as <strong>KSh 10</strong>.
         </p>
 
         <div className="hero-actions">

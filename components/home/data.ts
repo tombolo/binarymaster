@@ -65,7 +65,7 @@ export const STEPS = [
     num: 2,
     icon: "👛",
     title: "Deposit",
-    desc: "Fund with M-Pesa. Start from just $5.",
+    desc: "Fund with M-Pesa. Start from just KSh 10.",
   },
   {
     num: 3,

@@ -48,7 +48,7 @@ export function DashModal({
   kesPerUsd = 130,
   mpesaPhone = null,
 }: DashModalProps) {
-  const [amountKes, setAmountKes] = useState("1000");
+  const [amountKes, setAmountKes] = useState(() => String(minDepositKes(kesPerUsd)));
   const [withdrawAmountKes, setWithdrawAmountKes] = useState(() =>
     String(minWithdrawalKes(kesPerUsd)),
   );
