@@ -4364,6 +4364,171 @@ a.dash-mobile-nav-item {
   color: #fff;
 }
 
+.dash-modal-backdrop.is-closing {
+  animation: dash-modal-fade-out 0.4s ease forwards;
+}
+
+.dash-modal.is-closing {
+  animation: dash-modal-scale-out 0.4s ease forwards;
+}
+
+@keyframes dash-modal-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dash-modal-scale-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+}
+
+.dash-withdraw-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 220px;
+  padding: 28px 12px 20px;
+  text-align: center;
+  animation: dash-withdraw-status-in 0.35s ease;
+}
+
+.dash-withdraw-status--success {
+  min-height: 240px;
+}
+
+.dash-withdraw-status-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--dash-text);
+  letter-spacing: -0.01em;
+}
+
+.dash-withdraw-status-text {
+  margin: 0;
+  max-width: 300px;
+  color: var(--dash-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.dash-withdraw-spinner {
+  position: relative;
+  width: 56px;
+  height: 56px;
+}
+
+.dash-withdraw-spinner-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(59, 130, 246, 0.12);
+  border-top-color: var(--dash-blue);
+  border-right-color: rgba(59, 130, 246, 0.55);
+  animation: dash-withdraw-spin 0.85s cubic-bezier(0.55, 0.15, 0.35, 0.85) infinite;
+  box-shadow: 0 0 24px rgba(59, 130, 246, 0.18);
+}
+
+.dash-withdraw-spinner-core {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(59, 130, 246, 0.35), rgba(59, 130, 246, 0.05));
+  animation: dash-withdraw-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes dash-withdraw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dash-withdraw-pulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.dash-withdraw-check {
+  width: 72px;
+  height: 72px;
+  display: block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.35);
+  animation: dash-withdraw-check-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dash-withdraw-check-circle {
+  fill: rgba(34, 197, 94, 0.1);
+  stroke: var(--dash-green);
+  stroke-width: 2;
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  animation: dash-withdraw-check-circle 0.55s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.dash-withdraw-check-mark {
+  fill: none;
+  stroke: var(--dash-green);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: dash-withdraw-check-mark 0.35s 0.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes dash-withdraw-check-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.35);
+  }
+  70% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 14px rgba(34, 197, 94, 0);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+@keyframes dash-withdraw-check-circle {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes dash-withdraw-check-mark {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes dash-withdraw-status-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Floating panels */
 .dash-floating-panel {
   position: fixed;

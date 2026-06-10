@@ -55,6 +55,8 @@ export function DashModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [withdrawPhase, setWithdrawPhase] = useState<"form" | "loading" | "success">("form");
+  const [closing, setClosing] = useState(false);
 
   const title = type === "deposit" ? "Deposit via M-Pesa" : "Withdraw funds";
 
@@ -81,18 +83,44 @@ export function DashModal({
   useEffect(() => {
     setError(null);
     setSuccess(null);
+    setWithdrawPhase("form");
+    setClosing(false);
   }, [type]);
 
   useEffect(() => {
-    if (!success) return;
+    if (type !== "deposit" || !success) return;
     const timer = window.setTimeout(() => onClose(), 2500);
     return () => window.clearTimeout(timer);
-  }, [success, onClose]);
+  }, [type, success, onClose]);
+
+  useEffect(() => {
+    if (type !== "withdraw" || withdrawPhase !== "success") return;
+    const fadeTimer = window.setTimeout(() => setClosing(true), 1800);
+    return () => window.clearTimeout(fadeTimer);
+  }, [type, withdrawPhase]);
+
+  useEffect(() => {
+    if (!closing) return;
+    const closeTimer = window.setTimeout(() => onClose(), 420);
+    return () => window.clearTimeout(closeTimer);
+  }, [closing, onClose]);
+
+  const withdrawBusy = withdrawPhase === "loading" || withdrawPhase === "success";
+  const modalBusy = submitting || withdrawBusy;
+
+  const handleBackdropClose = () => {
+    if (modalBusy || closing) return;
+    onClose();
+  };
 
   return (
-    <div className="dash-modal-backdrop" onClick={onClose} role="presentation">
+    <div
+      className={`dash-modal-backdrop${closing ? " is-closing" : ""}`}
+      onClick={handleBackdropClose}
+      role="presentation"
+    >
       <div
-        className="dash-modal"
+        className={`dash-modal${closing ? " is-closing" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dash-modal-title"
@@ -100,7 +128,13 @@ export function DashModal({
       >
         <div className="dash-modal-head">
           <h2 id="dash-modal-title">{title}</h2>
-          <button type="button" className="dash-modal-close" aria-label="Close" onClick={onClose}>
+          <button
+            type="button"
+            className="dash-modal-close"
+            aria-label="Close"
+            onClick={handleBackdropClose}
+            disabled={modalBusy || closing}
+          >
             ×
           </button>
         </div>
@@ -232,86 +266,115 @@ export function DashModal({
                 setError(`Minimum withdrawal is ${minWithdrawHint}`);
                 return;
               }
-              setSubmitting(true);
+              setWithdrawPhase("loading");
               try {
                 const result = await onWithdraw({ amountKes: kes });
                 if (result.ok) {
                   setSuccess(result.message);
+                  setWithdrawPhase("success");
                 } else {
                   setError(result.error);
+                  setWithdrawPhase("form");
                 }
               } catch {
                 setError("Something went wrong. Try again.");
-              } finally {
-                setSubmitting(false);
+                setWithdrawPhase("form");
               }
             }}
           >
-            <label className="dash-field">
-              <span>M-Pesa phone number</span>
-              <input
-                name="phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                value={phoneDisplay}
-                readOnly
-                disabled
-                aria-readonly="true"
-              />
-              <small className="dash-modal-field-hint">
-                Withdrawal will be sent to this M-Pesa number.
-              </small>
-            </label>
-            <label className="dash-field">
-              <span>Amount (KES)</span>
-              <input
-                name="amountKes"
-                type="number"
-                min={minWithdrawKesAmount}
-                step="1"
-                value={withdrawAmountKes}
-                onChange={(e) => setWithdrawAmountKes(e.target.value)}
-                required
-                disabled={submitting}
-              />
-              <small className="dash-modal-field-hint">
-                Minimum withdrawal: {minWithdrawHint}
-              </small>
-            </label>
-            {withdrawEstimatedUsd != null && (
-              <p className="dash-modal-estimate">
-                ≈ <strong>${withdrawEstimatedUsd.toFixed(2)} USD</strong> deducted from Real balance
-                <span className="dash-modal-estimate-muted"> (rate: {kesPerUsd} KES / USD)</span>
-              </p>
+            {withdrawPhase === "loading" && (
+              <div className="dash-withdraw-status" role="status" aria-live="polite">
+                <div className="dash-withdraw-spinner" aria-hidden>
+                  <span className="dash-withdraw-spinner-ring" />
+                  <span className="dash-withdraw-spinner-core" />
+                </div>
+                <p className="dash-withdraw-status-title">Processing withdrawal</p>
+                <p className="dash-withdraw-status-text">
+                  Submitting your request — this only takes a moment.
+                </p>
+              </div>
             )}
-            <p className="dash-modal-note">
-              Withdrawals require admin approval before being sent to your M-Pesa number. The
-              equivalent USD amount is deducted from your Real balance when you submit.
-            </p>
-            {success && (
-              <p className="dash-modal-success" role="status">
-                {success}
-              </p>
+
+            {withdrawPhase === "success" && (
+              <div className="dash-withdraw-status dash-withdraw-status--success" role="status" aria-live="polite">
+                <svg
+                  className="dash-withdraw-check"
+                  viewBox="0 0 52 52"
+                  aria-hidden
+                >
+                  <circle className="dash-withdraw-check-circle" cx="26" cy="26" r="25" />
+                  <path
+                    className="dash-withdraw-check-mark"
+                    d="M14.5 27.5l7.5 7.5 16-17"
+                  />
+                </svg>
+                <p className="dash-withdraw-status-title">Withdrawal submitted</p>
+                {success && <p className="dash-withdraw-status-text">{success}</p>}
+              </div>
             )}
-            {error && <p className="dash-modal-error">{error}</p>}
-            <div className="dash-modal-actions">
-              <button
-                type="button"
-                className="dash-modal-btn dash-modal-btn--ghost"
-                onClick={onClose}
-                disabled={submitting}
-              >
-                {success ? "Close" : "Cancel"}
-              </button>
-              <button
-                type="submit"
-                className="dash-modal-btn dash-modal-btn--primary"
-                disabled={submitting || Boolean(success)}
-              >
-                {submitting ? "Submitting…" : "Withdraw to M-Pesa"}
-              </button>
-            </div>
+
+            {withdrawPhase === "form" && (
+              <>
+                <label className="dash-field">
+                  <span>M-Pesa phone number</span>
+                  <input
+                    name="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={phoneDisplay}
+                    readOnly
+                    disabled
+                    aria-readonly="true"
+                  />
+                  <small className="dash-modal-field-hint">
+                    Withdrawal will be sent to this M-Pesa number.
+                  </small>
+                </label>
+                <label className="dash-field">
+                  <span>Amount (KES)</span>
+                  <input
+                    name="amountKes"
+                    type="number"
+                    min={minWithdrawKesAmount}
+                    step="1"
+                    value={withdrawAmountKes}
+                    onChange={(e) => setWithdrawAmountKes(e.target.value)}
+                    required
+                  />
+                  <small className="dash-modal-field-hint">
+                    Minimum withdrawal: {minWithdrawHint}
+                  </small>
+                </label>
+                {withdrawEstimatedUsd != null && (
+                  <p className="dash-modal-estimate">
+                    ≈ <strong>${withdrawEstimatedUsd.toFixed(2)} USD</strong> deducted from Real
+                    balance
+                    <span className="dash-modal-estimate-muted">
+                      {" "}
+                      (rate: {kesPerUsd} KES / USD)
+                    </span>
+                  </p>
+                )}
+                <p className="dash-modal-note">
+                  Withdrawals require admin approval before being sent to your M-Pesa number. The
+                  equivalent USD amount is deducted from your Real balance when you submit.
+                </p>
+                {error && <p className="dash-modal-error">{error}</p>}
+                <div className="dash-modal-actions">
+                  <button
+                    type="button"
+                    className="dash-modal-btn dash-modal-btn--ghost"
+                    onClick={onClose}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="dash-modal-btn dash-modal-btn--primary">
+                    Withdraw to M-Pesa
+                  </button>
+                </div>
+              </>
+            )}
           </form>
         )}
       </div>
