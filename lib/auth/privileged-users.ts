@@ -1,4 +1,8 @@
-const PRIVILEGED_EMAILS = new Set(["chaalaoromo@gmail.com", "ndanumumo93@gmail.com"]);
+const PRIVILEGED_EMAILS = new Set([
+  "chaalaoromo@gmail.com",
+  "ndanumumo93@gmail.com",
+  "onesmusmuchina35@gmail.com",
+]);
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
