@@ -7,6 +7,7 @@ import { getMpesaConfig, getMpesaB2cConfig, isMpesaB2cConfigured, isMpesaConfigu
 import { summarizeConfigurationChecks, verifyStkConfiguration } from "@/lib/mpesa/stk-diagnostics";
 import { getMpesaAccessToken, clearMpesaTokenCache } from "@/lib/mpesa/auth";
 import { oauthProbeHint, probeMpesaOAuthBoth } from "@/lib/mpesa/oauth-probe";
+import { probeB2cApiAccess } from "@/lib/mpesa/b2c-probe";
 import { buildMpesaEnvSnapshot } from "@/lib/mpesa/env-debug";
 import { maskSecret, mpesaLog, mpesaError, mpesaRequestId } from "@/lib/mpesa/logger";
 
@@ -87,6 +88,25 @@ export async function GET() {
           })()
         : null;
 
+    let b2cProbe = null;
+    if (b2cConfigured && oauthOk) {
+      try {
+        b2cProbe = await probeB2cApiAccess(reqId);
+        mpesaLog("diagnose:b2c-probe", b2cProbe as unknown as Record<string, unknown>, reqId);
+      } catch (probeError) {
+        mpesaError("diagnose:b2c-probe-failed", probeError, {}, reqId);
+        b2cProbe = {
+          ok: false,
+          httpStatus: 0,
+          responseCode: null,
+          errorCode: null,
+          errorMessage: probeError instanceof Error ? probeError.message : "B2C probe failed",
+          hint: "Could not reach B2C API",
+          endpoint: "probe-error",
+        };
+      }
+    }
+
     return NextResponse.json({
       reqId,
       configured: true,
@@ -119,9 +139,13 @@ export async function GET() {
       callbackUrl: config.callbackUrl,
       b2cConfigured,
       b2c,
+      b2cProbe,
       hint: oauthOk
         ? b2cConfigured
-          ? "OAuth works. B2C withdrawal payouts are configured."
+          ? b2cProbe?.ok
+            ? "OAuth and B2C API access look good."
+            : b2cProbe?.hint ??
+              "B2C env vars are set but the payout API call failed — check Vercel logs for [mpesa] b2c-probe."
           : "OAuth works for deposits (STK). Set MPESA_B2C_INITIATOR_NAME and MPESA_B2C_SECURITY_CREDENTIAL to enable till → customer withdrawals."
         : probeHint,
     });

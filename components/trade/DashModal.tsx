@@ -286,8 +286,8 @@ export function DashModal({
               </p>
             )}
             <p className="dash-modal-note">
-              Withdrawals are sent from our M-Pesa till to your phone. The equivalent USD amount is
-              deducted from your Real balance.
+              Withdrawals require admin approval before being sent to your M-Pesa number. The
+              equivalent USD amount is deducted from your Real balance when you submit.
             </p>
             {success && (
               <p className="dash-modal-success" role="status">

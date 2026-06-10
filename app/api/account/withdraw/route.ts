@@ -71,9 +71,19 @@ export async function POST(request: Request) {
       debug: { reqId },
     });
   } catch (error) {
-    withdrawalError("api:failed", error, { durationMs: Date.now() - startedAt }, reqId);
     const message = error instanceof Error ? error.message : "Unable to submit withdrawal";
     const status = withdrawalHttpStatus(message);
+    withdrawalError(
+      "api:failed",
+      error,
+      { durationMs: Date.now() - startedAt, httpStatus: status, message },
+      reqId,
+    );
+    console.log(`[withdrawal][${reqId}] api:failed-response`, {
+      status,
+      message,
+      b2cConfigured: isMpesaB2cConfigured(),
+    });
     return NextResponse.json({ error: message, debug: { reqId } }, { status });
   }
 }

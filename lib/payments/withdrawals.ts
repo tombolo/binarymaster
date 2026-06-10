@@ -176,8 +176,15 @@ export async function createWithdrawalRequest(
 
   let balanceAfter: number;
   try {
+    withdrawalLog("create:deduct-balance", { userId, amountUsd, balanceBefore }, logId);
     balanceAfter = await deductRealBalance(userId, amountUsd);
+    withdrawalLog(
+      "create:deduct-balance-ok",
+      { userId, amountUsd, balanceBefore, balanceAfter },
+      logId,
+    );
   } catch (error) {
+    withdrawalError("create:deduct-balance-failed", error, { userId, amountUsd }, logId);
     await db.collection<WithdrawalDocument>(COLLECTION).deleteOne({ _id: doc._id });
     throw error;
   }
@@ -206,60 +213,18 @@ export async function createWithdrawalRequest(
 
   const withdrawalId = doc._id.toHexString();
 
-  // Admin approval flow (disabled for testing — direct M-Pesa payout)
-  // withdrawalLog(
-  //   "create:pending",
-  //   { withdrawalId, userId, amountUsd, amountKes: normalizedKes, balanceAfter },
-  //   logId,
-  // );
-  // return {
-  //   request: toRecord(doc),
-  //   transaction,
-  //   message: `Withdrawal of KSh ${normalizedKes.toLocaleString()} submitted. It is pending admin approval and will be sent to your M-Pesa number once approved.`,
-  //   balance: balanceAfter,
-  // };
+  withdrawalLog(
+    "create:pending",
+    { withdrawalId, userId, amountUsd, amountKes: normalizedKes, balanceAfter },
+    logId,
+  );
 
-  try {
-    withdrawalLog("create:disburse", { withdrawalId }, logId);
-    await disburseWithdrawalViaMpesa(
-      withdrawalId,
-      userId,
-      normalizedKes,
-      userDoc.phone,
-      logId,
-    );
-
-    const processedAt = Date.now();
-    await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
-
-    withdrawalLog(
-      "create:complete",
-      { withdrawalId, userId, amountUsd, amountKes: normalizedKes, processedAt },
-      logId,
-    );
-
-    return {
-      request: toRecord({ ...doc, status: "approved", processedAt }),
-      transaction: { ...transaction, status: "completed", processedAt },
-      message: `KSh ${normalizedKes.toLocaleString()} has been sent to your M-Pesa number.`,
-      balance: balanceAfter,
-    };
-  } catch (error) {
-    const refundedBalance = await addRealBalance(userId, amountUsd);
-    const processedAt = Date.now();
-    await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
-
-    withdrawalError(
-      "create:disburse-failed-refunded",
-      error,
-      { withdrawalId, userId, amountUsd, refundedBalance },
-      logId,
-    );
-
-    const technical = error instanceof Error ? error.message : "Unable to send M-Pesa payout";
-    const friendly = withdrawalFailureMessage(technical);
-    throw new Error(`${friendly} Your balance has been restored.`);
-  }
+  return {
+    request: toRecord(doc),
+    transaction,
+    message: `Withdrawal of KSh ${normalizedKes.toLocaleString()} submitted. It is pending admin approval and will be sent to your M-Pesa number once approved.`,
+    balance: balanceAfter,
+  };
 }
 
 export async function approveWithdrawalRequest(
@@ -481,6 +446,7 @@ export async function processB2cWithdrawalCallback(
     originatorConversationId: result.OriginatorConversationID ?? null,
     conversationId: result.ConversationID ?? null,
     transactionId: result.TransactionID ?? null,
+    payloadKeys: Object.keys((payload as object) ?? {}),
   });
 
   const filter: Record<string, unknown> = {};
@@ -512,15 +478,32 @@ async function updateWithdrawalTransactionStatus(
 ) {
   const db = await getDb();
   const _id = parseUserId(userId);
+  const withdrawalStatus = status === "completed" ? "approved" : "rejected";
 
-  await db.collection(COLLECTION).updateOne(
+  withdrawalLog("status:update", {
+    withdrawalId,
+    userId,
+    transactionStatus: status,
+    withdrawalStatus,
+    processedAt,
+  });
+
+  const withdrawalResult = await db.collection(COLLECTION).updateOne(
     { _id: new ObjectId(withdrawalId), userId: _id },
-    { $set: { status: status === "completed" ? "approved" : "rejected", processedAt } },
+    { $set: { status: withdrawalStatus, processedAt } },
   );
 
-  await db.collection("transactions").updateOne(
+  const txResult = await db.collection("transactions").updateOne(
     { userId: _id, id: withdrawalId },
     { $set: { status, processedAt } },
   );
+
+  withdrawalLog("status:update-result", {
+    withdrawalId,
+    withdrawalMatched: withdrawalResult.matchedCount,
+    withdrawalModified: withdrawalResult.modifiedCount,
+    transactionMatched: txResult.matchedCount,
+    transactionModified: txResult.modifiedCount,
+  });
 }
 

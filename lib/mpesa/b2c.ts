@@ -2,10 +2,13 @@ import { clearMpesaTokenCache, getMpesaAccessToken, isInvalidAccessTokenError } 
 import { getMpesaB2cConfig, getMpesaConfig } from "@/lib/mpesa/config";
 import {
   credentialFingerprint,
+  headersSnapshot,
   maskPhone,
+  maskSecret,
   mpesaError,
   mpesaLog,
   mpesaRequestId,
+  mpesaWarn,
 } from "@/lib/mpesa/logger";
 
 type B2cApiResponse = {
@@ -44,6 +47,17 @@ function parseB2cFailure(data: B2cApiResponse, httpStatus: number): string {
   return detail;
 }
 
+function logB2cPayload(
+  payload: Record<string, string | number>,
+  reqId?: string,
+): void {
+  const safe = { ...payload };
+  if (typeof safe.SecurityCredential === "string") {
+    safe.SecurityCredential = maskSecret(safe.SecurityCredential);
+  }
+  mpesaLog("b2c:request-payload", safe, reqId);
+}
+
 async function postB2cPayment(
   token: string,
   payload: Record<string, string | number>,
@@ -52,6 +66,20 @@ async function postB2cPayment(
 ): Promise<{ response: Response; data: B2cApiResponse; rawText: string; durationMs: number }> {
   const url = `${baseUrl}/mpesa/b2c/v3/paymentrequest`;
   const started = Date.now();
+
+  logB2cPayload(payload, reqId);
+  mpesaLog(
+    "b2c:request",
+    {
+      url,
+      tokenFingerprint: credentialFingerprint(token),
+      partyA: payload.PartyA,
+      partyB: maskPhone(String(payload.PartyB)),
+      amountKes: payload.Amount,
+      originatorConversationId: payload.OriginatorConversationID,
+    },
+    reqId,
+  );
 
   const response = await fetch(url, {
     method: "POST",
@@ -72,19 +100,35 @@ async function postB2cPayment(
     data = {};
   }
 
-  mpesaLog(
-    "b2c:response",
-    {
-      status: response.status,
-      ok: response.ok,
-      durationMs: Date.now() - started,
-      responseCode: data.ResponseCode ?? null,
-      conversationId: data.ConversationID ?? null,
-      originatorConversationId: data.OriginatorConversationID ?? null,
-      bodyPreview: rawText.replace(/\s+/g, " ").trim().slice(0, 400),
-    },
-    reqId,
-  );
+  const bodyPreview = rawText.replace(/\s+/g, " ").trim().slice(0, 600);
+  const logDetails = {
+    status: response.status,
+    ok: response.ok,
+    durationMs: Date.now() - started,
+    responseCode: data.ResponseCode ?? null,
+    conversationId: data.ConversationID ?? null,
+    originatorConversationId: data.OriginatorConversationID ?? null,
+    errorCode: data.errorCode ?? null,
+    errorMessage: data.errorMessage ?? null,
+    headers: headersSnapshot(response),
+    bodyPreview,
+  };
+
+  if (!response.ok || data.ResponseCode !== "0") {
+    mpesaWarn("b2c:response-failure", logDetails, reqId);
+    if (/no apiproduct match/i.test(data.errorMessage ?? "")) {
+      mpesaWarn(
+        "b2c:apiproduct-missing",
+        {
+          hint:
+            "Daraja OAuth works but B2C API is not subscribed on this app. Enable B2C in Daraja portal → APIs.",
+        },
+        reqId,
+      );
+    }
+  } else {
+    mpesaLog("b2c:response", logDetails, reqId);
+  }
 
   return { response, data, rawText, durationMs: Date.now() - started };
 }
@@ -157,7 +201,22 @@ export async function initiateB2cPayout(input: {
   }
 
   if (!response.ok || data.ResponseCode !== "0" || !data.ConversationID) {
-    mpesaError("b2c:failed", new Error(detail), { responseCode: data.ResponseCode ?? null }, reqId);
+    mpesaError(
+      "b2c:failed",
+      new Error(detail),
+      {
+        responseCode: data.ResponseCode ?? null,
+        errorCode: data.errorCode ?? null,
+        httpStatus: response.status,
+        rawBodyPreview: detail,
+      },
+      reqId,
+    );
+    if (/no apiproduct match/i.test(detail)) {
+      throw new Error(
+        "M-Pesa B2C API is not enabled on your Daraja app (no apiproduct match). Subscribe to B2C in the Safaricom Daraja portal.",
+      );
+    }
     throw new Error(detail);
   }
 

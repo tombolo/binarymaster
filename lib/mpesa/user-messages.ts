@@ -46,7 +46,10 @@ export function withdrawalFailureMessage(detail: string): string {
   const lower = detail.toLowerCase();
 
   if (lower.includes("no apiproduct match") || lower.includes("apiproduct")) {
-    return "Withdrawals are not available yet — M-Pesa payouts are still being set up. Please try again later or contact support.";
+    return "Withdrawals are not available yet — the M-Pesa B2C payout API is not enabled on your Daraja app. Contact support.";
+  }
+  if (lower.includes("b2c api is not enabled")) {
+    return "Withdrawals are not available yet — M-Pesa B2C must be enabled in the Safaricom Daraja portal. Please contact support.";
   }
   if (lower.includes("invalid access token")) {
     return "Withdrawal could not be processed right now. Please try again in a few minutes.";
