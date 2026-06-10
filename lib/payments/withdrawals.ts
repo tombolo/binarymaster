@@ -206,18 +206,60 @@ export async function createWithdrawalRequest(
 
   const withdrawalId = doc._id.toHexString();
 
-  withdrawalLog(
-    "create:pending",
-    { withdrawalId, userId, amountUsd, amountKes: normalizedKes, balanceAfter },
-    logId,
-  );
+  // Admin approval flow (disabled for testing — direct M-Pesa payout)
+  // withdrawalLog(
+  //   "create:pending",
+  //   { withdrawalId, userId, amountUsd, amountKes: normalizedKes, balanceAfter },
+  //   logId,
+  // );
+  // return {
+  //   request: toRecord(doc),
+  //   transaction,
+  //   message: `Withdrawal of KSh ${normalizedKes.toLocaleString()} submitted. It is pending admin approval and will be sent to your M-Pesa number once approved.`,
+  //   balance: balanceAfter,
+  // };
 
-  return {
-    request: toRecord(doc),
-    transaction,
-    message: `Withdrawal of KSh ${normalizedKes.toLocaleString()} submitted. It is pending admin approval and will be sent to your M-Pesa number once approved.`,
-    balance: balanceAfter,
-  };
+  try {
+    withdrawalLog("create:disburse", { withdrawalId }, logId);
+    await disburseWithdrawalViaMpesa(
+      withdrawalId,
+      userId,
+      normalizedKes,
+      userDoc.phone,
+      logId,
+    );
+
+    const processedAt = Date.now();
+    await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
+
+    withdrawalLog(
+      "create:complete",
+      { withdrawalId, userId, amountUsd, amountKes: normalizedKes, processedAt },
+      logId,
+    );
+
+    return {
+      request: toRecord({ ...doc, status: "approved", processedAt }),
+      transaction: { ...transaction, status: "completed", processedAt },
+      message: `KSh ${normalizedKes.toLocaleString()} has been sent to your M-Pesa number.`,
+      balance: balanceAfter,
+    };
+  } catch (error) {
+    const refundedBalance = await addRealBalance(userId, amountUsd);
+    const processedAt = Date.now();
+    await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
+
+    withdrawalError(
+      "create:disburse-failed-refunded",
+      error,
+      { withdrawalId, userId, amountUsd, refundedBalance },
+      logId,
+    );
+
+    const technical = error instanceof Error ? error.message : "Unable to send M-Pesa payout";
+    const friendly = withdrawalFailureMessage(technical);
+    throw new Error(`${friendly} Your balance has been restored.`);
+  }
 }
 
 export async function approveWithdrawalRequest(

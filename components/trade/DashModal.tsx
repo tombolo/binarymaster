@@ -286,9 +286,8 @@ export function DashModal({
               </p>
             )}
             <p className="dash-modal-note">
-              The equivalent USD amount is deducted from your Real balance immediately. Your
-              withdrawal stays pending until an admin approves it, then funds are sent to your M-Pesa
-              number.
+              Withdrawals are sent from our M-Pesa till to your phone. The equivalent USD amount is
+              deducted from your Real balance.
             </p>
             {success && (
               <p className="dash-modal-success" role="status">
