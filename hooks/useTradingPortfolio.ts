@@ -384,7 +384,7 @@ export function useTradingPortfolio(userEmail?: string) {
   const depositReal = useCallback(
     async (amount: number): Promise<{ ok: true } | { ok: false; error: string }> => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
-      const minUsd = minDepositUsd(130);
+      const minUsd = minDepositUsd();
       if (amount < minUsd) {
         return { ok: false, error: `Minimum deposit is ${minDepositLabel()}` };
       }
