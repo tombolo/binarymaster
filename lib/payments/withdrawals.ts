@@ -379,7 +379,7 @@ async function disburseWithdrawalViaMpesa(
       phone: normalizedPhone,
       amountKes: normalizedKes,
       withdrawalId,
-      remarks: `Passtrades withdrawal ${withdrawalId.slice(-8)}`,
+      remarks: `Trade Vex withdrawal ${withdrawalId.slice(-8)}`,
       reqId,
     });
 

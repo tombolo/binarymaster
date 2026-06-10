@@ -22,7 +22,7 @@ export function Footer() {
           ))}
         </nav>
 
-        <p className="footer-copy">© {year} Pass Trades</p>
+        <p className="footer-copy">© {year} Trade Vex</p>
         <p className="footer-disclaimer">
           Trading involves risk. Only trade with capital you can afford to lose.
         </p>

@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Pass Trades — Trade Smart",
+  title: "Trade Vex — Trade Smart",
   description:
     "Trade 100+ assets with lightning execution and up to 95% returns. Start with as little as $5.",
 };

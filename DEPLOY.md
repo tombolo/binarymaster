@@ -1,4 +1,4 @@
-# Deploy Pass Trades on Vercel
+# Deploy Trade Vex on Vercel
 
 - A [Vercel](https://vercel.com) account
 - This project pushed to GitHub, GitLab, or Bitbucket (recommended)

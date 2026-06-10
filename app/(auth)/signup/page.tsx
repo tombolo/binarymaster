@@ -3,14 +3,14 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { SignupForm } from "@/components/auth/SignupForm";
 
 export const metadata: Metadata = {
-  title: "Sign up | Pass Trades",
+  title: "Sign up | Trade Vex",
 };
 
 export default function SignupPage() {
   return (
     <AuthShell
-      title="Join Pass Trades"
-      subtitle="Create your account to access the Pass Trades trade platform."
+      title="Join Trade Vex"
+      subtitle="Create your account to access the Trade Vex platform."
       badge="Early access"
     >
       <SignupForm />

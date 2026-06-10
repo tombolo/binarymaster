@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import "./admin.css";
 
 export const metadata: Metadata = {
-  title: "Admin | Pass Trades",
+  title: "Admin | Trade Vex",
   robots: { index: false, follow: false },
 };
 

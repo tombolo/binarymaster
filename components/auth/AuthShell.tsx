@@ -29,7 +29,7 @@ export function AuthShell({ children, title, subtitle, badge = "Secure access" }
         )}
 
         <h2 className="auth-brand-title">
-          Trade smarter with <em>Pass Trades</em>
+          Trade smarter with <em>Trade Vex</em>
         </h2>
         <p className="auth-brand-text">
           Real-time volatility markets, digit analysis, and a polished trading workspace — all in one

@@ -10,7 +10,7 @@ export function AppPromo() {
             <div className="phone-mock">
               <div className="phone-screen">
                 <LogoMark size={28} />
-                <span>PassTrades</span>
+                <span>TradeVex</span>
               </div>
               <span className="phone-download-badge">↓</span>
             </div>
@@ -19,7 +19,7 @@ export function AppPromo() {
           <span className="app-promo-badge">⚡ Web App Available</span>
           <h2>Trade on the go</h2>
           <p>
-            Access Pass Trades from any browser. Get a better trading experience on your mobile
+            Access Trade Vex from any browser. Get a better trading experience on your mobile
             device.
           </p>
           <Link href="/signup" className="app-promo-btn">

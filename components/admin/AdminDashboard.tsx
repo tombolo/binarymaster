@@ -307,7 +307,7 @@ export function AdminDashboard() {
 
       <main className="admin-page">
         <section className="admin-hero">
-          <p className="admin-hero-eyebrow">Pass Trades · Back office</p>
+          <p className="admin-hero-eyebrow">Trade Vex · Back office</p>
           <h1>
             <em>Admin</em> dashboard
           </h1>
@@ -678,7 +678,7 @@ export function AdminDashboard() {
       </main>
 
       <footer className="admin-footer">
-        <Link href="/">← Back to Pass Trades home</Link>
+        <Link href="/">← Back to Trade Vex home</Link>
       </footer>
     </>
   );

@@ -7,7 +7,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { parseDashTheme, THEME_COOKIE } from "@/lib/trade/theme-preference";
 
 export const metadata: Metadata = {
-  title: "Account settings | Pass Trades",
+  title: "Account settings | Trade Vex",
 };
 
 export default async function TradeSettingsPage() {

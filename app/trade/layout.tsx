@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Trade | Pass Trades",
+  title: "Trade | Trade Vex",
 };
 
 export default function TradeLayout({ children }: { children: React.ReactNode }) {

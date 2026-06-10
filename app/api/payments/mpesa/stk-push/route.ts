@@ -96,7 +96,7 @@ export async function POST(request: Request) {
         Amount: amountKes,
         Timestamp: "(set at send time)",
         AccountReference: user.id.slice(-12),
-        TransactionDesc: "Passtrades deposit",
+        TransactionDesc: "Trade Vex deposit",
         Password: "[redacted]",
       },
       stkCodes.passwordShortCode,
@@ -133,7 +133,7 @@ export async function POST(request: Request) {
         phone,
         amountKes,
         accountReference: user.id.slice(-12),
-        transactionDesc: "Passtrades deposit",
+        transactionDesc: "Trade Vex deposit",
       },
       reqId,
     );

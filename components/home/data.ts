@@ -87,7 +87,7 @@ export const TESTIMONIALS = [
     name: "Alex M.",
     location: "USA",
     avatar: "AM",
-    text: "Switched from three other platforms. Pass Trades is the fastest and most reliable by far.",
+    text: "Switched from three other platforms. Trade Vex is the fastest and most reliable by far.",
     stars: 5,
   },
   {
