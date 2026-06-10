@@ -160,7 +160,7 @@ export const TradeChart = forwardRef<TradeChartHandle, TradeChartProps>(
         if (price == null) return;
         seriesRef.current.createPriceLine({
           price,
-          color: "#f59e0b",
+          color: "#3b82f6",
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
@@ -243,12 +243,12 @@ export const TradeChart = forwardRef<TradeChartHandle, TradeChartProps>(
 
         if (kind === "candle") {
           seriesRef.current = chart.addSeries(CandlestickSeries, {
-            upColor: "#22c55e",
-            downColor: "#ef4444",
-            borderUpColor: "#22c55e",
-            borderDownColor: "#ef4444",
-            wickUpColor: "#22c55e",
-            wickDownColor: "#ef4444",
+            upColor: colors.upColor,
+            downColor: colors.downColor,
+            borderUpColor: colors.upColor,
+            borderDownColor: colors.downColor,
+            wickUpColor: colors.wickUpColor,
+            wickDownColor: colors.wickDownColor,
           });
         } else if (kind === "line") {
           const narrow = (containerRef.current?.clientWidth ?? 900) < 900;

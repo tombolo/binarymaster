@@ -53,13 +53,19 @@ function MarketIcon() {
   return (
     <span className="dash-pos-market-icon" aria-hidden>
       <svg viewBox="0 0 24 24" fill="none">
-        <rect width="24" height="24" rx="4" fill="#f5c542" />
+        <rect width="24" height="24" rx="6" fill="url(#posIconGrad)" />
         <path
           d="M6 16l3-5 3 4 5-6 4-3-3-5z"
           stroke="#fff"
           strokeWidth="1.5"
           strokeLinejoin="round"
         />
+        <defs>
+          <linearGradient id="posIconGrad" x1="0" y1="0" x2="24" y2="24">
+            <stop stopColor="#14b8a6" />
+            <stop offset="1" stopColor="#3b82f6" />
+          </linearGradient>
+        </defs>
       </svg>
     </span>
   );
@@ -245,6 +251,16 @@ export function PositionsPanel({
 
   return (
     <div className="dash-positions-panel">
+      <header className="dash-side-header">
+        <div className="dash-side-header-text">
+          <h2 className="dash-side-title">Portfolio</h2>
+          <p className="dash-side-subtitle">Positions & wallet activity</p>
+        </div>
+        <span className="dash-side-header-badge">
+          {openPositions.length} open
+        </span>
+      </header>
+
       <div className="dash-side-tabs">
         <button
           type="button"
@@ -273,11 +289,9 @@ export function PositionsPanel({
         {sideTab === "open" &&
           (openPositions.length === 0 ? (
             <div className="dash-empty">
-              <span className="dash-empty-icon" aria-hidden>
-                ◎
-              </span>
+              <span className="dash-empty-icon" aria-hidden>📊</span>
               <p className="dash-empty-title">No open positions</p>
-              <p className="dash-empty-sub">Your active trades will appear here</p>
+              <p className="dash-empty-sub">Place a trade to see live contracts here</p>
             </div>
           ) : (
             <ul className="dash-pos-list">
@@ -290,9 +304,7 @@ export function PositionsPanel({
         {sideTab === "closed" &&
           (closedPositions.length === 0 ? (
             <div className="dash-empty">
-              <span className="dash-empty-icon" aria-hidden>
-                ◎
-              </span>
+              <span className="dash-empty-icon" aria-hidden>✓</span>
               <p className="dash-empty-title">No closed positions</p>
               <p className="dash-empty-sub">Completed trades will appear here</p>
             </div>
@@ -324,9 +336,7 @@ export function PositionsPanel({
         {sideTab === "transactions" &&
           (transactions.length === 0 ? (
             <div className="dash-empty">
-              <span className="dash-empty-icon" aria-hidden>
-                ◎
-              </span>
+              <span className="dash-empty-icon" aria-hidden>💳</span>
               <p className="dash-empty-title">No transactions</p>
               <p className="dash-empty-sub">Deposits and withdrawals will appear here</p>
             </div>
