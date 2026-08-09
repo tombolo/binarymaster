@@ -211,7 +211,9 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
         volatilityMarkets.find((market) => market.symbol === DEFAULT_SYMBOL) ??
         volatilityMarkets[0];
 
-      if (!initial) throw new Error("No volatility markets available from Deriv");
+      if (!initial) {
+        throw new Error(await client.explainEmptyMarkets());
+      }
 
       await loadSymbolRef.current(initial.symbol, initial.displayName, initialTimeframe);
     };

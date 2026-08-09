@@ -202,6 +202,11 @@ export class DerivWsClient {
         }, timeoutMs);
 
         const handler = (message: DerivWsMessage) => {
+          // Match by req_id so concurrent requests/subscriptions do not steal replies.
+          if (message.req_id != null && message.req_id !== reqId) {
+            return;
+          }
+
           if (message.error) {
             cleanup();
             reject(new Error(message.error.message));
@@ -258,6 +263,12 @@ export class DerivWsClient {
     );
   }
 
+  async getWebsiteStatus() {
+    await this.connect();
+    const response = await this.send({ website_status: 1 }, { expect: "website_status" });
+    return response.website_status ?? null;
+  }
+
   async getActiveSymbols(): Promise<DerivActiveSymbol[]> {
     await this.connect();
     const response = await this.send(
@@ -269,6 +280,23 @@ export class DerivWsClient {
     );
 
     return response.active_symbols ?? [];
+  }
+
+  /**
+   * When Deriv returns no markets, usually the client IP/country is restricted.
+   * website_status.clients_country is the best signal for that case.
+   */
+  async explainEmptyMarkets(): Promise<string> {
+    try {
+      const status = await this.getWebsiteStatus();
+      const country = status?.clients_country?.toUpperCase();
+      if (country) {
+        return `Deriv returned no tradeable markets for your location (${country}). Live streaming is blocked by Deriv for this region.`;
+      }
+    } catch {
+      /* fall through */
+    }
+    return "Deriv returned no tradeable markets. Live streaming is unavailable from this network.";
   }
 
   async getTickHistory(symbol: string, count = TICK_ANALYSIS_COUNT, skipForget = false) {
@@ -410,6 +438,10 @@ export class DerivWsClient {
 
     const tickHandler = (message: DerivWsMessage) => {
       if (message.msg_type !== "tick" || !message.tick) return;
+
+      // Ignore ticks from other symbols if multiple streams overlap during reconnect.
+      const tickSymbol = message.tick.symbol ?? message.echo_req?.ticks;
+      if (typeof tickSymbol === "string" && tickSymbol !== symbol) return;
 
       if (message.subscription?.id) {
         subscriptionId = message.subscription.id;

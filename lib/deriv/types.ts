@@ -13,6 +13,7 @@ export type DerivMarket = {
 export type DerivTick = {
   quote: number;
   epoch: number;
+  symbol?: string;
 };
 
 export type ChartPoint = {
@@ -40,15 +41,23 @@ export type DerivProposal = {
   spot?: number | string;
 };
 
+export type DerivWebsiteStatus = {
+  clients_country?: string;
+  site_status?: string;
+  message?: string;
+};
+
 export type DerivWsMessage = {
   msg_type?: string;
-  error?: { message: string };
+  req_id?: number;
+  error?: { code?: string; message: string };
   active_symbols?: DerivActiveSymbol[];
   history?: { prices?: number[]; times?: number[] };
   candles?: Array<{ epoch?: number; open?: number; high?: number; low?: number; close?: number }>;
   tick?: DerivTick;
   proposal?: DerivProposal;
   subscription?: { id: string };
+  website_status?: DerivWebsiteStatus;
   echo_req?: {
     ticks?: string;
     ticks_history?: string;
