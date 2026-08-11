@@ -5,6 +5,16 @@ export type DerivActiveSymbol = {
   submarket: string;
 };
 
+/** Raw active_symbols row from the Options public WebSocket (new field names). */
+export type DerivActiveSymbolRaw = {
+  symbol?: string;
+  display_name?: string;
+  underlying_symbol?: string;
+  underlying_symbol_name?: string;
+  market?: string;
+  submarket?: string;
+};
+
 export type DerivMarket = {
   symbol: string;
   displayName: string;
@@ -51,7 +61,7 @@ export type DerivWsMessage = {
   msg_type?: string;
   req_id?: number;
   error?: { code?: string; message: string };
-  active_symbols?: DerivActiveSymbol[];
+  active_symbols?: DerivActiveSymbolRaw[];
   history?: { prices?: number[]; times?: number[] };
   candles?: Array<{ epoch?: number; open?: number; high?: number; low?: number; close?: number }>;
   tick?: DerivTick;
@@ -63,5 +73,6 @@ export type DerivWsMessage = {
     ticks_history?: string;
     contract_type?: string;
     symbol?: string;
+    underlying_symbol?: string;
   };
 };

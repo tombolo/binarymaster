@@ -2,6 +2,7 @@ import { buildProposalRequest, parseProposalResponse } from "./proposal";
 import { DERIV_WS_URL, TICK_ANALYSIS_COUNT } from "./config";
 import type { DigitContractSpec } from "./contracts";
 import type { ContractQuote } from "./proposal";
+import { normalizeActiveSymbols } from "./symbols";
 import type { DerivActiveSymbol, DerivTick, DerivWsMessage } from "./types";
 
 type SendOptions = {
@@ -274,12 +275,11 @@ export class DerivWsClient {
     const response = await this.send(
       {
         active_symbols: "brief",
-        product_type: "basic",
       },
       { expect: "active_symbols" },
     );
 
-    return response.active_symbols ?? [];
+    return normalizeActiveSymbols(response.active_symbols);
   }
 
   /**

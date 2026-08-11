@@ -64,7 +64,8 @@ export function buildProposalRequest(
     currency: "USD",
     duration: durationTicks,
     duration_unit: "t" as const,
-    symbol,
+    // Options public WebSocket schema uses underlying_symbol (not symbol).
+    underlying_symbol: symbol,
     ...(spec.barrier !== undefined ? { barrier: spec.barrier } : {}),
   };
 }
