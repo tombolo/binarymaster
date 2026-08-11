@@ -11,7 +11,7 @@ import type { ContractQuote } from "@/lib/deriv/proposal";
 import { parseVolatilityMarkets } from "@/lib/deriv/symbols";
 import type { Position } from "@/lib/trade/portfolio";
 import type { CandlePoint, ChartDisplayData, ChartPoint, DerivMarket } from "@/lib/deriv/types";
-import { DerivWsClient } from "@/lib/deriv/ws-client";
+import { DerivProxyClient } from "@/lib/deriv/proxy-client";
 
 function toChartPoints(prices: number[], times: number[]): ChartPoint[] {
   const length = Math.min(prices.length, times.length);
@@ -33,7 +33,7 @@ function trimTickWindow(prices: number[], times: number[]) {
 }
 
 export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
-  const clientRef = useRef<DerivWsClient | null>(null);
+  const clientRef = useRef<DerivProxyClient | null>(null);
   const pricesRef = useRef<number[]>([]);
   const timesRef = useRef<number[]>([]);
   const candlesRef = useRef<CandlePoint[]>([]);
@@ -191,7 +191,7 @@ export function useDerivMarket(initialTimeframe: ChartTimeframe = "tick") {
   const bootstrapRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
-    const client = new DerivWsClient();
+    const client = new DerivProxyClient();
     clientRef.current = client;
     let cancelled = false;
 
