@@ -335,7 +335,7 @@ export async function reconcilePendingDeposit(
   const deposit = await getMpesaDepositByCheckoutId(checkoutRequestId);
   if (!deposit) return null;
   if (deposit.status !== "pending") return deposit;
-  if (Date.now() - deposit.createdAt < 3_000) return deposit;
+  if (Date.now() - deposit.createdAt < 1_000) return deposit;
 
   try {
     const query = await queryStkPushStatus(checkoutRequestId, reqId);
@@ -359,7 +359,7 @@ let lastBulkReconcileAt = 0;
 
 export async function reconcileRecentPendingDeposits(): Promise<void> {
   const now = Date.now();
-  if (now - lastBulkReconcileAt < 8_000) return;
+  if (now - lastBulkReconcileAt < 4_000) return;
   lastBulkReconcileAt = now;
 
   const db = await getDb();
@@ -367,7 +367,7 @@ export async function reconcileRecentPendingDeposits(): Promise<void> {
     .collection<MpesaDepositDocument>(COLLECTION)
     .find({
       status: "pending",
-      createdAt: { $lte: now - 3_000, $gte: now - 2 * 60 * 60 * 1000 },
+      createdAt: { $lte: now - 1_000, $gte: now - 2 * 60 * 60 * 1000 },
     })
     .sort({ createdAt: -1 })
     .limit(10)

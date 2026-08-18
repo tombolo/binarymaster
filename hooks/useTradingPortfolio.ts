@@ -230,8 +230,14 @@ export function useTradingPortfolio(userEmail?: string) {
   const depositViaMpesa = useCallback(
     async (input: {
       amountKes: number;
-    }): Promise<
-      | { ok: true; amountUsd: number; customerMessage: string }
+    }    ): Promise<
+      | {
+          ok: true;
+          amountUsd: number;
+          amountKes: number;
+          customerMessage: string;
+          mpesaReceiptNumber?: string | null;
+        }
       | { ok: false; error: string }
     > => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
@@ -308,11 +314,13 @@ export function useTradingPortfolio(userEmail?: string) {
 
         const checkoutRequestId = data.checkoutRequestId;
         const customerMessage = data.customerMessage ?? "Check your phone for the M-Pesa prompt.";
+        const amountKesRequested = input.amountKes;
 
-        log("poll:start", { checkoutRequestId, maxAttempts: 45 });
+        log("poll:start", { checkoutRequestId, maxAttempts: 60 });
 
-        for (let attempt = 0; attempt < 45; attempt += 1) {
-          await sleep(2000);
+        for (let attempt = 0; attempt < 60; attempt += 1) {
+          const delayMs = attempt === 0 ? 350 : attempt < 12 ? 650 : 1000;
+          await sleep(delayMs);
           const statusRes = await fetch(
             `/api/payments/mpesa/status?checkoutRequestId=${encodeURIComponent(checkoutRequestId)}`,
             { credentials: "include" },
@@ -320,8 +328,10 @@ export function useTradingPortfolio(userEmail?: string) {
           const statusData = (await statusRes.json()) as {
             status?: string;
             amountUsd?: number;
+            amountKes?: number;
             resultCode?: number | null;
             resultDesc?: string | null;
+            mpesaReceiptNumber?: string | null;
             error?: string;
           };
 
@@ -336,7 +346,7 @@ export function useTradingPortfolio(userEmail?: string) {
             continue;
           }
 
-          if (statusData.status !== "pending" || attempt % 5 === 0) {
+          if (statusData.status !== "pending" || attempt % 4 === 0) {
             log("poll:tick", {
               attempt: attempt + 1,
               paymentStatus: statusData.status ?? null,
@@ -346,11 +356,17 @@ export function useTradingPortfolio(userEmail?: string) {
 
           if (statusData.status === "completed") {
             const amountUsd = statusData.amountUsd ?? data.amountUsd ?? 0;
+            const amountKes = statusData.amountKes ?? amountKesRequested;
             skipRealSyncRef.current = true;
-            await refreshRealBalance();
-            await refreshTransactions();
-            log("poll:completed", { amountUsd });
-            return { ok: true, amountUsd, customerMessage };
+            await Promise.all([refreshRealBalance(), refreshTransactions()]);
+            log("poll:completed", { amountUsd, amountKes });
+            return {
+              ok: true,
+              amountUsd,
+              amountKes,
+              customerMessage,
+              mpesaReceiptNumber: statusData.mpesaReceiptNumber ?? null,
+            };
           }
 
           if (statusData.status === "failed") {

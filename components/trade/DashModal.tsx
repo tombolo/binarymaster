@@ -15,7 +15,13 @@ export type MpesaDepositInput = {
 };
 
 export type MpesaDepositResult =
-  | { ok: true; amountUsd: number; customerMessage: string }
+  | {
+      ok: true;
+      amountUsd: number;
+      amountKes: number;
+      customerMessage: string;
+      mpesaReceiptNumber?: string | null;
+    }
   | { ok: false; error: string };
 
 export type WithdrawInput = {
@@ -55,6 +61,13 @@ export function DashModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [depositPhase, setDepositPhase] = useState<"form" | "waiting" | "success">("form");
+  const [depositResult, setDepositResult] = useState<{
+    amountKes: number;
+    amountUsd: number;
+    receipt?: string | null;
+    message?: string;
+  } | null>(null);
   const [withdrawPhase, setWithdrawPhase] = useState<"form" | "loading" | "success">("form");
   const [closing, setClosing] = useState(false);
 
@@ -83,15 +96,17 @@ export function DashModal({
   useEffect(() => {
     setError(null);
     setSuccess(null);
+    setDepositPhase("form");
+    setDepositResult(null);
     setWithdrawPhase("form");
     setClosing(false);
   }, [type]);
 
   useEffect(() => {
-    if (type !== "deposit" || !success) return;
-    const timer = window.setTimeout(() => onClose(), 2500);
-    return () => window.clearTimeout(timer);
-  }, [type, success, onClose]);
+    if (type !== "deposit" || depositPhase !== "success") return;
+    const fadeTimer = window.setTimeout(() => setClosing(true), 2200);
+    return () => window.clearTimeout(fadeTimer);
+  }, [type, depositPhase]);
 
   useEffect(() => {
     if (type !== "withdraw" || withdrawPhase !== "success") return;
@@ -106,7 +121,8 @@ export function DashModal({
   }, [closing, onClose]);
 
   const withdrawBusy = withdrawPhase === "loading" || withdrawPhase === "success";
-  const modalBusy = submitting || withdrawBusy;
+  const depositBusy = depositPhase === "waiting" || depositPhase === "success";
+  const modalBusy = submitting || withdrawBusy || depositBusy;
 
   const handleBackdropClose = () => {
     if (modalBusy || closing) return;
@@ -146,6 +162,7 @@ export function DashModal({
               event.preventDefault();
               setError(null);
               setSuccess(null);
+              setDepositResult(null);
               const kes = Math.round(Number(amountKes));
               if (!mpesaPhone) {
                 setError("No M-Pesa number on your account. Contact support to update your registered number.");
@@ -160,99 +177,166 @@ export function DashModal({
                 return;
               }
               setSubmitting(true);
+              setDepositPhase("waiting");
               try {
                 const result = await onMpesaDeposit({ amountKes: kes });
                 if (result.ok) {
+                  setDepositResult({
+                    amountKes: result.amountKes,
+                    amountUsd: result.amountUsd,
+                    receipt: result.mpesaReceiptNumber,
+                    message: result.customerMessage,
+                  });
                   setSuccess(
                     result.customerMessage ||
                       `$${result.amountUsd.toFixed(2)} has been added to your Real USD balance.`,
                   );
+                  setDepositPhase("success");
                 } else {
                   setError(result.error);
+                  setDepositPhase("form");
                 }
               } catch {
                 setError("Something went wrong. Try again.");
+                setDepositPhase("form");
               } finally {
                 setSubmitting(false);
               }
             }}
           >
-            <label className="dash-field">
-              <span>M-Pesa phone number</span>
-              <input
-                name="phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                value={phoneDisplay}
-                readOnly
-                disabled
-                aria-readonly="true"
-              />
-              <small className="dash-modal-field-hint">
-                From your account registration. This number cannot be changed here.
-              </small>
-            </label>
-            <label className="dash-field">
-              <span>Amount (KES)</span>
-              <input
-                name="amountKes"
-                type="number"
-                min={minDepositKesAmount}
-                step="1"
-                value={amountKes}
-                onChange={(e) => setAmountKes(e.target.value)}
-                required
-                disabled={submitting}
-              />
-              <small className="dash-modal-field-hint">
-                Minimum deposit: {minDepositHint}
-              </small>
-            </label>
-            {estimatedUsd != null && (
-              <p className="dash-modal-estimate">
-                ≈ <strong>${estimatedUsd.toFixed(2)} USD</strong> credited to Real balance
-                <span className="dash-modal-estimate-muted"> (rate: {kesPerUsd} KES / USD)</span>
-              </p>
+            {depositPhase === "waiting" && (
+              <div className="dash-mpesa-status" role="status" aria-live="polite">
+                <div className="dash-mpesa-phone" aria-hidden>
+                  <span className="dash-mpesa-phone-ring dash-mpesa-phone-ring--1" />
+                  <span className="dash-mpesa-phone-ring dash-mpesa-phone-ring--2" />
+                  <span className="dash-mpesa-phone-ring dash-mpesa-phone-ring--3" />
+                  <span className="dash-mpesa-phone-icon">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <rect x="7" y="2" width="10" height="20" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
+                      <circle cx="12" cy="18" r="1" fill="currentColor" />
+                    </svg>
+                  </span>
+                </div>
+                <p className="dash-mpesa-status-title">Check your phone</p>
+                <p className="dash-mpesa-status-text">
+                  Enter your M-Pesa PIN on <strong>{phoneDisplay}</strong> to pay{" "}
+                  <strong>KSh {Number(amountKes).toLocaleString()}</strong>.
+                </p>
+                <div className="dash-mpesa-progress" aria-hidden>
+                  <span className="dash-mpesa-progress-bar" />
+                </div>
+                <p className="dash-mpesa-status-hint">
+                  Confirming payment
+                  <span className="dash-mpesa-dots" aria-hidden>
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                </p>
+              </div>
             )}
-            <p className="dash-modal-note">
-              You will receive an STK push on your M-Pesa number. Enter your PIN to complete the
-              payment. Funds are credited to your Real USD balance after confirmation.
-              {mpesaEnv === "sandbox" ? " Sandbox test number: 254708374149." : " Live M-Pesa."}
-            </p>
-            {!mpesaConfigured && (
-              <p className="dash-modal-error">
-                Server M-Pesa keys are missing. Add MPESA_* variables to <code>.env.local</code>.
-              </p>
-            )}
-            {submitting && (
-              <p className="dash-modal-status" role="status">
-                STK push sent. Complete the M-Pesa prompt on your phone — waiting for confirmation…
-              </p>
-            )}
-            {success && (
-              <p className="dash-modal-success" role="status">
-                {success}
-              </p>
-            )}
-            {error && <p className="dash-modal-error">{error}</p>}
-            <div className="dash-modal-actions">
-              <button
-                type="button"
-                className="dash-modal-btn dash-modal-btn--ghost"
-                onClick={onClose}
-                disabled={submitting}
+
+            {depositPhase === "success" && depositResult && (
+              <div
+                className="dash-mpesa-status dash-mpesa-status--success"
+                role="status"
+                aria-live="polite"
               >
-                {success ? "Close" : "Cancel"}
-              </button>
-              <button
-                type="submit"
-                className="dash-modal-btn dash-modal-btn--primary"
-                disabled={submitting || !mpesaConfigured || Boolean(success) || !mpesaPhone}
-              >
-                {submitting ? "Waiting for M-Pesa…" : "Pay with M-Pesa"}
-              </button>
-            </div>
+                <div className="dash-mpesa-success-glow" aria-hidden />
+                <svg className="dash-mpesa-check" viewBox="0 0 52 52" aria-hidden>
+                  <circle className="dash-mpesa-check-circle" cx="26" cy="26" r="25" />
+                  <path className="dash-mpesa-check-mark" d="M14.5 27.5l7.5 7.5 16-17" />
+                </svg>
+                <p className="dash-mpesa-status-title">Payment confirmed</p>
+                <div className="dash-mpesa-amount-card">
+                  <span className="dash-mpesa-amount-kes">
+                    KSh {depositResult.amountKes.toLocaleString()}
+                  </span>
+                  <span className="dash-mpesa-amount-arrow" aria-hidden>
+                    →
+                  </span>
+                  <span className="dash-mpesa-amount-usd">
+                    ${depositResult.amountUsd.toFixed(2)} USD
+                  </span>
+                </div>
+                <p className="dash-mpesa-status-text">Credited to your Real balance instantly.</p>
+                {depositResult.receipt ? (
+                  <p className="dash-mpesa-receipt">
+                    M-Pesa receipt <strong>{depositResult.receipt}</strong>
+                  </p>
+                ) : null}
+              </div>
+            )}
+
+            {depositPhase === "form" && (
+              <>
+                <label className="dash-field">
+                  <span>M-Pesa phone number</span>
+                  <input
+                    name="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={phoneDisplay}
+                    readOnly
+                    disabled
+                    aria-readonly="true"
+                  />
+                  <small className="dash-modal-field-hint">
+                    From your account registration. This number cannot be changed here.
+                  </small>
+                </label>
+                <label className="dash-field">
+                  <span>Amount (KES)</span>
+                  <input
+                    name="amountKes"
+                    type="number"
+                    min={minDepositKesAmount}
+                    step="1"
+                    value={amountKes}
+                    onChange={(e) => setAmountKes(e.target.value)}
+                    required
+                    disabled={submitting}
+                  />
+                  <small className="dash-modal-field-hint">
+                    Minimum deposit: {minDepositHint}
+                  </small>
+                </label>
+                {estimatedUsd != null && (
+                  <p className="dash-modal-estimate">
+                    ≈ <strong>${estimatedUsd.toFixed(2)} USD</strong> credited to Real balance
+                    <span className="dash-modal-estimate-muted"> (rate: {kesPerUsd} KES / USD)</span>
+                  </p>
+                )}
+                <p className="dash-modal-note">
+                  You will receive an STK push on your M-Pesa number. Enter your PIN to complete the
+                  payment.
+                  {mpesaEnv === "sandbox" ? " Sandbox test number: 254708374149." : " Live M-Pesa."}
+                </p>
+                {!mpesaConfigured && (
+                  <p className="dash-modal-error">
+                    Server M-Pesa keys are missing. Add MPESA_* variables to <code>.env.local</code>.
+                  </p>
+                )}
+                {error && <p className="dash-modal-error">{error}</p>}
+                <div className="dash-modal-actions">
+                  <button
+                    type="button"
+                    className="dash-modal-btn dash-modal-btn--ghost"
+                    onClick={onClose}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="dash-modal-btn dash-modal-btn--primary dash-modal-btn--mpesa"
+                    disabled={!mpesaConfigured || !mpesaPhone}
+                  >
+                    Pay with M-Pesa
+                  </button>
+                </div>
+              </>
+            )}
           </form>
         ) : (
           <form

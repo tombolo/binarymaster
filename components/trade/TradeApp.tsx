@@ -774,8 +774,9 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
             if (result.ok) {
               ui.pushNotification(
                 "Deposit successful",
-                result.customerMessage ||
-                  `$${result.amountUsd.toFixed(2)} added to your Real USD balance.`,
+                `KSh ${result.amountKes.toLocaleString()} → $${result.amountUsd.toFixed(2)} USD credited.${
+                  result.mpesaReceiptNumber ? ` Receipt ${result.mpesaReceiptNumber}.` : ""
+                }`,
               );
               ui.setNotifOpen(true);
             } else {
