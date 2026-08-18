@@ -105,6 +105,29 @@ type WithdrawalDoc = {
   mpesaConversationId?: string | null;
 };
 
+function userIdString(value: unknown): string | null {
+  if (value instanceof ObjectId) return value.toHexString();
+  if (typeof value === "string" && ObjectId.isValid(value)) return value;
+  if (
+    value &&
+    typeof value === "object" &&
+    typeof (value as { toHexString?: () => string }).toHexString === "function"
+  ) {
+    try {
+      return (value as ObjectId).toHexString();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function toObjectId(value: unknown): ObjectId | null {
+  if (value instanceof ObjectId) return value;
+  if (typeof value === "string" && ObjectId.isValid(value)) return new ObjectId(value);
+  return null;
+}
+
 async function matchingUserIds(search: string): Promise<ObjectId[]> {
   const regex = searchRegex(search);
   if (!regex) return [];
@@ -155,35 +178,43 @@ export async function listAdminDeposits(options?: {
     db.collection(DEPOSITS_COLLECTION).countDocuments(filter),
   ]);
 
-  const userIds = [...new Set(docs.map((doc) => doc.userId.toHexString()))];
+  const userIds = [
+    ...new Set(docs.map((doc) => userIdString(doc.userId)).filter((id): id is string => Boolean(id))),
+  ];
+  const userObjectIds = userIds.map((id) => toObjectId(id)).filter((id): id is ObjectId => Boolean(id));
   const users =
-    userIds.length > 0
+    userObjectIds.length > 0
       ? await db
           .collection<UserDoc>(USERS_COLLECTION)
-          .find({ _id: { $in: userIds.map((id) => new ObjectId(id)) } })
+          .find({ _id: { $in: userObjectIds } })
           .project({ name: 1, email: 1 })
           .toArray()
       : [];
 
   const userMap = new Map(users.map((user) => [user._id.toHexString(), user]));
 
-  const deposits: AdminDepositRow[] = docs.map((doc) => {
-    const user = userMap.get(doc.userId.toHexString());
-    return {
-      id: doc._id.toHexString(),
-      userId: doc.userId.toHexString(),
-      userName: user?.name ?? null,
-      userEmail: user?.email ?? null,
-      phone: doc.phone,
-      amountKes: doc.amountKes,
-      amountUsd: doc.amountUsd,
-      status: doc.status,
-      mpesaReceiptNumber: doc.mpesaReceiptNumber ?? null,
-      resultCode: doc.resultCode ?? null,
-      resultDesc: doc.resultDesc ?? null,
-      createdAt: doc.createdAt,
-      completedAt: doc.completedAt ?? null,
-    };
+  const deposits: AdminDepositRow[] = docs.flatMap((doc) => {
+    const userId = userIdString(doc.userId) ?? "";
+    const user = userId ? userMap.get(userId) : undefined;
+    const id = userIdString(doc._id);
+    if (!id) return [];
+    return [
+      {
+        id,
+        userId,
+        userName: user?.name ?? null,
+        userEmail: user?.email ?? null,
+        phone: doc.phone ?? "—",
+        amountKes: Number(doc.amountKes) || 0,
+        amountUsd: Number(doc.amountUsd) || 0,
+        status: doc.status ?? "pending",
+        mpesaReceiptNumber: doc.mpesaReceiptNumber ?? null,
+        resultCode: doc.resultCode ?? null,
+        resultDesc: doc.resultDesc ?? null,
+        createdAt: Number(doc.createdAt) || 0,
+        completedAt: doc.completedAt ? Number(doc.completedAt) : null,
+      },
+    ];
   });
 
   return { deposits, total };
@@ -214,15 +245,25 @@ export async function listAdminUsers(options?: {
     db.collection(USERS_COLLECTION).countDocuments(filter),
   ]);
 
-  const users: AdminUserRow[] = docs.map((doc) => ({
-    id: doc._id.toHexString(),
-    name: doc.name,
-    email: doc.email,
-    phone: doc.phone ?? null,
-    realBalance: doc.realBalance ?? 0,
-    demoBalance: doc.demoBalance ?? 0,
-    createdAt: doc.createdAt.toISOString(),
-  }));
+  const users: AdminUserRow[] = docs.flatMap((doc) => {
+    const id = userIdString(doc._id);
+    if (!id) return [];
+    const createdAt =
+      doc.createdAt instanceof Date
+        ? doc.createdAt.toISOString()
+        : new Date(doc.createdAt ?? Date.now()).toISOString();
+    return [
+      {
+        id,
+        name: doc.name ?? "Unknown",
+        email: doc.email ?? "",
+        phone: doc.phone ?? null,
+        realBalance: Number(doc.realBalance) || 0,
+        demoBalance: Number(doc.demoBalance) || 0,
+        createdAt,
+      },
+    ];
+  });
 
   return { users, total };
 }
@@ -261,37 +302,46 @@ export async function listAdminWithdrawals(options?: {
     db.collection(WITHDRAWALS_COLLECTION).countDocuments(filter),
   ]);
 
-  const userIds = [...new Set(docs.map((doc) => doc.userId.toHexString()))];
+  const userIds = [
+    ...new Set(docs.map((doc) => userIdString(doc.userId)).filter((id): id is string => Boolean(id))),
+  ];
+  const userObjectIds = userIds.map((id) => toObjectId(id)).filter((id): id is ObjectId => Boolean(id));
   const users =
-    userIds.length > 0
+    userObjectIds.length > 0
       ? await db
           .collection<UserDoc>(USERS_COLLECTION)
-          .find({ _id: { $in: userIds.map((id) => new ObjectId(id)) } })
+          .find({ _id: { $in: userObjectIds } })
           .project({ name: 1, email: 1, phone: 1 })
           .toArray()
       : [];
 
   const userMap = new Map(users.map((user) => [user._id.toHexString(), user]));
 
-  const withdrawals: AdminWithdrawalRow[] = docs.map((doc) => {
-    const user = userMap.get(doc.userId.toHexString());
-    const amountKes = doc.amountKes ?? Math.round(doc.amount * 130);
-    return {
-      id: doc._id.toHexString(),
-      userId: doc.userId.toHexString(),
-      userName: user?.name ?? null,
-      userEmail: user?.email ?? null,
-      phone: doc.mpesaPhone ?? user?.phone ?? null,
-      amountKes,
-      amountUsd: doc.amount,
-      status: doc.status,
-      createdAt: doc.createdAt,
-      processedAt: doc.processedAt ?? null,
-      mpesaResultCode: doc.mpesaResultCode ?? null,
-      mpesaResultDesc: doc.mpesaResultDesc ?? null,
-      mpesaTransactionId: doc.mpesaTransactionId ?? null,
-      mpesaConversationId: doc.mpesaConversationId ?? null,
-    };
+  const withdrawals: AdminWithdrawalRow[] = docs.flatMap((doc) => {
+    const userId = userIdString(doc.userId) ?? "";
+    const user = userId ? userMap.get(userId) : undefined;
+    const id = userIdString(doc._id);
+    if (!id) return [];
+    const amountUsd = Number(doc.amount) || 0;
+    const amountKes = Number(doc.amountKes) || Math.round(amountUsd * 130);
+    return [
+      {
+        id,
+        userId,
+        userName: user?.name ?? null,
+        userEmail: user?.email ?? null,
+        phone: doc.mpesaPhone ?? user?.phone ?? null,
+        amountKes,
+        amountUsd,
+        status: doc.status ?? "pending",
+        createdAt: Number(doc.createdAt) || 0,
+        processedAt: doc.processedAt ? Number(doc.processedAt) : null,
+        mpesaResultCode: doc.mpesaResultCode ?? null,
+        mpesaResultDesc: doc.mpesaResultDesc ?? null,
+        mpesaTransactionId: doc.mpesaTransactionId ?? null,
+        mpesaConversationId: doc.mpesaConversationId ?? null,
+      },
+    ];
   });
 
   return { withdrawals, total };
