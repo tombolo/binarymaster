@@ -6,6 +6,10 @@ import { mpesaLog, mpesaError } from "@/lib/mpesa/logger";
 import { processMpesaStkCallback } from "@/lib/payments/mpesa-deposits";
 
 /** Safaricom STK callback — must be a public HTTPS URL. */
+export async function GET() {
+  return NextResponse.json({ ok: true, service: "mpesa-stk-callback" });
+}
+
 export async function POST(request: Request) {
   const startedAt = Date.now();
   mpesaLog("api/callback:hit", {

@@ -3,9 +3,10 @@ import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db/mongodb";
 import { kesToUsd } from "@/lib/mpesa/config";
 import { addRealBalance } from "@/lib/account/real-balance";
+import { queryStkPushStatus, parseMpesaResultCode } from "@/lib/mpesa/stk-query";
 import { ensureTradingIndexes, saveTransaction } from "@/lib/trading/mongo-history";
 import type { Transaction } from "@/lib/trade/portfolio";
-import { maskPhone, mpesaLog, mpesaWarn } from "@/lib/mpesa/logger";
+import { maskPhone, mpesaLog, mpesaWarn, mpesaError } from "@/lib/mpesa/logger";
 
 const COLLECTION = "mpesa_deposits";
 
@@ -50,10 +51,32 @@ function parseUserId(userId: string) {
   return new ObjectId(userId);
 }
 
+function userIdHex(value: unknown): string {
+  if (value instanceof ObjectId) return value.toHexString();
+  if (typeof value === "string" && ObjectId.isValid(value)) return value;
+  if (
+    value &&
+    typeof value === "object" &&
+    typeof (value as { toHexString?: () => string }).toHexString === "function"
+  ) {
+    return (value as ObjectId).toHexString();
+  }
+  throw new Error("Deposit is missing a valid user id");
+}
+
+function parseMetadataNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
 function toRecord(doc: MpesaDepositDocument): MpesaDepositRecord {
   return {
     id: doc._id.toHexString(),
-    userId: doc.userId.toHexString(),
+    userId: userIdHex(doc.userId),
     checkoutRequestId: doc.checkoutRequestId,
     merchantRequestId: doc.merchantRequestId,
     phone: doc.phone,
@@ -155,8 +178,7 @@ function metadataAmount(
 ): number | null {
   if (!items) return null;
   const amountItem = items.find((item) => item.Name === "Amount");
-  if (!amountItem || typeof amountItem.Value !== "number") return null;
-  return amountItem.Value;
+  return parseMetadataNumber(amountItem?.Value);
 }
 
 function metadataReceipt(
@@ -165,6 +187,113 @@ function metadataReceipt(
   if (!items) return null;
   const receipt = items.find((item) => item.Name === "MpesaReceiptNumber");
   return receipt?.Value != null ? String(receipt.Value) : null;
+}
+
+type StkResultInput = {
+  checkoutRequestId: string;
+  resultCode: number;
+  resultDesc: string;
+  paidKes?: number | null;
+  receipt?: string | null;
+};
+
+async function applyStkResult(input: StkResultInput): Promise<MpesaDepositRecord | null> {
+  const db = await getDb();
+  const doc = await db
+    .collection<MpesaDepositDocument>(COLLECTION)
+    .findOne({ checkoutRequestId: input.checkoutRequestId });
+
+  if (!doc) {
+    mpesaWarn("stk-result:unknown-checkout", { checkoutRequestId: input.checkoutRequestId });
+    return null;
+  }
+
+  if (doc.status === "completed") {
+    mpesaLog("stk-result:already-completed", { checkoutRequestId: input.checkoutRequestId });
+    return toRecord(doc);
+  }
+
+  if (doc.status === "failed") {
+    return toRecord(doc);
+  }
+
+  const now = Date.now();
+
+  if (input.resultCode !== 0) {
+    await db.collection<MpesaDepositDocument>(COLLECTION).updateOne(
+      { _id: doc._id, status: "pending" },
+      {
+        $set: {
+          status: "failed",
+          resultCode: input.resultCode,
+          resultDesc: input.resultDesc,
+          completedAt: now,
+        },
+      },
+    );
+    mpesaLog("stk-result:payment-failed", {
+      checkoutRequestId: input.checkoutRequestId,
+      resultCode: input.resultCode,
+      resultDesc: input.resultDesc,
+    });
+    return getMpesaDepositByCheckoutId(input.checkoutRequestId);
+  }
+
+  const paidKes = input.paidKes && input.paidKes > 0 ? input.paidKes : doc.amountKes;
+  const kesPerUsd = Number(process.env.MPESA_KES_PER_USD ?? "130");
+  const amountUsd = kesToUsd(paidKes, kesPerUsd);
+
+  const updated = await db.collection<MpesaDepositDocument>(COLLECTION).updateOne(
+    { _id: doc._id, status: "pending" },
+    {
+      $set: {
+        status: "completed",
+        amountKes: Math.round(paidKes),
+        amountUsd,
+        resultCode: 0,
+        resultDesc: input.resultDesc,
+        mpesaReceiptNumber: input.receipt ?? doc.mpesaReceiptNumber ?? null,
+        completedAt: now,
+      },
+    },
+  );
+
+  if (updated.modifiedCount !== 1) {
+    mpesaWarn("stk-result:update-skipped", {
+      checkoutRequestId: input.checkoutRequestId,
+      reason: "no pending document updated (race or duplicate)",
+    });
+    return getMpesaDepositByCheckoutId(input.checkoutRequestId);
+  }
+
+  const userId = userIdHex(doc.userId);
+  mpesaLog("stk-result:payment-success", {
+    checkoutRequestId: input.checkoutRequestId,
+    userId,
+    paidKes,
+    amountUsd,
+    receipt: input.receipt ?? null,
+  });
+
+  try {
+    await addRealBalance(userId, amountUsd);
+    await ensureTradingIndexes();
+    const tx: Transaction = {
+      id: `mpesa-${input.checkoutRequestId}`,
+      type: "deposit",
+      amount: amountUsd,
+      createdAt: now,
+    };
+    await saveTransaction(userId, tx);
+  } catch (error) {
+    mpesaError("stk-result:credit-failed", error, {
+      checkoutRequestId: input.checkoutRequestId,
+      userId,
+      amountUsd,
+    });
+  }
+
+  return getMpesaDepositByCheckoutId(input.checkoutRequestId);
 }
 
 /** Process Safaricom STK callback; credits balance once on success. */
@@ -179,98 +308,81 @@ export async function processMpesaStkCallback(payload: StkCallbackBody): Promise
   }
 
   const checkoutRequestId = callback.CheckoutRequestID;
+  const resultCode = parseMpesaResultCode(callback.ResultCode) ?? -1;
+  const resultDesc = callback.ResultDesc ?? "Unknown result";
+
   mpesaLog("callback:processing", {
     checkoutRequestId,
     merchantRequestId: callback.MerchantRequestID ?? null,
-    resultCode: callback.ResultCode ?? null,
-    resultDesc: callback.ResultDesc ?? null,
+    resultCode,
+    resultDesc,
   });
-  const db = await getDb();
-  const doc = await db
-    .collection<MpesaDepositDocument>(COLLECTION)
-    .findOne({ checkoutRequestId });
 
-  if (!doc) {
-    mpesaWarn("callback:unknown-checkout", { checkoutRequestId });
-    return;
-  }
-
-  if (doc.status === "completed") {
-    mpesaLog("callback:already-completed", { checkoutRequestId });
-    return;
-  }
-
-  const resultCode = callback.ResultCode ?? -1;
-  const resultDesc = callback.ResultDesc ?? "Unknown result";
-  const now = Date.now();
-
-  if (resultCode !== 0) {
-    mpesaLog("callback:payment-failed", {
-      checkoutRequestId,
-      resultCode,
-      resultDesc,
-      userId: doc.userId.toHexString(),
-    });
-    await db.collection<MpesaDepositDocument>(COLLECTION).updateOne(
-      { _id: doc._id, status: "pending" },
-      {
-        $set: {
-          status: "failed",
-          resultCode,
-          resultDesc,
-          completedAt: now,
-        },
-      },
-    );
-    return;
-  }
-
-  const paidKes =
-    metadataAmount(callback.CallbackMetadata?.Item) ?? doc.amountKes;
-  const receipt = metadataReceipt(callback.CallbackMetadata?.Item);
-  const kesPerUsd = Number(process.env.MPESA_KES_PER_USD ?? "130");
-  const amountUsd = kesToUsd(paidKes, kesPerUsd);
-
-  const updated = await db.collection<MpesaDepositDocument>(COLLECTION).findOneAndUpdate(
-    { _id: doc._id, status: "pending" },
-    {
-      $set: {
-        status: "completed",
-        amountKes: Math.round(paidKes),
-        amountUsd,
-        resultCode: 0,
-        resultDesc,
-        mpesaReceiptNumber: receipt,
-        completedAt: now,
-      },
-    },
-    { returnDocument: "after" },
-  );
-
-  if (!updated) {
-    mpesaWarn("callback:update-skipped", {
-      checkoutRequestId,
-      reason: "no pending document updated (race or duplicate)",
-    });
-    return;
-  }
-
-  const userId = doc.userId.toHexString();
-  mpesaLog("callback:payment-success", {
+  await applyStkResult({
     checkoutRequestId,
-    userId,
-    paidKes,
-    amountUsd,
-    receipt,
+    resultCode,
+    resultDesc,
+    paidKes: metadataAmount(callback.CallbackMetadata?.Item),
+    receipt: metadataReceipt(callback.CallbackMetadata?.Item),
   });
-  await addRealBalance(userId, amountUsd);
-  await ensureTradingIndexes();
+}
 
-  const tx: Transaction = {
-    id: `mpesa-${checkoutRequestId}`,
-    type: "deposit",
-    amount: amountUsd,
-    createdAt: now,
-  };
-  await saveTransaction(userId, tx);
+/** If Safaricom's callback is delayed, confirm the payment with Daraja STK Query. */
+export async function reconcilePendingDeposit(
+  checkoutRequestId: string,
+  reqId?: string,
+): Promise<MpesaDepositRecord | null> {
+  const deposit = await getMpesaDepositByCheckoutId(checkoutRequestId);
+  if (!deposit) return null;
+  if (deposit.status !== "pending") return deposit;
+  if (Date.now() - deposit.createdAt < 3_000) return deposit;
+
+  try {
+    const query = await queryStkPushStatus(checkoutRequestId, reqId);
+    if (query.inProgress || query.resultCode == null) {
+      return deposit;
+    }
+    return (
+      (await applyStkResult({
+        checkoutRequestId,
+        resultCode: query.resultCode,
+        resultDesc: query.resultDesc,
+      })) ?? deposit
+    );
+  } catch (error) {
+    mpesaError("stk-reconcile:failed", error, { checkoutRequestId }, reqId);
+    return deposit;
+  }
+}
+
+let lastBulkReconcileAt = 0;
+
+export async function reconcileRecentPendingDeposits(): Promise<void> {
+  const now = Date.now();
+  if (now - lastBulkReconcileAt < 8_000) return;
+  lastBulkReconcileAt = now;
+
+  const db = await getDb();
+  const pending = await db
+    .collection<MpesaDepositDocument>(COLLECTION)
+    .find({
+      status: "pending",
+      createdAt: { $lte: now - 3_000, $gte: now - 2 * 60 * 60 * 1000 },
+    })
+    .sort({ createdAt: -1 })
+    .limit(10)
+    .toArray();
+
+  if (pending.length === 0) return;
+
+  mpesaLog("stk-reconcile:bulk-start", { count: pending.length });
+  await Promise.all(
+    pending.map((doc) =>
+      reconcilePendingDeposit(doc.checkoutRequestId).catch((error) => {
+        mpesaError("stk-reconcile:bulk-item-failed", error, {
+          checkoutRequestId: doc.checkoutRequestId,
+        });
+      }),
+    ),
+  );
 }

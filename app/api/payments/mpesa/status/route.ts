@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 
 import { getSessionUser } from "@/lib/auth/session";
 import { mpesaLog, mpesaError } from "@/lib/mpesa/logger";
-import { getMpesaDepositForUser } from "@/lib/payments/mpesa-deposits";
+import { getMpesaDepositForUser, reconcilePendingDeposit } from "@/lib/payments/mpesa-deposits";
 import { getRealBalance } from "@/lib/account/real-balance";
 
 export async function GET(request: Request) {
@@ -19,10 +19,15 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "checkoutRequestId is required" }, { status: 400 });
     }
 
-    const deposit = await getMpesaDepositForUser(user.id, checkoutRequestId);
+    let deposit = await getMpesaDepositForUser(user.id, checkoutRequestId);
     if (!deposit) {
       mpesaLog("api/status:not-found", { userId: user.id, checkoutRequestId });
       return NextResponse.json({ error: "Deposit not found" }, { status: 404 });
+    }
+
+    if (deposit.status === "pending") {
+      const reconciled = await reconcilePendingDeposit(checkoutRequestId);
+      if (reconciled) deposit = reconciled;
     }
 
     if (deposit.status !== "pending") {
