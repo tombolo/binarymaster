@@ -428,8 +428,8 @@ export function useTradingPortfolio(userEmail?: string) {
     ): Promise<{ ok: true; message: string } | { ok: false; error: string }> => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
       const kes = Math.round(input.amountKes);
-      if (kes < minWithdrawalKes(130)) {
-        return { ok: false, error: `Minimum withdrawal is ${minWithdrawalLabel(130)}` };
+      if (kes < minWithdrawalKes()) {
+        return { ok: false, error: `Minimum withdrawal is ${minWithdrawalLabel()}` };
       }
 
       const log = (step: string, details?: Record<string, unknown>) => {

@@ -236,7 +236,10 @@ export function resolveKesPerUsd(): number {
 }
 
 export function kesToUsd(kes: number, kesPerUsd: number): number {
-  return Math.round((kes / kesPerUsd) * 100) / 100;
+  const rate = Number.isFinite(kesPerUsd) && kesPerUsd > 0 ? kesPerUsd : 130;
+  const usd = Math.round((kes / rate) * 100) / 100;
+  if (usd <= 0 && kes > 0) return 0.01;
+  return usd;
 }
 
 export function usdToKes(usd: number, kesPerUsd: number): number {

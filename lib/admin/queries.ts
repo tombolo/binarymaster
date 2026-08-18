@@ -46,7 +46,10 @@ export type AdminWithdrawalRow = {
   status: WithdrawalStatus;
   createdAt: number;
   processedAt: number | null;
+  mpesaResultCode: number | null;
   mpesaResultDesc: string | null;
+  mpesaTransactionId: string | null;
+  mpesaConversationId: string | null;
 };
 
 export type AdminStats = {
@@ -96,7 +99,10 @@ type WithdrawalDoc = {
   createdAt: number;
   processedAt?: number | null;
   mpesaPhone?: string;
+  mpesaResultCode?: number | null;
   mpesaResultDesc?: string | null;
+  mpesaTransactionId?: string | null;
+  mpesaConversationId?: string | null;
 };
 
 async function matchingUserIds(search: string): Promise<ObjectId[]> {
@@ -281,7 +287,10 @@ export async function listAdminWithdrawals(options?: {
       status: doc.status,
       createdAt: doc.createdAt,
       processedAt: doc.processedAt ?? null,
+      mpesaResultCode: doc.mpesaResultCode ?? null,
       mpesaResultDesc: doc.mpesaResultDesc ?? null,
+      mpesaTransactionId: doc.mpesaTransactionId ?? null,
+      mpesaConversationId: doc.mpesaConversationId ?? null,
     };
   });
 

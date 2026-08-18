@@ -16,6 +16,7 @@ type Tab = "deposits" | "withdrawals" | "users";
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 400;
+const POLL_MS = 4000;
 
 function formatDate(ms: number | null) {
   if (!ms) return "—";
@@ -23,11 +24,14 @@ function formatDate(ms: number | null) {
 }
 
 function formatUsd(value: number) {
+  if (Math.abs(value) > 0 && Math.abs(value) < 0.01) {
+    return `$${value.toFixed(4)}`;
+  }
   return `$${value.toFixed(2)}`;
 }
 
 function formatKes(value: number) {
-  return `KES ${value.toLocaleString()}`;
+  return `KSh ${value.toLocaleString()}`;
 }
 
 function statusClass(status: string) {
@@ -83,16 +87,19 @@ export function AdminDashboard() {
   const [listLoading, setListLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const depositsRef = useRef(deposits);
   const withdrawalsRef = useRef(withdrawals);
   const usersRef = useRef(users);
+  const actionIdRef = useRef(actionId);
   depositsRef.current = deposits;
   withdrawalsRef.current = withdrawals;
   usersRef.current = users;
+  actionIdRef.current = actionId;
 
-  const loadStats = useCallback(async () => {
-    setStatsLoading(true);
+  const loadStats = useCallback(async (silent = false) => {
+    if (!silent) setStatsLoading(true);
     try {
       const statsRes = await fetch("/api/admin/stats", { credentials: "include" });
       if (statsRes.status === 401) {
@@ -100,22 +107,24 @@ export function AdminDashboard() {
         return;
       }
       if (!statsRes.ok) {
-        setError("Unable to load admin stats");
+        if (!silent) setError("Unable to load admin stats");
         return;
       }
       const statsData = (await statsRes.json()) as { stats: AdminStats };
       setStats(statsData.stats);
     } catch {
-      setError("Unable to load admin stats");
+      if (!silent) setError("Unable to load admin stats");
     } finally {
-      setStatsLoading(false);
+      if (!silent) setStatsLoading(false);
     }
   }, []);
 
   const loadDeposits = useCallback(
-    async (append: boolean) => {
-      if (append) setLoadingMore(true);
-      else setListLoading(true);
+    async (append: boolean, silent = false) => {
+      if (!silent) {
+        if (append) setLoadingMore(true);
+        else setListLoading(true);
+      }
 
       try {
         const offset = append ? depositsRef.current.length : 0;
@@ -131,7 +140,7 @@ export function AdminDashboard() {
           return;
         }
         if (!response.ok) {
-          setError("Unable to load deposits");
+          if (!silent) setError("Unable to load deposits");
           return;
         }
         const data = (await response.json()) as {
@@ -141,19 +150,23 @@ export function AdminDashboard() {
         setDeposits((prev) => (append ? [...prev, ...data.deposits] : data.deposits));
         setDepositTotal(data.total);
       } catch {
-        setError("Unable to load deposits");
+        if (!silent) setError("Unable to load deposits");
       } finally {
-        if (append) setLoadingMore(false);
-        else setListLoading(false);
+        if (!silent) {
+          if (append) setLoadingMore(false);
+          else setListLoading(false);
+        }
       }
     },
     [depositFilter, depositQuery],
   );
 
   const loadWithdrawals = useCallback(
-    async (append: boolean) => {
-      if (append) setLoadingMore(true);
-      else setListLoading(true);
+    async (append: boolean, silent = false) => {
+      if (!silent) {
+        if (append) setLoadingMore(true);
+        else setListLoading(true);
+      }
 
       try {
         const offset = append ? withdrawalsRef.current.length : 0;
@@ -169,7 +182,7 @@ export function AdminDashboard() {
           return;
         }
         if (!response.ok) {
-          setError("Unable to load withdrawals");
+          if (!silent) setError("Unable to load withdrawals");
           return;
         }
         const data = (await response.json()) as {
@@ -179,10 +192,12 @@ export function AdminDashboard() {
         setWithdrawals((prev) => (append ? [...prev, ...data.withdrawals] : data.withdrawals));
         setWithdrawalTotal(data.total);
       } catch {
-        setError("Unable to load withdrawals");
+        if (!silent) setError("Unable to load withdrawals");
       } finally {
-        if (append) setLoadingMore(false);
-        else setListLoading(false);
+        if (!silent) {
+          if (append) setLoadingMore(false);
+          else setListLoading(false);
+        }
       }
     },
     [withdrawalFilter, withdrawalQuery],
@@ -256,18 +271,37 @@ export function AdminDashboard() {
       .catch(() => undefined);
   }, []);
 
+  useEffect(() => {
+    const tick = () => {
+      if (document.hidden || actionIdRef.current) return;
+      void loadStats(true);
+      if (tab === "deposits") void loadDeposits(false, true);
+      else if (tab === "withdrawals") void loadWithdrawals(false, true);
+    };
+    const id = window.setInterval(tick, POLL_MS);
+    return () => window.clearInterval(id);
+  }, [tab, loadStats, loadDeposits, loadWithdrawals]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   async function handleWithdrawalAction(
     withdrawalId: string,
     action: "approve" | "reject",
   ) {
     setActionId(withdrawalId);
     setError("");
+    setNotice("");
+    const nextStatus = action === "approve" ? "approved" : "rejected";
     try {
       const response = await fetch(`/api/admin/withdrawals/${withdrawalId}/${action}`, {
         method: "POST",
         credentials: "include",
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as { error?: string; message?: string };
       if (response.status === 401) {
         window.location.assign("/login");
         return;
@@ -276,7 +310,26 @@ export function AdminDashboard() {
         setError(data.error ?? `Unable to ${action} withdrawal`);
         return;
       }
-      await Promise.all([loadStats(), loadWithdrawals(false)]);
+
+      const processedAt = Date.now();
+      setWithdrawals((prev) => {
+        if (withdrawalFilter !== "all" && withdrawalFilter !== nextStatus) {
+          return prev.filter((row) => row.id !== withdrawalId);
+        }
+        return prev.map((row) =>
+          row.id === withdrawalId ? { ...row, status: nextStatus, processedAt } : row,
+        );
+      });
+      if (withdrawalFilter !== "all" && withdrawalFilter !== nextStatus) {
+        setWithdrawalTotal((prev) => Math.max(0, prev - 1));
+      }
+      setNotice(
+        data.message ??
+          (action === "approve"
+            ? "Withdrawal approved and sent to M-Pesa."
+            : "Withdrawal rejected and balance restored."),
+      );
+      await Promise.all([loadStats(true), loadWithdrawals(false, true)]);
     } catch {
       setError(`Unable to ${action} withdrawal`);
     } finally {
@@ -317,6 +370,7 @@ export function AdminDashboard() {
         </section>
 
         {error && <div className="admin-error">{error}</div>}
+        {notice && <div className="admin-success">{notice}</div>}
 
         {stats && (
           <section className="admin-stats" aria-label="Overview statistics">
@@ -462,9 +516,18 @@ export function AdminDashboard() {
                               <span className={statusClass(deposit.status)}>{deposit.status}</span>
                             </td>
                             <td data-label="Receipt">{deposit.mpesaReceiptNumber ?? "—"}</td>
-                            <td data-label="Details" className="admin-muted">
-                              {deposit.resultDesc ?? "—"}
-                              {deposit.resultCode != null ? ` (${deposit.resultCode})` : ""}
+                            <td data-label="Details">
+                              <div className="admin-cell-stack">
+                                <span className="admin-muted">
+                                  {deposit.resultDesc ?? "Awaiting M-Pesa callback"}
+                                  {deposit.resultCode != null ? ` (${deposit.resultCode})` : ""}
+                                </span>
+                                {deposit.completedAt ? (
+                                  <span className="admin-muted">
+                                    Confirmed {formatDate(deposit.completedAt)}
+                                  </span>
+                                ) : null}
+                              </div>
                             </td>
                           </tr>
                         ))
@@ -523,13 +586,14 @@ export function AdminDashboard() {
                         <th>Phone</th>
                         <th>Amount</th>
                         <th>Status</th>
+                        <th>Details</th>
                         <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {withdrawals.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="admin-empty">
+                          <td colSpan={7} className="admin-empty">
                             No withdrawals found
                           </td>
                         </tr>
@@ -556,11 +620,29 @@ export function AdminDashboard() {
                               <span className={statusClass(withdrawal.status)}>
                                 {withdrawal.status}
                               </span>
-                              {withdrawal.mpesaResultDesc && (
-                                <span className="admin-muted admin-cell-stack">
-                                  {withdrawal.mpesaResultDesc}
+                            </td>
+                            <td data-label="Details">
+                              <div className="admin-cell-stack">
+                                <span className="admin-muted">
+                                  {withdrawal.mpesaResultDesc ??
+                                    (withdrawal.status === "pending"
+                                      ? "Waiting for admin approval"
+                                      : "Processed")}
+                                  {withdrawal.mpesaResultCode != null
+                                    ? ` (${withdrawal.mpesaResultCode})`
+                                    : ""}
                                 </span>
-                              )}
+                                {withdrawal.mpesaTransactionId ? (
+                                  <span className="admin-muted">
+                                    TX {withdrawal.mpesaTransactionId}
+                                  </span>
+                                ) : null}
+                                {withdrawal.processedAt ? (
+                                  <span className="admin-muted">
+                                    {formatDate(withdrawal.processedAt)}
+                                  </span>
+                                ) : null}
+                              </div>
                             </td>
                             <td data-label="Actions">
                               {withdrawal.status === "pending" ? (
@@ -573,7 +655,7 @@ export function AdminDashboard() {
                                       void handleWithdrawalAction(withdrawal.id, "approve")
                                     }
                                   >
-                                    {actionId === withdrawal.id ? "…" : "Approve"}
+                                    {actionId === withdrawal.id ? "Sending…" : "Approve & send"}
                                   </button>
                                   <button
                                     type="button"
@@ -587,9 +669,7 @@ export function AdminDashboard() {
                                   </button>
                                 </div>
                               ) : (
-                                <span className="admin-muted">
-                                  {formatDate(withdrawal.processedAt)}
-                                </span>
+                                <span className="admin-muted">Processed</span>
                               )}
                             </td>
                           </tr>

@@ -269,6 +269,16 @@
   font-size: 0.9rem;
 }
 
+.admin-success {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: rgba(0, 229, 160, 0.1);
+  border: 1px solid rgba(0, 229, 160, 0.3);
+  color: #7dffc8;
+  font-size: 0.9rem;
+}
+
 /* Stats */
 .admin-stats {
   display: grid;
