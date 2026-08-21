@@ -441,8 +441,8 @@ export function DashModal({
                   </p>
                 )}
                 <p className="dash-modal-note">
-                  Withdrawals require admin approval before being sent to your M-Pesa number. The
-                  equivalent USD amount is deducted from your Real balance when you submit.
+                  Funds are sent to your M-Pesa number automatically. The equivalent USD amount is
+                  deducted from your Real balance when you submit.
                 </p>
                 {error && <p className="dash-modal-error">{error}</p>}
                 <div className="dash-modal-actions">

@@ -36,7 +36,7 @@ function formatKes(value: number) {
 
 function formatWithdrawalMpesaDetail(row: AdminWithdrawalRow): string {
   if (row.status === "pending" && row.mpesaResultCode == null) {
-    return "Waiting for admin approval";
+    return "Queued to M-Pesa / awaiting callback";
   }
 
   const code = row.mpesaResultCode;
@@ -54,7 +54,7 @@ function formatWithdrawalMpesaDetail(row: AdminWithdrawalRow): string {
   if (row.mpesaResultDesc) {
     return row.mpesaResultDesc;
   }
-  return row.status === "pending" ? "Waiting for admin approval" : "Processed";
+  return row.status === "pending" ? "Queued to M-Pesa / awaiting callback" : "Processed";
 }
 
 function statusClass(status: string) {

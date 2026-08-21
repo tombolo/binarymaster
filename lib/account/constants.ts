@@ -1,40 +1,38 @@
 export const DEMO_STARTING_BALANCE = 10_000;
 export const REAL_STARTING_BALANCE = 0;
 
-/** Minimum M-Pesa deposit and withdrawal amounts (KES). */
-export const MIN_DEPOSIT_KES = 10;
-export const MIN_WITHDRAWAL_KES = 10;
+/** Minimum deposit and withdrawal amounts (USD). */
+export const MIN_DEPOSIT_USD = 5;
+export const MIN_WITHDRAWAL_USD = 5;
 
 function kesPerUsdRate(kesPerUsd: number): number {
   return Number.isFinite(kesPerUsd) && kesPerUsd > 0 ? kesPerUsd : 130;
 }
 
-function kesToUsd(kes: number, kesPerUsd: number): number {
-  const usd = Math.round((kes / kesPerUsdRate(kesPerUsd)) * 100) / 100;
-  if (usd <= 0 && kes > 0) return 0.01;
-  return usd;
+function usdToKes(usd: number, kesPerUsd: number): number {
+  return Math.round(usd * kesPerUsdRate(kesPerUsd));
 }
 
-export function minDepositKes(_kesPerUsd = 130): number {
-  return MIN_DEPOSIT_KES;
+export function minDepositKes(kesPerUsd = 130): number {
+  return usdToKes(MIN_DEPOSIT_USD, kesPerUsd);
 }
 
-export function minDepositUsd(kesPerUsd = 130): number {
-  return kesToUsd(MIN_DEPOSIT_KES, kesPerUsd);
+export function minDepositUsd(_kesPerUsd = 130): number {
+  return MIN_DEPOSIT_USD;
 }
 
-export function minDepositLabel(_kesPerUsd = 130): string {
-  return `KSh ${MIN_DEPOSIT_KES.toLocaleString()}`;
+export function minDepositLabel(kesPerUsd = 130): string {
+  return `$${MIN_DEPOSIT_USD} (KSh ${minDepositKes(kesPerUsd).toLocaleString()})`;
 }
 
-export function minWithdrawalKes(_kesPerUsd = 130): number {
-  return MIN_WITHDRAWAL_KES;
+export function minWithdrawalKes(kesPerUsd = 130): number {
+  return usdToKes(MIN_WITHDRAWAL_USD, kesPerUsd);
 }
 
-export function minWithdrawalUsd(kesPerUsd = 130): number {
-  return kesToUsd(MIN_WITHDRAWAL_KES, kesPerUsd);
+export function minWithdrawalUsd(_kesPerUsd = 130): number {
+  return MIN_WITHDRAWAL_USD;
 }
 
-export function minWithdrawalLabel(_kesPerUsd = 130): string {
-  return `KSh ${MIN_WITHDRAWAL_KES.toLocaleString()}`;
+export function minWithdrawalLabel(kesPerUsd = 130): string {
+  return `$${MIN_WITHDRAWAL_USD} (KSh ${minWithdrawalKes(kesPerUsd).toLocaleString()})`;
 }

@@ -513,7 +513,7 @@ export function useTradingPortfolio(userEmail?: string) {
 
         return {
           ok: true,
-          message: data.message ?? "Withdrawal submitted and pending admin approval.",
+          message: data.message ?? "Withdrawal queued to your M-Pesa number.",
         };
       } catch (error) {
         console.error("[withdrawal-client] network-error", error);

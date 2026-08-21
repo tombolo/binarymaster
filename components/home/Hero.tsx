@@ -19,7 +19,7 @@ export function Hero() {
 
         <p className="hero-sub">
           Your all-in-one trading command center — lightning execution, live digit analytics, and
-          seamless M-Pesa deposits. Start with as little as <strong>KSh 10</strong>.
+          seamless M-Pesa deposits. Start with as little as <strong>$5</strong>.
         </p>
 
         <div className="hero-actions">

@@ -149,6 +149,13 @@ export async function createWithdrawalRequest(
     logId,
   );
 
+  if (!isMpesaB2cConfigured()) {
+    withdrawalLog("create:rejected-b2c-not-configured", {}, logId);
+    throw new Error(
+      "M-Pesa payouts are not configured. Set MPESA_B2C_INITIATOR_NAME and MPESA_B2C_SECURITY_CREDENTIAL, and enable B2C on your Daraja till/paybill.",
+    );
+  }
+
   if (!userDoc?.phone) {
     withdrawalLog("create:rejected-no-phone", { userId }, logId);
     throw new Error("Add an M-Pesa phone number to your account before withdrawing.");
@@ -214,15 +221,18 @@ export async function createWithdrawalRequest(
   const withdrawalId = doc._id.toHexString();
 
   withdrawalLog(
-    "create:pending",
+    "create:auto-disburse",
     { withdrawalId, userId, amountUsd, amountKes: normalizedKes, balanceAfter },
     logId,
   );
 
+  // Auto-send to M-Pesa — no admin approval step.
+  const approved = await approveWithdrawalRequest(withdrawalId, logId);
+
   return {
-    request: toRecord(doc),
-    transaction,
-    message: `Withdrawal of KSh ${normalizedKes.toLocaleString()} submitted. It is pending admin approval and will be sent to your M-Pesa number once approved.`,
+    request: approved.request,
+    transaction: { ...transaction, status: "completed" },
+    message: `Withdrawal of KSh ${normalizedKes.toLocaleString()} queued to your M-Pesa number. You'll receive a confirmation shortly.`,
     balance: balanceAfter,
   };
 }
