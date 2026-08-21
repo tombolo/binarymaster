@@ -289,6 +289,20 @@ export function getMpesaB2cConfig(): MpesaB2cConfig {
   const queueTimeoutUrl =
     readEnv("MPESA_B2C_TIMEOUT_URL") || `${callbackRoot}/b2c/timeout`;
 
+  // Safaricom does not follow HTTP redirects. Apex → www 308 breaks ResultURL delivery.
+  try {
+    const host = new URL(resultUrl).hostname.toLowerCase();
+    if (host === "passtrades.pro") {
+      console.warn(
+        "[mpesa] MPESA callback/ResultURL uses apex host passtrades.pro which 308-redirects to www. " +
+          "Use https://www.passtrades.pro/... or Safaricom will never deliver B2C results.",
+        { resultUrl, queueTimeoutUrl },
+      );
+    }
+  } catch {
+    /* ignore invalid URL */
+  }
+
   return {
     initiatorName,
     securityCredential,

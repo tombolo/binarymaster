@@ -307,7 +307,11 @@ export function AdminDashboard() {
 
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(""), 5000);
+    // Keep longer notices (callback wait / payout results) visible longer
+    const ms = notice.includes("Waiting for Safaricom") || notice.includes("M-Pesa paid")
+      ? 20_000
+      : 5000;
+    const timer = window.setTimeout(() => setNotice(""), ms);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
@@ -340,11 +344,35 @@ export function AdminDashboard() {
       }
 
       if (action === "approve") {
-        console.log("[admin-approve] client: success — check Vercel logs for [b2c-callback]", {
-          withdrawalId,
-          message: data.message,
-          debug: data.debug,
-        });
+        console.log(
+          "[admin-approve] client: Daraja queued payout — polling for final M-Pesa result…",
+          { withdrawalId, message: data.message, debug: data.debug },
+        );
+
+        setNotice("Queued to M-Pesa. Waiting for Safaricom final result (up to ~60s)…");
+
+        const finalResult = await pollWithdrawalMpesaResult(withdrawalId);
+        console.log("[admin-approve] client: poll finished", { withdrawalId, finalResult });
+
+        if (finalResult?.mpesaResultCode === 0) {
+          setNotice(
+            `M-Pesa paid successfully. TX ${finalResult.mpesaTransactionId ?? "n/a"}`,
+          );
+        } else if (finalResult && finalResult.mpesaResultCode != null) {
+          setError(
+            `M-Pesa payout failed (${finalResult.mpesaResultCode}): ${
+              finalResult.mpesaResultDesc ?? "see Vercel [b2c-callback] logs"
+            }`,
+          );
+          setNotice("");
+        } else {
+          setNotice(
+            "Still waiting for Safaricom callback. Refresh Withdrawals in a minute — if Result stays empty, check Vercel logs for [b2c-callback].",
+          );
+        }
+
+        await Promise.all([loadStats(true), loadWithdrawals(false, true)]);
+        return;
       }
 
       const processedAt = Date.now();
@@ -359,18 +387,46 @@ export function AdminDashboard() {
       if (withdrawalFilter !== "all" && withdrawalFilter !== nextStatus) {
         setWithdrawalTotal((prev) => Math.max(0, prev - 1));
       }
-      setNotice(
-        data.message ??
-          (action === "approve"
-            ? "Withdrawal approved and queued to M-Pesa. Final result comes via callback."
-            : "Withdrawal rejected and balance restored."),
-      );
+      setNotice(data.message ?? "Withdrawal rejected and balance restored.");
       await Promise.all([loadStats(true), loadWithdrawals(false, true)]);
     } catch {
       setError(`Unable to ${action} withdrawal`);
     } finally {
       setActionId(null);
     }
+  }
+
+  async function pollWithdrawalMpesaResult(withdrawalId: string) {
+    const deadline = Date.now() + 60_000;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => window.setTimeout(resolve, 3000));
+      try {
+        const res = await fetch(`/api/admin/withdrawals/${withdrawalId}`, {
+          credentials: "include",
+        });
+        if (!res.ok) continue;
+        const body = (await res.json()) as {
+          withdrawal?: {
+            mpesaResultCode: number | null;
+            mpesaResultDesc: string | null;
+            mpesaTransactionId: string | null;
+            status: string;
+          };
+        };
+        const w = body.withdrawal;
+        if (!w) continue;
+        if (w.mpesaResultCode != null) {
+          return w;
+        }
+        console.log("[admin-approve] client: still waiting for callback…", {
+          withdrawalId,
+          status: w.status,
+        });
+      } catch (err) {
+        console.warn("[admin-approve] client: poll error", err);
+      }
+    }
+    return null;
   }
 
   async function handleLogout() {
@@ -688,7 +744,7 @@ export function AdminDashboard() {
                                       void handleWithdrawalAction(withdrawal.id, "approve")
                                     }
                                   >
-                                    {actionId === withdrawal.id ? "Sending…" : "Approve & send"}
+                                    {actionId === withdrawal.id ? "Waiting for M-Pesa…" : "Approve & send"}
                                   </button>
                                   <button
                                     type="button"

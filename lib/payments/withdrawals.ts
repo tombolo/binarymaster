@@ -530,7 +530,19 @@ export async function processB2cWithdrawalCallback(
   options?: { timedOut?: boolean },
 ): Promise<void> {
   const result = (payload as B2cCallbackPayload).Result;
-  if (!result) return;
+  if (!result) {
+    console.warn("[b2c-callback] payload missing Result object", {
+      keys: payload && typeof payload === "object" ? Object.keys(payload as object) : [],
+      preview: JSON.stringify(payload).slice(0, 500),
+    });
+    return;
+  }
+
+  const resultParams = (
+    result as {
+      ResultParameters?: { ResultParameter?: Array<{ Key?: string; Value?: unknown }> };
+    }
+  ).ResultParameters?.ResultParameter;
 
   withdrawalLog("b2c-callback:received", {
     timedOut: Boolean(options?.timedOut),
@@ -549,6 +561,7 @@ export async function processB2cWithdrawalCallback(
     originatorConversationId: result.OriginatorConversationID ?? null,
     conversationId: result.ConversationID ?? null,
     transactionId: result.TransactionID ?? null,
+    resultParams: resultParams ?? null,
   });
 
   const filter: Record<string, unknown> = {};
@@ -562,9 +575,37 @@ export async function processB2cWithdrawalCallback(
   }
 
   const db = await getDb();
-  const doc = await db.collection<WithdrawalDocument>(COLLECTION).findOne(filter);
+  let doc = await db.collection<WithdrawalDocument>(COLLECTION).findOne(filter);
+
+  // Fallback: match by the other id if primary filter missed
+  if (!doc && result.ConversationID && filter.mpesaOriginatorConversationId) {
+    doc = await db.collection<WithdrawalDocument>(COLLECTION).findOne({
+      mpesaConversationId: result.ConversationID,
+    });
+  }
+  if (!doc && result.OriginatorConversationID && filter.mpesaConversationId) {
+    doc = await db.collection<WithdrawalDocument>(COLLECTION).findOne({
+      mpesaOriginatorConversationId: result.OriginatorConversationID,
+    });
+  }
+
   if (!doc) {
-    console.warn("[b2c-callback] no withdrawal matched filter", { filter });
+    console.warn("[b2c-callback] no withdrawal matched — storing orphan callback", {
+      filter,
+      resultCode: result.ResultCode ?? null,
+      resultDesc: result.ResultDesc ?? null,
+    });
+    await db.collection("mpesa_b2c_callbacks").insertOne({
+      receivedAt: Date.now(),
+      timedOut: Boolean(options?.timedOut),
+      resultCode: result.ResultCode ?? null,
+      resultDesc: result.ResultDesc ?? null,
+      originatorConversationId: result.OriginatorConversationID ?? null,
+      conversationId: result.ConversationID ?? null,
+      transactionId: result.TransactionID ?? null,
+      resultParams: resultParams ?? null,
+      raw: payload,
+    });
     withdrawalLog("b2c-callback:unknown-withdrawal", { filter });
     return;
   }
