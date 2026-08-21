@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/trade/portfolio";
 
 const CLOSED_INITIAL = 10;
 const CLOSED_PAGE_SIZE = 10;
+const ENTER_MS = 520;
+const EXIT_MS = 620;
 
 type SideTab = "open" | "closed" | "transactions";
 
@@ -17,6 +19,14 @@ type PositionsPanelProps = {
   transactions: Transaction[];
   sessionStats: SessionStats;
   autoTrading?: boolean;
+};
+
+type OpenPhase = "enter" | "shown" | "exit-win" | "exit-loss" | "exit";
+
+type AnimatedOpenItem = {
+  pos: Position;
+  phase: OpenPhase;
+  profit?: number;
 };
 
 const DIRECTION_LABELS: Record<Position["direction"], string> = {
@@ -114,35 +124,226 @@ function ContractMetrics({
   );
 }
 
-function OpenContractCard({ pos }: { pos: Position }) {
+function useNow(active: boolean, intervalMs = 100) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!active) return;
+    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [active, intervalMs]);
+
+  return now;
+}
+
+function OpenContractCard({
+  pos,
+  phase,
+  profit,
+}: {
+  pos: Position;
+  phase: OpenPhase;
+  profit?: number;
+}) {
   const { title, subtitle } = parseMarketName(pos.displayName);
   const potentialProfit = pos.winPayout - pos.stake;
+  const now = useNow(phase === "enter" || phase === "shown");
+  const totalMs = Math.max(1, pos.expiresAt - pos.openedAt);
+  const leftMs = Math.max(0, pos.expiresAt - now);
+  const progress = Math.min(1, Math.max(0, 1 - leftMs / totalMs));
+  const secondsLeft = Math.max(0, Math.ceil(leftMs / 1000));
+  const isExiting = phase.startsWith("exit");
+  const isWinExit = phase === "exit-win";
+  const isLossExit = phase === "exit-loss";
+  const displayProfit = isExiting && profit != null ? profit : potentialProfit;
+  const displayPositive = displayProfit >= 0;
+
+  const statusLabel = isWinExit
+    ? "Won"
+    : isLossExit
+      ? "Lost"
+      : isExiting
+        ? "Settling…"
+        : secondsLeft <= 0
+          ? "Settling…"
+          : `Open · ${secondsLeft}s`;
 
   return (
-    <li className="dash-pos-card">
-      <div className="dash-pos-card-top">
-        <MarketIcon />
-        <div className="dash-pos-card-titleblock">
-          <strong className="dash-pos-card-title">{title}</strong>
-          <span className="dash-pos-card-subtitle">{subtitle}</span>
-        </div>
-        <span className="dash-pos-direction">
-          <span className="dash-pos-direction-dot" aria-hidden />
-          {DIRECTION_LABELS[pos.direction]}
-        </span>
+    <li
+      className={`dash-pos-item${
+        phase === "enter"
+          ? " is-entering"
+          : isExiting
+            ? ` is-exiting${isWinExit ? " is-exiting-win" : ""}${isLossExit ? " is-exiting-loss" : ""}`
+            : " is-shown"
+      }`}
+    >
+      <div className="dash-pos-item-clip">
+        <article className="dash-pos-card dash-pos-card--open">
+          <div className="dash-pos-card-top">
+            <MarketIcon />
+            <div className="dash-pos-card-titleblock">
+              <strong className="dash-pos-card-title">{title}</strong>
+              <span className="dash-pos-card-subtitle">{subtitle}</span>
+            </div>
+            <span className="dash-pos-direction">
+              <span className="dash-pos-direction-dot" aria-hidden />
+              {DIRECTION_LABELS[pos.direction]}
+            </span>
+          </div>
+
+          <div className="dash-pos-status-row">
+            <p
+              className={`dash-pos-status${
+                isWinExit
+                  ? " dash-pos-status--complete"
+                  : isLossExit
+                    ? " dash-pos-status--rejected"
+                    : ""
+              }`}
+            >
+              {statusLabel}
+            </p>
+            <span className="dash-pos-currency">USD</span>
+          </div>
+
+          {!isExiting && (
+            <div className="dash-pos-timer" aria-hidden>
+              <div className="dash-pos-timer-track">
+                <div
+                  className={`dash-pos-timer-fill${progress > 0.85 ? " is-urgent" : ""}`}
+                  style={{ transform: `scaleX(${progress})` }}
+                />
+              </div>
+            </div>
+          )}
+
+          <ContractMetrics
+            profitLabel={isExiting ? "Result:" : "Potential profit:"}
+            profitValue={displayProfit}
+            profitPositive={displayPositive}
+            stake={pos.stake}
+            contractValue={isExiting && !displayPositive ? Math.max(0, pos.stake + displayProfit) : pos.winPayout}
+            payout={pos.winPayout}
+          />
+        </article>
       </div>
-      <p className="dash-pos-status">Trade open</p>
-      <span className="dash-pos-currency">USD</span>
-      <ContractMetrics
-        profitLabel="Total profit/loss:"
-        profitValue={potentialProfit}
-        profitPositive={potentialProfit >= 0}
-        stake={pos.stake}
-        contractValue={pos.winPayout}
-        payout={pos.winPayout}
-      />
     </li>
   );
+}
+
+function useAnimatedOpenPositions(
+  openPositions: Position[],
+  closedPositions: ClosedPosition[],
+): AnimatedOpenItem[] {
+  const [items, setItems] = useState<AnimatedOpenItem[]>(() =>
+    openPositions.map((pos) => ({ pos, phase: "shown" as const })),
+  );
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const exitTimers = useRef<Map<string, number>>(new Map());
+  const enterTimers = useRef<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    const current = itemsRef.current;
+    const openIds = new Set(openPositions.map((p) => p.id));
+    const closedById = new Map(closedPositions.map((c) => [c.id, c]));
+
+    const openOrdered: AnimatedOpenItem[] = [];
+    for (const pos of openPositions) {
+      const existing = current.find((i) => i.pos.id === pos.id);
+      if (!existing || existing.phase.startsWith("exit")) {
+        openOrdered.push({ pos, phase: "enter" });
+        if (!enterTimers.current.has(pos.id)) {
+          const timer = window.setTimeout(() => {
+            setItems((prev) =>
+              prev.map((item) =>
+                item.pos.id === pos.id && item.phase === "enter"
+                  ? { ...item, phase: "shown", pos }
+                  : item,
+              ),
+            );
+            enterTimers.current.delete(pos.id);
+          }, ENTER_MS);
+          enterTimers.current.set(pos.id, timer);
+        }
+      } else {
+        openOrdered.push({
+          pos,
+          phase: existing.phase,
+          profit: existing.profit,
+        });
+      }
+    }
+
+    const exitingOrdered: AnimatedOpenItem[] = [];
+    for (const item of current) {
+      if (openIds.has(item.pos.id)) continue;
+
+      const closed = closedById.get(item.pos.id);
+      if (item.phase.startsWith("exit")) {
+        if (
+          closed &&
+          (item.phase === "exit" || item.profit == null) &&
+          (closed.profit > 0 ? "exit-win" : "exit-loss") !== item.phase
+        ) {
+          exitingOrdered.push({
+            pos: item.pos,
+            phase: closed.profit > 0 ? "exit-win" : "exit-loss",
+            profit: closed.profit,
+          });
+        } else {
+          exitingOrdered.push(item);
+        }
+        continue;
+      }
+
+      const phase: OpenPhase =
+        closed == null ? "exit" : closed.profit > 0 ? "exit-win" : "exit-loss";
+      exitingOrdered.push({
+        pos: item.pos,
+        phase,
+        profit: closed?.profit,
+      });
+
+      if (!exitTimers.current.has(item.pos.id)) {
+        const timer = window.setTimeout(() => {
+          setItems((prev) => prev.filter((i) => i.pos.id !== item.pos.id));
+          exitTimers.current.delete(item.pos.id);
+        }, EXIT_MS);
+        exitTimers.current.set(item.pos.id, timer);
+      }
+    }
+
+    const next = [...openOrdered, ...exitingOrdered];
+    const same =
+      next.length === current.length &&
+      next.every((item, index) => {
+        const prev = current[index];
+        return (
+          prev &&
+          prev.pos.id === item.pos.id &&
+          prev.phase === item.phase &&
+          prev.profit === item.profit &&
+          prev.pos.expiresAt === item.pos.expiresAt
+        );
+      });
+
+    if (!same) {
+      setItems(next);
+    }
+  }, [openPositions, closedPositions]);
+
+  useEffect(() => {
+    return () => {
+      for (const timer of exitTimers.current.values()) window.clearTimeout(timer);
+      for (const timer of enterTimers.current.values()) window.clearTimeout(timer);
+      exitTimers.current.clear();
+      enterTimers.current.clear();
+    };
+  }, []);
+
+  return items;
 }
 
 function ClosedContractCard({ pos }: { pos: ClosedPosition }) {
@@ -150,28 +351,32 @@ function ClosedContractCard({ pos }: { pos: ClosedPosition }) {
   const contractValue = pos.profit > 0 ? pos.winPayout : Math.max(0, pos.stake + pos.profit);
 
   return (
-    <li className="dash-pos-card">
-      <div className="dash-pos-card-top">
-        <MarketIcon />
-        <div className="dash-pos-card-titleblock">
-          <strong className="dash-pos-card-title">{title}</strong>
-          <span className="dash-pos-card-subtitle">{subtitle}</span>
-        </div>
-        <span className="dash-pos-direction">
-          <span className="dash-pos-direction-dot" aria-hidden />
-          {DIRECTION_LABELS[pos.direction]}
-        </span>
+    <li className="dash-pos-item is-shown">
+      <div className="dash-pos-item-clip">
+        <article className="dash-pos-card">
+          <div className="dash-pos-card-top">
+            <MarketIcon />
+            <div className="dash-pos-card-titleblock">
+              <strong className="dash-pos-card-title">{title}</strong>
+              <span className="dash-pos-card-subtitle">{subtitle}</span>
+            </div>
+            <span className="dash-pos-direction">
+              <span className="dash-pos-direction-dot" aria-hidden />
+              {DIRECTION_LABELS[pos.direction]}
+            </span>
+          </div>
+          <p className="dash-pos-status dash-pos-status--complete">Trade Complete</p>
+          <span className="dash-pos-currency">USD</span>
+          <ContractMetrics
+            profitLabel="Total profit/loss:"
+            profitValue={pos.profit}
+            profitPositive={pos.profit >= 0}
+            stake={pos.stake}
+            contractValue={contractValue}
+            payout={pos.winPayout}
+          />
+        </article>
       </div>
-      <p className="dash-pos-status">Trade Complete</p>
-      <span className="dash-pos-currency">USD</span>
-      <ContractMetrics
-        profitLabel="Total profit/loss:"
-        profitValue={pos.profit}
-        profitPositive={pos.profit >= 0}
-        stake={pos.stake}
-        contractValue={contractValue}
-        payout={pos.winPayout}
-      />
     </li>
   );
 }
@@ -187,34 +392,38 @@ function TransactionCard({ tx }: { tx: Transaction }) {
         : "Completed";
 
   return (
-    <li className="dash-pos-card dash-pos-card--tx">
-      <div className="dash-pos-card-top">
-        <span className="dash-pos-tx-icon" aria-hidden>
-          {isDeposit ? "↓" : "↑"}
-        </span>
-        <div className="dash-pos-card-titleblock">
-          <strong className="dash-pos-card-title">{isDeposit ? "Deposit" : "Withdrawal"}</strong>
-          <span className="dash-pos-card-subtitle">Wallet</span>
-        </div>
-        <span
-          className={`dash-pos-direction dash-pos-direction--${isDeposit ? "profit" : "loss"}`}
-        >
-          {isDeposit ? "+" : "−"}
-          {formatMoney(tx.amount)}
-        </span>
+    <li className="dash-pos-item is-shown">
+      <div className="dash-pos-item-clip">
+        <article className="dash-pos-card dash-pos-card--tx">
+          <div className="dash-pos-card-top">
+            <span className="dash-pos-tx-icon" aria-hidden>
+              {isDeposit ? "↓" : "↑"}
+            </span>
+            <div className="dash-pos-card-titleblock">
+              <strong className="dash-pos-card-title">{isDeposit ? "Deposit" : "Withdrawal"}</strong>
+              <span className="dash-pos-card-subtitle">Wallet</span>
+            </div>
+            <span
+              className={`dash-pos-direction dash-pos-direction--${isDeposit ? "profit" : "loss"}`}
+            >
+              {isDeposit ? "+" : "−"}
+              {formatMoney(tx.amount)}
+            </span>
+          </div>
+          <p
+            className={`dash-pos-status${
+              status === "pending"
+                ? " dash-pos-status--pending"
+                : status === "rejected"
+                  ? " dash-pos-status--rejected"
+                  : " dash-pos-status--complete"
+            }`}
+          >
+            {statusLabel}
+          </p>
+          <span className="dash-pos-currency">USD</span>
+        </article>
       </div>
-      <p
-        className={`dash-pos-status${
-          status === "pending"
-            ? " dash-pos-status--pending"
-            : status === "rejected"
-              ? " dash-pos-status--rejected"
-              : " dash-pos-status--complete"
-        }`}
-      >
-        {statusLabel}
-      </p>
-      <span className="dash-pos-currency">USD</span>
     </li>
   );
 }
@@ -229,6 +438,7 @@ export function PositionsPanel({
   autoTrading = false,
 }: PositionsPanelProps) {
   const [closedVisibleCount, setClosedVisibleCount] = useState(CLOSED_INITIAL);
+  const animatedOpen = useAnimatedOpenPositions(openPositions, closedPositions);
   const sessionProfitPositive = sessionStats.profit >= 0;
   const openCountLabel =
     openPositions.length === 1 ? "1 open position" : `${openPositions.length} open positions`;
@@ -256,9 +466,7 @@ export function PositionsPanel({
           <h2 className="dash-side-title">Portfolio</h2>
           <p className="dash-side-subtitle">Positions & wallet activity</p>
         </div>
-        <span className="dash-side-header-badge">
-          {openPositions.length} open
-        </span>
+        <span className="dash-side-header-badge">{openPositions.length} open</span>
       </header>
 
       <div className="dash-side-tabs">
@@ -287,16 +495,23 @@ export function PositionsPanel({
 
       <div className="dash-side-content">
         {sideTab === "open" &&
-          (openPositions.length === 0 ? (
-            <div className="dash-empty">
-              <span className="dash-empty-icon" aria-hidden>📊</span>
+          (animatedOpen.length === 0 ? (
+            <div className="dash-empty dash-empty--fade">
+              <span className="dash-empty-icon" aria-hidden>
+                📊
+              </span>
               <p className="dash-empty-title">No open positions</p>
               <p className="dash-empty-sub">Place a trade to see live contracts here</p>
             </div>
           ) : (
             <ul className="dash-pos-list">
-              {openPositions.map((pos) => (
-                <OpenContractCard key={pos.id} pos={pos} />
+              {animatedOpen.map((item) => (
+                <OpenContractCard
+                  key={item.pos.id}
+                  pos={item.pos}
+                  phase={item.phase}
+                  profit={item.profit}
+                />
               ))}
             </ul>
           ))}
@@ -304,7 +519,9 @@ export function PositionsPanel({
         {sideTab === "closed" &&
           (closedPositions.length === 0 ? (
             <div className="dash-empty">
-              <span className="dash-empty-icon" aria-hidden>✓</span>
+              <span className="dash-empty-icon" aria-hidden>
+                ✓
+              </span>
               <p className="dash-empty-title">No closed positions</p>
               <p className="dash-empty-sub">Completed trades will appear here</p>
             </div>
@@ -336,7 +553,9 @@ export function PositionsPanel({
         {sideTab === "transactions" &&
           (transactions.length === 0 ? (
             <div className="dash-empty">
-              <span className="dash-empty-icon" aria-hidden>💳</span>
+              <span className="dash-empty-icon" aria-hidden>
+                💳
+              </span>
               <p className="dash-empty-title">No transactions</p>
               <p className="dash-empty-sub">Deposits and withdrawals will appear here</p>
             </div>
