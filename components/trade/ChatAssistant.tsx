@@ -77,7 +77,7 @@ export function ChatAssistant({
     {
       id: "welcome",
       role: "assistant",
-      text: "Hey — I'm your Trade Vex assistant. I read live digit stats and market context to help you trade smarter. Try a quick prompt below or ask anything.",
+      text: "Hey — I'm your CRYPTONIC HUB assistant. I read live digit stats and market context to help you trade smarter. Try a quick prompt below or ask anything.",
       time: Date.now(),
     },
   ]);
@@ -137,7 +137,7 @@ export function ChatAssistant({
             ✦
           </span>
           <div>
-            <strong>Trade Vex AI</strong>
+            <strong>CRYPTONIC HUB AI</strong>
             <span className="dash-chat-status">
               <span className="dash-chat-status-dot" />
               Live · {displayName}

@@ -338,7 +338,7 @@ export function TradeHeader({
             <span className="dash-mobile-menu-bar" />
           </button>
 
-          <Link href="/trade" className="dash-logo-symbol" aria-label="Trade Vex">
+          <Link href="/trade" className="dash-logo-symbol" aria-label="CRYPTONIC HUB">
             <LogoMark size={34} />
           </Link>
 

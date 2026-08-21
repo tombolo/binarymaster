@@ -156,7 +156,7 @@ export function MobileNavPanel({
           <span className="dash-mobile-nav-icon dash-mobile-nav-icon--brand">
             <LogoMark size={16} />
           </span>
-          <span className="dash-mobile-nav-label">Trade Vex</span>
+          <span className="dash-mobile-nav-label">CRYPTONIC HUB</span>
         </button>
 
         <button

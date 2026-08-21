@@ -24,8 +24,9 @@
   --border: rgba(148, 163, 184, 0.14);
   --border-strong: rgba(59, 130, 246, 0.35);
 
-  --gradient-brand: linear-gradient(135deg, #3b82f6 0%, #22d3ee 100%);
-  --gradient-hero-text: linear-gradient(135deg, #3b82f6 0%, #14b8a6 100%);
+  --gradient-brand: linear-gradient(135deg, #22d3ee 0%, #6366f1 55%, #a855f7 100%);
+  --gradient-hero-text: linear-gradient(135deg, #22d3ee 0%, #818cf8 45%, #c084fc 100%);
+  --gradient-logo-accent: linear-gradient(135deg, #22d3ee 0%, #6366f1 50%, #a855f7 100%);
   --gradient-cta: linear-gradient(160deg, #38bdf8 0%, #3b82f6 45%, #6366f1 100%);
   --gradient-step: linear-gradient(180deg, #3b82f6 0%, #14b8a6 100%);
 

@@ -10,9 +10,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Trade Vex — Trade Smart",
+  title: "CRYPTONIC HUB — Trade Smart",
   description:
-    "Trade 100+ assets with lightning execution and up to 95% returns. Start with as little as $5.",
+    "Your crypto trading command center. Lightning execution, M-Pesa deposits, and up to 95% returns — start from KSh 10.",
 };
 
 export const viewport: Viewport = {

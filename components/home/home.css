@@ -46,14 +46,27 @@ body:has(.home-page) {
 }
 
 .logo-text {
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.logo-text-primary {
   color: var(--text);
 }
 
 .logo-text-accent {
-  color: var(--blue);
+  background: var(--gradient-logo-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 30px rgba(99, 102, 241, 0.35);
 }
 
 .nav-actions {
@@ -222,9 +235,43 @@ body:has(.home-page) {
 .hero-title {
   font-size: clamp(2.25rem, 7vw, 3.5rem);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.08;
   letter-spacing: -0.03em;
   margin: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+}
+
+.hero-title-line {
+  font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hero-title-brand {
+  font-size: clamp(2.4rem, 8vw, 4rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  background: var(--gradient-hero-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 40px rgba(99, 102, 241, 0.25));
+  animation: hero-brand-glow 4s ease-in-out infinite;
+}
+
+@keyframes hero-brand-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 24px rgba(34, 211, 238, 0.2));
+  }
+  50% {
+    filter: drop-shadow(0 0 48px rgba(168, 85, 247, 0.35));
+  }
 }
 
 .hero-title-gradient {

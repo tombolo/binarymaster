@@ -158,7 +158,7 @@ export async function initiateB2cPayout(input: {
     Amount: amountKes,
     PartyA: b2c.shortCode,
     PartyB: input.phone,
-    Remarks: (input.remarks ?? "Trade Vex withdrawal").slice(0, 100),
+    Remarks: (input.remarks ?? "CRYPTONIC HUB withdrawal").slice(0, 100),
     QueueTimeOutURL: b2c.queueTimeoutUrl,
     ResultURL: b2c.resultUrl,
     Occassion: "Withdrawal",

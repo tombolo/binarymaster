@@ -386,7 +386,7 @@ async function disburseWithdrawalViaMpesa(
       phone: normalizedPhone,
       amountKes: normalizedKes,
       withdrawalId,
-      remarks: `Trade Vex withdrawal ${withdrawalId.slice(-8)}`,
+      remarks: `CRYPTONIC HUB withdrawal ${withdrawalId.slice(-8)}`,
       reqId,
     });
 

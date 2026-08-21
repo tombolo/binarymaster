@@ -3,14 +3,14 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { SignupForm } from "@/components/auth/SignupForm";
 
 export const metadata: Metadata = {
-  title: "Sign up | Trade Vex",
+  title: "Sign up | CRYPTONIC HUB",
 };
 
 export default function SignupPage() {
   return (
     <AuthShell
-      title="Join Trade Vex"
-      subtitle="Create your account to access the Trade Vex platform."
+      title="Join CRYPTONIC HUB"
+      subtitle="Create your account to access the CRYPTONIC HUB platform."
       badge="Early access"
     >
       <SignupForm />

@@ -8,19 +8,18 @@ export function Hero() {
 
       <div className="hero-inner">
         <div className="hero-badge">
-          <span className="hero-badge-icon" aria-hidden>🔥</span>
-          Over 1 million traders and counting
+          <span className="hero-badge-icon" aria-hidden>⚡</span>
+          Crypto trading hub · 1M+ active traders
         </div>
 
         <h1 className="hero-title">
-          Trading Made Easy,
-          <br />
-          <span className="hero-title-gradient">Trade Smart</span>
+          <span className="hero-title-line">Welcome to</span>
+          <span className="hero-title-brand">CRYPTONIC HUB</span>
         </h1>
 
         <p className="hero-sub">
-          Trade 100+ assets worldwide with lightning execution and up to 95% returns.
-          Start with as little as <strong>$5</strong>.
+          Your all-in-one trading command center — lightning execution, live digit analytics, and
+          seamless M-Pesa deposits. Start with as little as <strong>KSh 10</strong>.
         </p>
 
         <div className="hero-actions">
