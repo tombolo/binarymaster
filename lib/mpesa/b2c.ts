@@ -213,6 +213,15 @@ export async function initiateB2cPayout(input: {
       },
       reqId,
     );
+    console.error("[admin-approve] B2C HTTP/API error", {
+      reqId,
+      httpStatus: response.status,
+      responseCode: data.ResponseCode ?? null,
+      errorCode: data.errorCode ?? null,
+      errorMessage: data.errorMessage ?? null,
+      responseDescription: data.ResponseDescription ?? null,
+      detail,
+    });
     if (/no apiproduct match/i.test(detail)) {
       throw new Error(
         "M-Pesa B2C API is not enabled on your Daraja app (no apiproduct match). Subscribe to B2C in the Safaricom Daraja portal.",
@@ -220,6 +229,18 @@ export async function initiateB2cPayout(input: {
     }
     throw new Error(detail);
   }
+
+  console.log("[admin-approve] B2C API accepted request", {
+    reqId,
+    responseCode: data.ResponseCode,
+    conversationId: data.ConversationID,
+    originatorConversationId: data.OriginatorConversationID ?? originatorConversationId,
+    responseDescription: data.ResponseDescription ?? null,
+    partyA: b2c.shortCode,
+    partyBMasked: maskPhone(input.phone),
+    amountKes,
+    resultUrl: b2c.resultUrl,
+  });
 
   return {
     originatorConversationId,

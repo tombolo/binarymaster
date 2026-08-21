@@ -12,14 +12,44 @@ export async function POST(_request: Request, context: RouteContext) {
 
   const reqId = withdrawalRequestId();
   const { id } = await context.params;
+  const startedAt = Date.now();
+
+  console.log("[admin-approve] ▶ start", {
+    reqId,
+    withdrawalId: id,
+    adminEmail: admin.email,
+    at: new Date().toISOString(),
+  });
 
   try {
     withdrawalLog("admin:approve:start", { withdrawalId: id, adminEmail: admin.email }, reqId);
     const result = await approveWithdrawalRequest(id, reqId);
-    return NextResponse.json({ ok: true, ...result });
+
+    console.log("[admin-approve] ✅ queued to M-Pesa (await callback for final result)", {
+      reqId,
+      withdrawalId: id,
+      durationMs: Date.now() - startedAt,
+      message: result.message,
+      requestStatus: result.request.status,
+      debug: result.debug,
+    });
+
+    return NextResponse.json({
+      ok: true,
+      request: result.request,
+      message: result.message,
+      debug: result.debug,
+    });
   } catch (error) {
     withdrawalError("admin:approve:failed", error, { withdrawalId: id }, reqId);
     const message = error instanceof Error ? error.message : "Unable to approve withdrawal";
-    return NextResponse.json({ error: message }, { status: 400 });
+    console.error("[admin-approve] ❌ failed", {
+      reqId,
+      withdrawalId: id,
+      durationMs: Date.now() - startedAt,
+      error: message,
+      stack: error instanceof Error ? error.stack?.split("\n").slice(0, 8) : undefined,
+    });
+    return NextResponse.json({ error: message, debug: { reqId } }, { status: 400 });
   }
 }

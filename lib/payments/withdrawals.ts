@@ -230,7 +230,23 @@ export async function createWithdrawalRequest(
 export async function approveWithdrawalRequest(
   withdrawalId: string,
   reqId?: string,
-): Promise<{ request: WithdrawalRecord; message: string }> {
+): Promise<{
+  request: WithdrawalRecord;
+  message: string;
+  debug: {
+    reqId: string;
+    amountKes: number;
+    phoneMasked: string;
+    conversationId: string | null;
+    originatorConversationId: string | null;
+    responseDescription: string | null;
+    resultUrl: string;
+    queueTimeoutUrl: string;
+    b2cShortCode: string;
+    initiatorName: string;
+    note: string;
+  };
+}> {
   const logId = reqId ?? withdrawalRequestId();
 
   if (!ObjectId.isValid(withdrawalId)) {
@@ -244,6 +260,7 @@ export async function approveWithdrawalRequest(
   });
 
   if (!doc) {
+    console.warn("[admin-approve] withdrawal missing or not pending", { reqId: logId, withdrawalId });
     throw new Error("Withdrawal not found or already processed");
   }
 
@@ -256,27 +273,66 @@ export async function approveWithdrawalRequest(
 
   const phone = doc.mpesaPhone ?? userDoc?.phone;
   if (!phone) {
+    console.warn("[admin-approve] no phone on file", { reqId: logId, withdrawalId, userId });
     throw new Error("User has no M-Pesa phone number on file");
   }
+
+  console.log("[admin-approve] loaded pending withdrawal", {
+    reqId: logId,
+    withdrawalId,
+    userId,
+    amountUsd: doc.amount,
+    amountKes,
+    phoneMasked: maskPhone(phone),
+    status: doc.status,
+  });
 
   withdrawalLog("approve:start", { withdrawalId, userId, amountKes }, logId);
 
   try {
-    await disburseWithdrawalViaMpesa(withdrawalId, userId, amountKes, phone, logId);
+    const payout = await disburseWithdrawalViaMpesa(withdrawalId, userId, amountKes, phone, logId);
+    const b2c = getMpesaB2cConfig();
 
     const processedAt = Date.now();
     await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
 
-    withdrawalLog("approve:complete", { withdrawalId, userId, processedAt }, logId);
+    const debug = {
+      reqId: logId,
+      amountKes,
+      phoneMasked: maskPhone(payout.phone),
+      conversationId: payout.conversationId,
+      originatorConversationId: payout.originatorConversationId,
+      responseDescription: payout.responseDescription,
+      resultUrl: b2c.resultUrl,
+      queueTimeoutUrl: b2c.queueTimeoutUrl,
+      b2cShortCode: b2c.shortCode,
+      initiatorName: b2c.initiatorName,
+      note:
+        "Daraja accepted the B2C request (queued). Money only lands after ResultURL callback with ResultCode 0. Check server logs for [admin-approve] and [b2c-callback].",
+    };
+
+    console.log("[admin-approve] B2C accepted by Daraja — waiting for ResultURL callback", debug);
+
+    withdrawalLog("approve:complete", { withdrawalId, userId, processedAt, ...debug }, logId);
 
     return {
       request: toRecord({ ...doc, status: "approved", processedAt }),
       message: `KSh ${amountKes.toLocaleString()} queued to M-Pesa. Final confirmation arrives via callback.`,
+      debug,
     };
   } catch (error) {
     const refundedBalance = await addRealBalance(userId, doc.amount);
     const processedAt = Date.now();
     await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
+
+    console.error("[admin-approve] B2C request failed — balance refunded", {
+      reqId: logId,
+      withdrawalId,
+      userId,
+      amountUsd: doc.amount,
+      refundedBalance,
+      error: error instanceof Error ? error.message : String(error),
+    });
 
     withdrawalError(
       "approve:disburse-failed-refunded",
@@ -349,6 +405,15 @@ async function disburseWithdrawalViaMpesa(
     reqId,
   );
 
+  console.log("[admin-approve] disburse:start", {
+    reqId,
+    withdrawalId,
+    userId,
+    amountKes: normalizedKes,
+    phoneMasked: phone ? maskPhone(phone) : null,
+    b2cConfigured: isMpesaB2cConfigured(),
+  });
+
   if (!isMpesaB2cConfigured()) {
     withdrawalLog("disburse:rejected-not-configured", {}, reqId);
     throw new Error(
@@ -369,6 +434,18 @@ async function disburseWithdrawalViaMpesa(
 
   const b2c = getMpesaB2cConfig();
 
+  console.log("[admin-approve] calling Daraja B2C", {
+    reqId,
+    withdrawalId,
+    amountKes: normalizedKes,
+    phoneMasked: maskPhone(normalizedPhone),
+    partyA: b2c.shortCode,
+    initiatorName: b2c.initiatorName,
+    resultUrl: b2c.resultUrl,
+    queueTimeoutUrl: b2c.queueTimeoutUrl,
+    commandId: b2c.commandId,
+  });
+
   withdrawalLog(
     "disburse:b2c-request",
     {
@@ -388,6 +465,16 @@ async function disburseWithdrawalViaMpesa(
       withdrawalId,
       remarks: `CRYPTONIC HUB withdrawal ${withdrawalId.slice(-8)}`,
       reqId,
+    });
+
+    console.log("[admin-approve] Daraja B2C immediate response OK", {
+      reqId,
+      withdrawalId,
+      conversationId: payout.conversationId,
+      originatorConversationId: payout.originatorConversationId,
+      responseDescription: payout.responseDescription,
+      amountKes: payout.amountKes,
+      phoneMasked: maskPhone(payout.phone),
     });
 
     withdrawalLog(
@@ -417,6 +504,12 @@ async function disburseWithdrawalViaMpesa(
 
     return payout;
   } catch (error) {
+    console.error("[admin-approve] Daraja B2C immediate request FAILED", {
+      reqId,
+      withdrawalId,
+      amountKes: normalizedKes,
+      error: error instanceof Error ? error.message : String(error),
+    });
     withdrawalError("disburse:b2c-failed", error, { withdrawalId, amountKes: normalizedKes }, reqId);
     throw error;
   }
@@ -449,18 +542,29 @@ export async function processB2cWithdrawalCallback(
     payloadKeys: Object.keys((payload as object) ?? {}),
   });
 
+  console.log("[b2c-callback] ▶ Safaricom ResultURL hit", {
+    timedOut: Boolean(options?.timedOut),
+    resultCode: result.ResultCode ?? null,
+    resultDesc: result.ResultDesc ?? null,
+    originatorConversationId: result.OriginatorConversationID ?? null,
+    conversationId: result.ConversationID ?? null,
+    transactionId: result.TransactionID ?? null,
+  });
+
   const filter: Record<string, unknown> = {};
   if (result.OriginatorConversationID) {
     filter.mpesaOriginatorConversationId = result.OriginatorConversationID;
   } else if (result.ConversationID) {
     filter.mpesaConversationId = result.ConversationID;
   } else {
+    console.warn("[b2c-callback] missing conversation ids — cannot match withdrawal");
     return;
   }
 
   const db = await getDb();
   const doc = await db.collection<WithdrawalDocument>(COLLECTION).findOne(filter);
   if (!doc) {
+    console.warn("[b2c-callback] no withdrawal matched filter", { filter });
     withdrawalLog("b2c-callback:unknown-withdrawal", { filter });
     return;
   }
@@ -469,13 +573,28 @@ export async function processB2cWithdrawalCallback(
   const userId = doc.userId.toHexString();
   const resultCode = result.ResultCode ?? null;
 
+  console.log("[b2c-callback] matched withdrawal", {
+    withdrawalId,
+    userId,
+    currentStatus: doc.status,
+    amountUsd: doc.amount,
+    amountKes: doc.amountKes ?? null,
+    phoneMasked: doc.mpesaPhone ? maskPhone(doc.mpesaPhone) : null,
+    resultCode,
+  });
+
   // Idempotent: already settled a successful payout
   if (doc.mpesaResultCode === 0 && doc.status === "approved") {
+    console.log("[b2c-callback] already success — ignoring duplicate", { withdrawalId });
     withdrawalLog("b2c-callback:already-success", { withdrawalId });
     return;
   }
   // Already refunded after a failed payout
   if (doc.status === "rejected" && doc.mpesaResultCode != null && doc.mpesaResultCode !== 0) {
+    console.log("[b2c-callback] already failed/refunded — ignoring duplicate", {
+      withdrawalId,
+      previousCode: doc.mpesaResultCode,
+    });
     withdrawalLog("b2c-callback:already-failed", { withdrawalId, resultCode: doc.mpesaResultCode });
     return;
   }
@@ -499,6 +618,11 @@ export async function processB2cWithdrawalCallback(
     if (doc.status !== "approved") {
       await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
     }
+    console.log("[b2c-callback] ✅ PAYOUT SUCCESS — money should be on phone", {
+      withdrawalId,
+      transactionId: result.TransactionID ?? null,
+      resultDesc: result.ResultDesc ?? null,
+    });
     withdrawalLog("b2c-callback:payout-success", {
       withdrawalId,
       transactionId: result.TransactionID ?? null,
@@ -507,6 +631,10 @@ export async function processB2cWithdrawalCallback(
   }
 
   if (resultCode == null) {
+    console.warn("[b2c-callback] no ResultCode", {
+      withdrawalId,
+      timedOut: Boolean(options?.timedOut),
+    });
     withdrawalLog("b2c-callback:no-result-code", { withdrawalId, timedOut: Boolean(options?.timedOut) });
     return;
   }
@@ -516,6 +644,13 @@ export async function processB2cWithdrawalCallback(
     const refundedBalance = await addRealBalance(userId, doc.amount);
     const processedAt = Date.now();
     await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
+    console.error("[b2c-callback] ❌ PAYOUT FAILED — balance refunded", {
+      withdrawalId,
+      resultCode,
+      resultDesc: result.ResultDesc ?? null,
+      amountUsd: doc.amount,
+      refundedBalance,
+    });
     withdrawalLog("b2c-callback:payout-failed-refunded", {
       withdrawalId,
       resultCode,

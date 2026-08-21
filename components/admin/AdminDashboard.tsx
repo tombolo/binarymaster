@@ -34,6 +34,29 @@ function formatKes(value: number) {
   return `KSh ${value.toLocaleString()}`;
 }
 
+function formatWithdrawalMpesaDetail(row: AdminWithdrawalRow): string {
+  if (row.status === "pending" && row.mpesaResultCode == null) {
+    return "Waiting for admin approval";
+  }
+
+  const code = row.mpesaResultCode;
+  const desc = (row.mpesaResultDesc ?? "").toLowerCase();
+  if (
+    code === 2001 ||
+    desc.includes("wrong pin") ||
+    desc.includes("initiator information is invalid")
+  ) {
+    return "B2C failed: invalid initiator / security credential (not the user's PIN). Re-encrypt initiator password with a fresh Daraja production certificate.";
+  }
+  if (code === 0) {
+    return row.mpesaResultDesc ?? "M-Pesa payout completed";
+  }
+  if (row.mpesaResultDesc) {
+    return row.mpesaResultDesc;
+  }
+  return row.status === "pending" ? "Waiting for admin approval" : "Processed";
+}
+
 function statusClass(status: string) {
   return `admin-badge admin-badge--${status}`;
 }
@@ -301,14 +324,27 @@ export function AdminDashboard() {
         method: "POST",
         credentials: "include",
       });
-      const data = (await response.json()) as { error?: string; message?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        message?: string;
+        debug?: Record<string, unknown>;
+      };
       if (response.status === 401) {
         window.location.assign("/login");
         return;
       }
       if (!response.ok) {
+        console.error("[admin-approve] client: failed", { withdrawalId, action, data });
         setError(data.error ?? `Unable to ${action} withdrawal`);
         return;
+      }
+
+      if (action === "approve") {
+        console.log("[admin-approve] client: success — check Vercel logs for [b2c-callback]", {
+          withdrawalId,
+          message: data.message,
+          debug: data.debug,
+        });
       }
 
       const processedAt = Date.now();
@@ -326,7 +362,7 @@ export function AdminDashboard() {
       setNotice(
         data.message ??
           (action === "approve"
-            ? "Withdrawal approved and sent to M-Pesa."
+            ? "Withdrawal approved and queued to M-Pesa. Final result comes via callback."
             : "Withdrawal rejected and balance restored."),
       );
       await Promise.all([loadStats(true), loadWithdrawals(false, true)]);
@@ -624,10 +660,7 @@ export function AdminDashboard() {
                             <td data-label="Details">
                               <div className="admin-cell-stack">
                                 <span className="admin-muted">
-                                  {withdrawal.mpesaResultDesc ??
-                                    (withdrawal.status === "pending"
-                                      ? "Waiting for admin approval"
-                                      : "Processed")}
+                                  {formatWithdrawalMpesaDetail(withdrawal)}
                                   {withdrawal.mpesaResultCode != null
                                     ? ` (${withdrawal.mpesaResultCode})`
                                     : ""}
