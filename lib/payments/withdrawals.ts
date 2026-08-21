@@ -271,7 +271,7 @@ export async function approveWithdrawalRequest(
 
     return {
       request: toRecord({ ...doc, status: "approved", processedAt }),
-      message: `KSh ${amountKes.toLocaleString()} sent to M-Pesa.`,
+      message: `KSh ${amountKes.toLocaleString()} queued to M-Pesa. Final confirmation arrives via callback.`,
     };
   } catch (error) {
     const refundedBalance = await addRealBalance(userId, doc.amount);
@@ -459,15 +459,71 @@ export async function processB2cWithdrawalCallback(
   }
 
   const db = await getDb();
-  await db.collection(COLLECTION).updateOne(filter, {
-    $set: {
-      mpesaResultCode: result.ResultCode ?? null,
-      mpesaResultDesc: result.ResultDesc ?? null,
-      mpesaTransactionId: result.TransactionID ?? null,
-    },
-  });
+  const doc = await db.collection<WithdrawalDocument>(COLLECTION).findOne(filter);
+  if (!doc) {
+    withdrawalLog("b2c-callback:unknown-withdrawal", { filter });
+    return;
+  }
 
-  withdrawalLog("b2c-callback:stored", { filter, resultCode: result.ResultCode ?? null });
+  const withdrawalId = doc._id.toHexString();
+  const userId = doc.userId.toHexString();
+  const resultCode = result.ResultCode ?? null;
+
+  // Idempotent: already settled a successful payout
+  if (doc.mpesaResultCode === 0 && doc.status === "approved") {
+    withdrawalLog("b2c-callback:already-success", { withdrawalId });
+    return;
+  }
+  // Already refunded after a failed payout
+  if (doc.status === "rejected" && doc.mpesaResultCode != null && doc.mpesaResultCode !== 0) {
+    withdrawalLog("b2c-callback:already-failed", { withdrawalId, resultCode: doc.mpesaResultCode });
+    return;
+  }
+
+  await db.collection(COLLECTION).updateOne(
+    { _id: doc._id },
+    {
+      $set: {
+        mpesaResultCode: resultCode,
+        mpesaResultDesc: result.ResultDesc ?? null,
+        mpesaTransactionId: result.TransactionID ?? null,
+        ...(result.ConversationID ? { mpesaConversationId: result.ConversationID } : {}),
+      },
+    },
+  );
+
+  withdrawalLog("b2c-callback:stored", { withdrawalId, filter, resultCode });
+
+  if (resultCode === 0) {
+    const processedAt = Date.now();
+    if (doc.status !== "approved") {
+      await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
+    }
+    withdrawalLog("b2c-callback:payout-success", {
+      withdrawalId,
+      transactionId: result.TransactionID ?? null,
+    });
+    return;
+  }
+
+  if (resultCode == null) {
+    withdrawalLog("b2c-callback:no-result-code", { withdrawalId, timedOut: Boolean(options?.timedOut) });
+    return;
+  }
+
+  // Async B2C failure (e.g. 2001 invalid initiator / "Wrong PIN") — refund deducted balance.
+  if (doc.status === "approved" || doc.status === "pending") {
+    const refundedBalance = await addRealBalance(userId, doc.amount);
+    const processedAt = Date.now();
+    await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
+    withdrawalLog("b2c-callback:payout-failed-refunded", {
+      withdrawalId,
+      resultCode,
+      resultDesc: result.ResultDesc ?? null,
+      amountUsd: doc.amount,
+      refundedBalance,
+    });
+  }
 }
 
 async function updateWithdrawalTransactionStatus(

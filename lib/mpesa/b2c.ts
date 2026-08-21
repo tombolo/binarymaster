@@ -64,7 +64,8 @@ async function postB2cPayment(
   baseUrl: string,
   reqId?: string,
 ): Promise<{ response: Response; data: B2cApiResponse; rawText: string; durationMs: number }> {
-  const url = `${baseUrl}/mpesa/b2c/v3/paymentrequest`;
+  // Production apps are provisioned on v1 (Daraja Go Live email lists /mpesa/b2c/v1/paymentrequest).
+  const url = `${baseUrl}/mpesa/b2c/v1/paymentrequest`;
   const started = Date.now();
 
   logB2cPayload(payload, reqId);

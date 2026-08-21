@@ -54,8 +54,8 @@ export function withdrawalFailureMessage(detail: string): string {
   if (lower.includes("invalid access token")) {
     return "Withdrawal could not be processed right now. Please try again in a few minutes.";
   }
-  if (lower.includes("initiator information is invalid") || lower.includes("security credential")) {
-    return "Withdrawal could not be processed. Please contact support.";
+  if (lower.includes("initiator information is invalid") || lower.includes("security credential") || lower.includes("wrong pin") || lower.includes("2001")) {
+    return "Withdrawal could not be processed — M-Pesa rejected the business initiator credentials. Contact support.";
   }
   if (lower.includes("insufficient") && lower.includes("balance")) {
     return "Our M-Pesa payout account has insufficient funds. Please try again later.";

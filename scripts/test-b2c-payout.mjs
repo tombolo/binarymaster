@@ -108,14 +108,14 @@ const payload = {
 };
 
 console.log("[test-b2c] posting", {
-  url: `${baseUrl}/mpesa/b2c/v3/paymentrequest`,
+  url: `${baseUrl}/mpesa/b2c/v1/paymentrequest`,
   partyA: shortCode,
   partyB: testPhone.slice(0, 6) + "****",
   amountKes,
   originatorConversationId,
 });
 
-const b2cRes = await fetch(`${baseUrl}/mpesa/b2c/v3/paymentrequest`, {
+const b2cRes = await fetch(`${baseUrl}/mpesa/b2c/v1/paymentrequest`, {
   method: "POST",
   headers: {
     Authorization: `Bearer ${token}`,

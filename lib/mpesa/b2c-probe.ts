@@ -16,7 +16,7 @@ export type B2cProbeResult = {
 export async function probeB2cApiAccess(reqId?: string): Promise<B2cProbeResult> {
   const base = getMpesaConfig();
   const b2c = getMpesaB2cConfig();
-  const endpoint = `${base.baseUrl}/mpesa/b2c/v3/paymentrequest`;
+  const endpoint = `${base.baseUrl}/mpesa/b2c/v1/paymentrequest`;
 
   mpesaLog(
     "b2c-probe:start",
