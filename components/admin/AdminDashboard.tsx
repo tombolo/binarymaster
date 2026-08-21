@@ -440,6 +440,25 @@ export function AdminDashboard() {
   }
 
   const headerLoading = statsLoading || listLoading;
+  const [nowLabel, setNowLabel] = useState(() =>
+    new Date().toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }),
+  );
+
+  useEffect(() => {
+    const tick = () => {
+      setNowLabel(
+        new Date().toLocaleString(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }),
+      );
+    };
+    const id = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   return (
     <>
@@ -452,13 +471,19 @@ export function AdminDashboard() {
 
       <main className="admin-page">
         <section className="admin-hero">
-          <p className="admin-hero-eyebrow">CRYPTONIC HUB · Back office</p>
-          <h1>
-            <em>Admin</em> dashboard
-          </h1>
-          <p className="admin-hero-sub">
-            Monitor M-Pesa deposits, approve withdrawals, and track user balances — all in one place.
-          </p>
+          <div className="admin-hero-copy">
+            <p className="admin-hero-eyebrow">Operations console</p>
+            <h1>
+              <em>Admin</em> dashboard
+            </h1>
+            <p className="admin-hero-sub">
+              Monitor M-Pesa deposits, approve withdrawals, and track user balances in real time.
+            </p>
+          </div>
+          <div className="admin-hero-meta">
+            <span className="admin-hero-meta-label">Local time</span>
+            <span className="admin-hero-meta-value">{nowLabel}</span>
+          </div>
         </section>
 
         {error && <div className="admin-error">{error}</div>}
@@ -467,35 +492,61 @@ export function AdminDashboard() {
         {stats && (
           <section className="admin-stats" aria-label="Overview statistics">
             <article className="admin-stat-card">
-              <span className="admin-stat-icon" aria-hidden>
-                👥
-              </span>
-              <span className="admin-stat-label">Registered users</span>
+              <div className="admin-stat-top">
+                <span className="admin-stat-label">Registered users</span>
+                <span className="admin-stat-icon" aria-hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </span>
+              </div>
               <strong className="admin-stat-value">{stats.totalUsers}</strong>
             </article>
             <article className="admin-stat-card">
-              <span className="admin-stat-icon" aria-hidden>
-                💰
-              </span>
-              <span className="admin-stat-label">Total deposited</span>
+              <div className="admin-stat-top">
+                <span className="admin-stat-label">Total deposited</span>
+                <span className="admin-stat-icon" aria-hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                  </svg>
+                </span>
+              </div>
               <strong className="admin-stat-value">{formatUsd(stats.totalRealBalanceUsd)}</strong>
               <span className="admin-stat-meta">Completed M-Pesa deposits only</span>
             </article>
             <article className="admin-stat-card">
-              <span className="admin-stat-icon" aria-hidden>
-                ✅
-              </span>
-              <span className="admin-stat-label">Completed deposits</span>
+              <div className="admin-stat-top">
+                <span className="admin-stat-label">Completed deposits</span>
+                <span className="admin-stat-icon" aria-hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <path d="M22 4 12 14.01l-3-3" />
+                  </svg>
+                </span>
+              </div>
               <strong className="admin-stat-value">{stats.depositsCompleted}</strong>
               <span className="admin-stat-meta">
                 {formatKes(stats.totalDepositedKes)} · {formatUsd(stats.totalDepositedUsd)}
               </span>
             </article>
-            <article className="admin-stat-card">
-              <span className="admin-stat-icon" aria-hidden>
-                ⏳
-              </span>
-              <span className="admin-stat-label">Pending withdrawals</span>
+            <article
+              className={
+                stats.withdrawalsPending > 0
+                  ? "admin-stat-card admin-stat-card--alert"
+                  : "admin-stat-card"
+              }
+            >
+              <div className="admin-stat-top">
+                <span className="admin-stat-label">Pending withdrawals</span>
+                <span className="admin-stat-icon" aria-hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 6v6l4 2" />
+                  </svg>
+                </span>
+              </div>
               <strong className="admin-stat-value">{stats.withdrawalsPending}</strong>
               <span className="admin-stat-meta">
                 {stats.withdrawalsApproved} approved · {stats.withdrawalsRejected} rejected
@@ -538,6 +589,7 @@ export function AdminDashboard() {
           <section className="admin-panel" aria-label="Deposits">
             <div className="admin-panel-head">
               <h2 className="admin-panel-title">M-Pesa deposits</h2>
+              <span className="admin-result-count">{depositTotal} total</span>
             </div>
             <AdminPanelToolbar
               search={depositSearch}
@@ -642,6 +694,7 @@ export function AdminDashboard() {
           <section className="admin-panel" aria-label="Withdrawals">
             <div className="admin-panel-head">
               <h2 className="admin-panel-title">Withdrawal requests</h2>
+              <span className="admin-result-count">{withdrawalTotal} total</span>
             </div>
             <AdminPanelToolbar
               search={withdrawalSearch}
@@ -782,6 +835,7 @@ export function AdminDashboard() {
           <section className="admin-panel" aria-label="Users">
             <div className="admin-panel-head">
               <h2 className="admin-panel-title">User accounts</h2>
+              <span className="admin-result-count">{userTotal} total</span>
             </div>
             <AdminPanelToolbar
               search={userSearch}
@@ -847,7 +901,8 @@ export function AdminDashboard() {
       </main>
 
       <footer className="admin-footer">
-        <Link href="/">← Back to CRYPTONIC HUB home</Link>
+        <Link href="/">← Back to CRYPTONIC HUB</Link>
+        <p className="admin-footer-note">Restricted access · Live ops</p>
       </footer>
     </>
   );

@@ -16,17 +16,17 @@ export function AdminHeader({ onRefresh, onLogout, loading, loggingOut }: AdminH
     <header className="admin-topbar">
       <div className="admin-topbar-inner">
         <Link href="/" className="admin-logo">
-          <LogoMark size={40} className="logo-mark" />
+          <LogoMark size={36} className="logo-mark" />
           <div className="admin-logo-text">
             <LogoText />
-            <span className="admin-logo-tag">Admin</span>
+            <span className="admin-logo-tag">Admin console</span>
           </div>
         </Link>
 
         <div className="admin-topbar-meta">
           <span className="admin-ops-badge">
             <span className="admin-ops-dot" aria-hidden />
-            <span className="admin-ops-label">Operations</span>
+            <span className="admin-ops-label">Live</span>
           </span>
         </div>
 

@@ -3,8 +3,16 @@ import { isWinningDigit } from "@/lib/deriv/contracts";
 import { getLastDigit } from "@/lib/deriv/digits";
 import type { ClosedPosition, Position } from "@/lib/trade/portfolio";
 
-/** Maximum wins in a row before the next trade is forced to lose. */
-export const MAX_CONSECUTIVE_WINS = 2;
+/**
+ * House edge: keep user win rate very low.
+ * - At most 1 win in a row.
+ * - After any win, the next LOSS_COOLDOWN trades are forced losses
+ *   (so users typically lose on the 2nd or 3rd trade after a win).
+ */
+export const MAX_CONSECUTIVE_WINS = 1;
+
+/** Forced losing trades after each win before another win is allowed. */
+export const LOSS_COOLDOWN = 2;
 
 function belongsToAccount(position: ClosedPosition, accountType: AccountType): boolean {
   return !position.accountType || position.accountType === accountType;
@@ -27,6 +35,32 @@ export function countConsecutiveWins(
   }
 
   return count;
+}
+
+/**
+ * Trades still required to lose after the most recent win.
+ * Scans newest-first: if a win appears before `LOSS_COOLDOWN` losses, return remaining cooldown.
+ */
+export function remainingLossCooldown(
+  closedNewestFirst: readonly ClosedPosition[],
+  accountType: AccountType,
+): number {
+  let lossesSinceWin = 0;
+
+  for (const position of closedNewestFirst) {
+    if (!belongsToAccount(position, accountType)) continue;
+
+    if (position.profit > 0) {
+      return Math.max(0, LOSS_COOLDOWN - lossesSinceWin);
+    }
+
+    lossesSinceWin += 1;
+    if (lossesSinceWin >= LOSS_COOLDOWN) {
+      return 0;
+    }
+  }
+
+  return 0;
 }
 
 function setLastDigit(price: number, digit: number): number {
@@ -101,11 +135,13 @@ export function settlePositionsWithWinCap(
   );
 
   let streak = countConsecutiveWins(existingClosed, accountType);
+  let cooldown = remainingLossCooldown(existingClosed, accountType);
   const closedAt = Date.now();
   const results: ClosedPosition[] = [];
 
   for (const position of ordered) {
-    const forceLoss = !alwaysWin && streak >= MAX_CONSECUTIVE_WINS;
+    const forceLoss =
+      !alwaysWin && (streak >= MAX_CONSECUTIVE_WINS || cooldown > 0);
     const closed = resolvePositionWithWinCap(position, exitPrice, {
       forceLoss,
       forceWin: alwaysWin,
@@ -113,7 +149,14 @@ export function settlePositionsWithWinCap(
       closedAt,
     });
     results.push(closed);
-    streak = closed.profit > 0 ? streak + 1 : 0;
+
+    if (closed.profit > 0) {
+      streak += 1;
+      cooldown = LOSS_COOLDOWN;
+    } else {
+      streak = 0;
+      cooldown = Math.max(0, cooldown - 1);
+    }
   }
 
   return results;
