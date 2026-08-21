@@ -5,12 +5,10 @@ export function Hero() {
   return (
     <section id="top" className="hero">
       <div className="hero-glow" aria-hidden />
+      <div className="hero-grid" aria-hidden />
 
       <div className="hero-inner">
-        <div className="hero-badge">
-          <span className="hero-badge-icon" aria-hidden>⚡</span>
-          Crypto trading hub · 1M+ active traders
-        </div>
+        <p className="hero-eyebrow">Crypto trading command center</p>
 
         <h1 className="hero-title">
           <span className="hero-title-line">Welcome to</span>
@@ -18,25 +16,23 @@ export function Hero() {
         </h1>
 
         <p className="hero-sub">
-          Your all-in-one trading command center — lightning execution, live digit analytics, and
-          seamless M-Pesa deposits. Start with as little as <strong>$5</strong>.
+          Lightning execution, live digit analytics, and seamless M-Pesa deposits. Start with as
+          little as <strong>$5</strong>.
         </p>
 
         <div className="hero-actions">
           <Link href="/signup" className="btn-hero">
-            Get Started — It&apos;s Free
+            Get Started
             <span aria-hidden>→</span>
           </Link>
-          <Link href="/signup" className="btn-ghost">
-            <span className="btn-play-icon" aria-hidden>▶</span>
-            Try Demo
+          <Link href="/login" className="btn-ghost">
+            Log in
           </Link>
         </div>
 
         <div className="hero-pills">
           {HERO_PILLS.map((pill) => (
             <span key={pill.label} className="hero-pill">
-              <span aria-hidden>{pill.icon}</span>
               {pill.label}
             </span>
           ))}

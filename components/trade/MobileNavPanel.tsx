@@ -133,7 +133,10 @@ export function MobileNavPanel({
         <button type="button" className="dash-mobile-nav-close" aria-label="Close menu" onClick={onClose}>
           ×
         </button>
-        <strong className="dash-mobile-nav-title">Menu</strong>
+        <div className="dash-mobile-nav-brand">
+          <LogoMark size={28} />
+          <strong className="dash-mobile-nav-title">CRYPTONIC HUB</strong>
+        </div>
         <span className="dash-mobile-nav-locale">EN</span>
       </div>
 

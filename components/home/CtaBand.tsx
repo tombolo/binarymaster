@@ -11,10 +11,10 @@ export function CtaBand() {
           </p>
           <div className="cta-actions">
             <Link href="/signup" className="cta-btn-primary">
-              Create Free Account <span aria-hidden>→</span>
+              Get Started <span aria-hidden>→</span>
             </Link>
-            <Link href="/signup" className="cta-btn-secondary">
-              Try Demo
+            <Link href="/login" className="cta-btn-secondary">
+              Log in
             </Link>
           </div>
         </div>

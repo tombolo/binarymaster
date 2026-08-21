@@ -6,6 +6,12 @@ import { createPortal } from "react-dom";
 import { LogoMark, LogoText } from "./Logo";
 import { ScrollLink } from "./ScrollLink";
 
+const NAV_LINKS = [
+  { href: "#platform", label: "Platform" },
+  { href: "#how-it-works", label: "How it works" },
+  { href: "#stats", label: "Why us" },
+] as const;
+
 export function Nav() {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -31,26 +37,51 @@ export function Nav() {
 
   const closeMenu = () => setOpen(false);
 
-  const actions = (
-    <div className="nav-actions">
-      <Link href="/login" className="nav-link-login" onClick={closeMenu}>
-        Log in
-      </Link>
-      <Link href="/signup" className="btn-primary" onClick={closeMenu}>
-        Get Started
-      </Link>
-    </div>
-  );
-
   const mobileDrawer = (
     <>
-      <div
+      <aside
         id="nav-menu"
         className={`nav-drawer${open ? " is-open" : ""}`}
         aria-hidden={!open}
+        aria-label="Site menu"
       >
-        {actions}
-      </div>
+        <div className="nav-drawer-head">
+          <Link href="/" className="nav-drawer-brand" onClick={closeMenu}>
+            <LogoMark size={36} />
+            <LogoText />
+          </Link>
+          <button
+            type="button"
+            className="nav-drawer-close"
+            aria-label="Close menu"
+            onClick={closeMenu}
+          >
+            ×
+          </button>
+        </div>
+
+        <nav className="nav-drawer-links">
+          {NAV_LINKS.map((link) => (
+            <ScrollLink
+              key={link.href}
+              href={link.href}
+              className="nav-drawer-link"
+              onClick={closeMenu}
+            >
+              {link.label}
+            </ScrollLink>
+          ))}
+        </nav>
+
+        <div className="nav-drawer-actions">
+          <Link href="/login" className="nav-drawer-login" onClick={closeMenu}>
+            Log in
+          </Link>
+          <Link href="/signup" className="btn-primary nav-drawer-cta" onClick={closeMenu}>
+            Get Started
+          </Link>
+        </div>
+      </aside>
       <button
         type="button"
         className={`nav-backdrop${open ? " is-visible" : ""}`}
@@ -65,11 +96,26 @@ export function Nav() {
     <>
       <nav className={`site-nav${open ? " nav-is-open" : ""}`}>
         <ScrollLink href="#top" className="nav-brand" onClick={closeMenu}>
-          <LogoMark />
+          <LogoMark size={36} />
           <LogoText />
         </ScrollLink>
 
-        <div className="nav-actions nav-actions--desktop">{actions}</div>
+        <div className="nav-links nav-links--desktop">
+          {NAV_LINKS.map((link) => (
+            <ScrollLink key={link.href} href={link.href} className="nav-link">
+              {link.label}
+            </ScrollLink>
+          ))}
+        </div>
+
+        <div className="nav-actions nav-actions--desktop">
+          <Link href="/login" className="nav-link-login">
+            Log in
+          </Link>
+          <Link href="/signup" className="btn-primary">
+            Get Started
+          </Link>
+        </div>
 
         <button
           type="button"

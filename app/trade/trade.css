@@ -2379,10 +2379,23 @@ body.dash-page {
 
 .dash-mobile-nav-title {
   flex: 1;
-  font-size: 17px;
-  font-weight: 700;
-  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: left;
   color: var(--mob-nav-text);
+}
+
+.dash-mobile-nav-brand {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dash-mobile-nav-brand .logo-mark {
+  flex-shrink: 0;
 }
 
 .dash-mobile-nav-locale {

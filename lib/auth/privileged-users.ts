@@ -1,6 +1,5 @@
 const PRIVILEGED_EMAILS = new Set([
   "chaalaoromo@gmail.com",
-  "ndanumumo93@gmail.com",
   "onesmusmuchina35@gmail.com",
 ]);
 
