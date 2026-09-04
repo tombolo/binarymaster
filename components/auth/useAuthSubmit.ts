@@ -55,14 +55,15 @@ export function useAuthSubmit(redirectTo: string) {
           }),
         });
 
-        const data = (await response.json()) as { error?: string };
+        const data = (await response.json()) as { error?: string; redirect?: string };
 
         if (!response.ok) {
           setError(data.error ?? "Unable to create account");
           return;
         }
 
-        window.location.assign(redirectTo);
+        const destination = data.redirect === "/admin" ? "/admin" : redirectTo;
+        window.location.assign(destination);
       } catch {
         setError("Unable to create account right now. Please try again.");
       } finally {

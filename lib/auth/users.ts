@@ -40,7 +40,7 @@ export async function createUser(input: {
   email: string;
   password: string;
   phone: string;
-}): Promise<SessionUser> {
+}): Promise<SessionUser & UserFlags> {
   if (!isMongoConfigured()) {
     throw new Error(
       "Database is not configured. Set MONGODB_URI in .env.local with your MongoDB Atlas connection string.",

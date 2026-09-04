@@ -42,6 +42,24 @@ function toSessionUser(doc: UserDocument): SessionUser {
   };
 }
 
+function isBootstrapAdminEmail(email: string) {
+  const bootstrap = getAdminEmail();
+  return Boolean(bootstrap && normalizeEmail(email) === bootstrap);
+}
+
+/** Promote ADMIN_EMAIL user if present. Safe to call on every login/signup. */
+export async function ensureBootstrapAdmin(email?: string) {
+  const bootstrapEmail = getAdminEmail();
+  if (!bootstrapEmail) return;
+  if (email && normalizeEmail(email) !== bootstrapEmail) return;
+
+  const db = await getDb();
+  await db.collection<UserDocument>(USERS_COLLECTION).updateOne(
+    { email: bootstrapEmail, isAdmin: { $ne: true } },
+    { $set: { isAdmin: true } },
+  );
+}
+
 export async function findUserByEmail(email: string) {
   const db = await getDb();
   return db.collection<UserDocument>(USERS_COLLECTION).findOne({
@@ -109,7 +127,10 @@ export async function authenticateMongoUser(
 ): Promise<(SessionUser & UserFlags) | null> {
   if (!isMongoConfigured()) return null;
 
-  const doc = await findUserByEmail(email);
+  const normalized = normalizeEmail(email);
+  await ensureBootstrapAdmin(normalized);
+
+  const doc = await findUserByEmail(normalized);
   if (!doc || !verifyPassword(password, doc.passwordHash)) {
     return null;
   }
@@ -125,7 +146,7 @@ export async function createMongoUser(input: {
   email: string;
   password: string;
   phone: string;
-}): Promise<SessionUser> {
+}): Promise<SessionUser & UserFlags> {
   const name = input.name.trim();
   const email = normalizeEmail(input.email);
   const password = input.password;
@@ -149,6 +170,7 @@ export async function createMongoUser(input: {
     throw new Error("An account with this email already exists");
   }
 
+  const isAdmin = isBootstrapAdminEmail(email);
   const db = await getDb();
   const result = await db.collection<UserDocument>(USERS_COLLECTION).insertOne({
     email,
@@ -157,6 +179,7 @@ export async function createMongoUser(input: {
     passwordHash: hashPassword(password),
     demoBalance: DEMO_STARTING_BALANCE,
     realBalance: REAL_STARTING_BALANCE,
+    ...(isAdmin ? { isAdmin: true } : {}),
     createdAt: new Date(),
   });
 
@@ -164,6 +187,8 @@ export async function createMongoUser(input: {
     id: result.insertedId.toString(),
     email,
     name,
+    isAdmin,
+    alwaysWin: false,
   };
 }
 
@@ -178,13 +203,7 @@ async function bootstrapUserFlags() {
     );
   }
 
-  const bootstrapEmail = getAdminEmail();
-  if (bootstrapEmail) {
-    await users.updateOne(
-      { email: bootstrapEmail, isAdmin: { $ne: true } },
-      { $set: { isAdmin: true } },
-    );
-  }
+  await ensureBootstrapAdmin();
 }
 
 export async function ensureUserIndexes() {
