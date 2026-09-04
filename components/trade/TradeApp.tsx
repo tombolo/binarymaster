@@ -53,6 +53,7 @@ const TRADE_DIRECTION_LABELS: Record<Position["direction"], string> = {
 
 type TradeAppProps = {
   user: SessionUser;
+  alwaysWin?: boolean;
   initialTheme?: DashTheme;
 };
 
@@ -61,7 +62,7 @@ function userInitial(user: SessionUser) {
   return source.charAt(0).toUpperCase();
 }
 
-export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
+export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: TradeAppProps) {
   const [sideTab, setSideTab] = useState<SideTab>("open");
   const [tradeMode, setTradeMode] = useState<TradeMode>("auto");
   const [tradeType, setTradeType] = useState<TradeType>("even-odd");
@@ -88,7 +89,7 @@ export function TradeApp({ user, initialTheme = "dark" }: TradeAppProps) {
   const scheduleNextAutoTradeRef = useRef<(direction: Position["direction"]) => void | null>(null);
 
   const ui = useTradeUi(initialTheme);
-  const portfolio = useTradingPortfolio(user.email);
+  const portfolio = useTradingPortfolio(alwaysWin);
   const [mpesaConfigured, setMpesaConfigured] = useState(false);
   const [mpesaEnv, setMpesaEnv] = useState<"sandbox" | "production">("production");
   const [mpesaKesPerUsd, setMpesaKesPerUsd] = useState(130);

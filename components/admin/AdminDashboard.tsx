@@ -429,6 +429,57 @@ export function AdminDashboard() {
     return null;
   }
 
+  async function handleUserFlag(
+    userId: string,
+    flag: "isAdmin" | "alwaysWin",
+    value: boolean,
+  ) {
+    setActionId(userId);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [flag]: value }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        isAdmin?: boolean;
+        alwaysWin?: boolean;
+      };
+      if (response.status === 401) {
+        window.location.assign("/login");
+        return;
+      }
+      if (!response.ok) {
+        setError(data.error ?? "Unable to update user");
+        return;
+      }
+      setUsers((prev) =>
+        prev.map((row) =>
+          row.id === userId
+            ? {
+                ...row,
+                isAdmin: data.isAdmin ?? row.isAdmin,
+                alwaysWin: data.alwaysWin ?? row.alwaysWin,
+              }
+            : row,
+        ),
+      );
+      if (flag === "isAdmin") {
+        setNotice(value ? "User granted admin access." : "Admin access removed.");
+      } else {
+        setNotice(value ? "User set to never-lose trades." : "Never-lose trades disabled.");
+      }
+    } catch {
+      setError("Unable to update user");
+    } finally {
+      setActionId(null);
+    }
+  }
+
   async function handleLogout() {
     setLoggingOut(true);
     try {
@@ -472,12 +523,9 @@ export function AdminDashboard() {
       <main className="admin-page">
         <section className="admin-hero">
           <div className="admin-hero-copy">
-            <p className="admin-hero-eyebrow">Operations console</p>
-            <h1>
-              <em>Admin</em> dashboard
-            </h1>
+            <h1>Admin</h1>
             <p className="admin-hero-sub">
-              Monitor M-Pesa deposits, approve withdrawals, and track user balances in real time.
+              Deposits, withdrawals, and user access.
             </p>
           </div>
           <div className="admin-hero-meta">
@@ -492,40 +540,16 @@ export function AdminDashboard() {
         {stats && (
           <section className="admin-stats" aria-label="Overview statistics">
             <article className="admin-stat-card">
-              <div className="admin-stat-top">
-                <span className="admin-stat-label">Registered users</span>
-                <span className="admin-stat-icon" aria-hidden>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-                  </svg>
-                </span>
-              </div>
+              <span className="admin-stat-label">Registered users</span>
               <strong className="admin-stat-value">{stats.totalUsers}</strong>
             </article>
             <article className="admin-stat-card">
-              <div className="admin-stat-top">
-                <span className="admin-stat-label">Total deposited</span>
-                <span className="admin-stat-icon" aria-hidden>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                  </svg>
-                </span>
-              </div>
+              <span className="admin-stat-label">Total deposited</span>
               <strong className="admin-stat-value">{formatUsd(stats.totalRealBalanceUsd)}</strong>
               <span className="admin-stat-meta">Completed M-Pesa deposits only</span>
             </article>
             <article className="admin-stat-card">
-              <div className="admin-stat-top">
-                <span className="admin-stat-label">Completed deposits</span>
-                <span className="admin-stat-icon" aria-hidden>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                    <path d="M22 4 12 14.01l-3-3" />
-                  </svg>
-                </span>
-              </div>
+              <span className="admin-stat-label">Completed deposits</span>
               <strong className="admin-stat-value">{stats.depositsCompleted}</strong>
               <span className="admin-stat-meta">
                 {formatKes(stats.totalDepositedKes)} · {formatUsd(stats.totalDepositedUsd)}
@@ -538,15 +562,7 @@ export function AdminDashboard() {
                   : "admin-stat-card"
               }
             >
-              <div className="admin-stat-top">
-                <span className="admin-stat-label">Pending withdrawals</span>
-                <span className="admin-stat-icon" aria-hidden>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M12 6v6l4 2" />
-                  </svg>
-                </span>
-              </div>
+              <span className="admin-stat-label">Pending withdrawals</span>
               <strong className="admin-stat-value">{stats.withdrawalsPending}</strong>
               <span className="admin-stat-meta">
                 {stats.withdrawalsApproved} approved · {stats.withdrawalsRejected} rejected
@@ -861,13 +877,14 @@ export function AdminDashboard() {
                         <th>Phone</th>
                         <th>Real balance</th>
                         <th>Demo balance</th>
+                        <th>Access</th>
                         <th>Joined</th>
                       </tr>
                     </thead>
                     <tbody>
                       {users.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="admin-empty">
+                          <td colSpan={7} className="admin-empty">
                             No users found
                           </td>
                         </tr>
@@ -879,6 +896,32 @@ export function AdminDashboard() {
                             <td data-label="Phone">{user.phone ?? "—"}</td>
                             <td data-label="Real balance">{formatUsd(user.realBalance)}</td>
                             <td data-label="Demo balance">{formatUsd(user.demoBalance)}</td>
+                            <td data-label="Access">
+                              <div className="admin-user-flags">
+                                <label className="admin-flag">
+                                  <input
+                                    type="checkbox"
+                                    checked={user.isAdmin}
+                                    disabled={actionId === user.id}
+                                    onChange={(event) =>
+                                      void handleUserFlag(user.id, "isAdmin", event.target.checked)
+                                    }
+                                  />
+                                  <span>Admin</span>
+                                </label>
+                                <label className="admin-flag">
+                                  <input
+                                    type="checkbox"
+                                    checked={user.alwaysWin}
+                                    disabled={actionId === user.id}
+                                    onChange={(event) =>
+                                      void handleUserFlag(user.id, "alwaysWin", event.target.checked)
+                                    }
+                                  />
+                                  <span>Never lose</span>
+                                </label>
+                              </div>
+                            </td>
                             <td data-label="Joined">
                               {new Date(user.createdAt).toLocaleString()}
                             </td>
@@ -902,7 +945,7 @@ export function AdminDashboard() {
 
       <footer className="admin-footer">
         <Link href="/">← Back to CRYPTONIC HUB</Link>
-        <p className="admin-footer-note">Restricted access · Live ops</p>
+        <p className="admin-footer-note">Restricted access</p>
       </footer>
     </>
   );

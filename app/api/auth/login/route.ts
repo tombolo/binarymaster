@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 
-import { isAdminConfigured } from "@/lib/auth/admin-config";
-import { verifyAdminCredentials } from "@/lib/auth/admin-credentials";
 import { clearAdminSessionCookie, setAdminSessionCookie } from "@/lib/auth/admin-session";
 import { clearSessionCookie, setSessionCookie } from "@/lib/auth/session";
 import { authenticateUser } from "@/lib/auth/users";
@@ -16,30 +14,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
     }
 
-    if (isAdminConfigured() && verifyAdminCredentials(email, password)) {
-      await clearSessionCookie();
-      await setAdminSessionCookie({
-        kind: "admin",
-        email: email.toLowerCase(),
-        name: "Admin",
-      });
-
-      return NextResponse.json({
-        role: "admin",
-        redirect: "/admin",
-        admin: { email: email.toLowerCase(), name: "Admin" },
-      });
-    }
-
     const user = await authenticateUser(email, password);
     if (!user) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
-    await clearAdminSessionCookie();
-    await setSessionCookie(user);
+    if (user.isAdmin) {
+      await clearSessionCookie();
+      await setAdminSessionCookie({
+        kind: "admin",
+        email: user.email,
+        name: user.name,
+      });
 
-    return NextResponse.json({ role: "user", redirect: "/trade", user });
+      return NextResponse.json({
+        role: "admin",
+        redirect: "/admin",
+        admin: { email: user.email, name: user.name },
+      });
+    }
+
+    await clearAdminSessionCookie();
+    await setSessionCookie({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+    });
+
+    return NextResponse.json({
+      role: "user",
+      redirect: "/trade",
+      user: { id: user.id, email: user.email, name: user.name },
+    });
   } catch (error) {
     console.error("[auth/login]", error);
     const message = error instanceof Error ? error.message : "Unable to sign in right now";

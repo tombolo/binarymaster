@@ -11,7 +11,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in with your CRYPTONIC HUB account. Traders open the platform; admins go to the dashboard."
+      subtitle="Sign in with your CRYPTONIC HUB account. Admins are redirected to the dashboard."
       badge="Live markets"
     >
       <Suspense fallback={<p className="auth-loading">Loading…</p>}>

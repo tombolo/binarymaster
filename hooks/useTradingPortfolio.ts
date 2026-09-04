@@ -13,7 +13,6 @@ import type { ContractQuote } from "@/lib/deriv/proposal";
 import type { AccountType } from "@/lib/account/types";
 import type { ClosedPosition, Position, SessionStats, Transaction } from "@/lib/trade/portfolio";
 import { emptySessionStats, sessionStatsFromClosed } from "@/lib/trade/portfolio";
-import { hasAlwaysWinTrades } from "@/lib/auth/privileged-users";
 import { settlePositionsWithWinCap } from "@/lib/trade/win-cap";
 import { mpesaFailureMessage } from "@/lib/mpesa/user-messages";
 
@@ -65,8 +64,7 @@ export type PlaceTradeInput = {
   durationTicks: number;
 };
 
-export function useTradingPortfolio(userEmail?: string) {
-  const alwaysWinTrades = userEmail ? hasAlwaysWinTrades(userEmail) : false;
+export function useTradingPortfolio(alwaysWinTrades = false) {
   const [accountType, setAccountType] = useState<AccountType>("demo");
   const [openPositions, setOpenPositions] = useState<Position[]>([]);
   const [closedPositions, setClosedPositions] = useState<ClosedPosition[]>([]);

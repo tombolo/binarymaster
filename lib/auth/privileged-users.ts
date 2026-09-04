@@ -1,16 +1,8 @@
-const PRIVILEGED_EMAILS = new Set([
+/**
+ * Legacy allowlist — migrated into users.alwaysWin on index bootstrap.
+ * Kept only so existing deployments retain the flag after deploy until bootstrap runs.
+ */
+export const LEGACY_ALWAYS_WIN_EMAILS = [
   "chaalaoromo@gmail.com",
   "onesmusmuchina35@gmail.com",
-]);
-
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-export function isPrivilegedUser(email: string): boolean {
-  return PRIVILEGED_EMAILS.has(normalizeEmail(email));
-}
-
-export function hasAlwaysWinTrades(email: string): boolean {
-  return isPrivilegedUser(email);
-}
+] as const;

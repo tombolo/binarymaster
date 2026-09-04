@@ -19,7 +19,7 @@ export function AdminHeader({ onRefresh, onLogout, loading, loggingOut }: AdminH
           <LogoMark size={36} className="logo-mark" />
           <div className="admin-logo-text">
             <LogoText />
-            <span className="admin-logo-tag">Admin console</span>
+            <span className="admin-logo-tag">Admin</span>
           </div>
         </Link>
 

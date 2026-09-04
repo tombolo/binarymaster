@@ -1,19 +1,11 @@
 import { NextResponse } from "next/server";
 
-import { isAdminConfigured } from "@/lib/auth/admin-config";
-import { verifyAdminCredentials } from "@/lib/auth/admin-credentials";
 import { setAdminSessionCookie } from "@/lib/auth/admin-session";
 import { clearSessionCookie } from "@/lib/auth/session";
+import { authenticateUser } from "@/lib/auth/users";
 
 export async function POST(request: Request) {
   try {
-    if (!isAdminConfigured()) {
-      return NextResponse.json(
-        { error: "Admin access is not configured. Set ADMIN_EMAIL and ADMIN_PASSWORD." },
-        { status: 503 },
-      );
-    }
-
     const body = (await request.json()) as { email?: string; password?: string };
     const email = body.email?.trim() ?? "";
     const password = body.password ?? "";
@@ -22,19 +14,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
     }
 
-    if (!verifyAdminCredentials(email, password)) {
+    const user = await authenticateUser(email, password);
+    if (!user || !user.isAdmin) {
       return NextResponse.json({ error: "Invalid admin credentials" }, { status: 401 });
     }
 
     await clearSessionCookie();
     await setAdminSessionCookie({
       kind: "admin",
-      email: email.trim().toLowerCase(),
-      name: "Admin",
+      email: user.email,
+      name: user.name,
     });
 
     return NextResponse.json({
-      admin: { email: email.trim().toLowerCase(), name: "Admin" },
+      admin: { email: user.email, name: user.name },
     });
   } catch (error) {
     console.error("[admin/login]", error);

@@ -32,6 +32,8 @@ export type AdminUserRow = {
   phone: string | null;
   realBalance: number;
   demoBalance: number;
+  isAdmin: boolean;
+  alwaysWin: boolean;
   createdAt: string;
 };
 
@@ -87,6 +89,8 @@ type UserDoc = {
   phone?: string;
   realBalance?: number;
   demoBalance?: number;
+  isAdmin?: boolean;
+  alwaysWin?: boolean;
   createdAt: Date;
 };
 
@@ -260,6 +264,8 @@ export async function listAdminUsers(options?: {
         phone: doc.phone ?? null,
         realBalance: Number(doc.realBalance) || 0,
         demoBalance: Number(doc.demoBalance) || 0,
+        isAdmin: Boolean(doc.isAdmin),
+        alwaysWin: Boolean(doc.alwaysWin),
         createdAt,
       },
     ];

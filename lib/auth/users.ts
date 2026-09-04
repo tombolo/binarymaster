@@ -3,6 +3,7 @@ import {
   authenticateMongoUser,
   createMongoUser,
   ensureUserIndexes,
+  type UserFlags,
 } from "@/lib/auth/mongo-users";
 import type { SessionUser } from "@/lib/auth/types";
 
@@ -23,7 +24,7 @@ function prepareDatabase() {
 export async function authenticateUser(
   email: string,
   password: string,
-): Promise<SessionUser | null> {
+): Promise<(SessionUser & UserFlags) | null> {
   if (!isMongoConfigured()) {
     throw new Error(
       "Database is not configured. Set MONGODB_URI in .env.local with your MongoDB Atlas connection string.",
