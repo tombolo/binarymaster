@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "CRYPTONIC HUB — Trade Smart",
+  title: "NAOPRO BINARY — Trade Smart",
   description:
     "Your crypto trading command center. Lightning execution, M-Pesa deposits, and up to 95% returns — start from $5.",
 };

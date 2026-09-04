@@ -3,14 +3,14 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { SignupForm } from "@/components/auth/SignupForm";
 
 export const metadata: Metadata = {
-  title: "Sign up | CRYPTONIC HUB",
+  title: "Sign up | NAOPRO BINARY",
 };
 
 export default function SignupPage() {
   return (
     <AuthShell
-      title="Join CRYPTONIC HUB"
-      subtitle="Create your account to access the CRYPTONIC HUB platform."
+      title="Join NAOPRO BINARY"
+      subtitle="Create your account to access the NAOPRO BINARY platform."
       badge="Early access"
     >
       <SignupForm />

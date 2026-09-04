@@ -944,7 +944,7 @@ export function AdminDashboard() {
       </main>
 
       <footer className="admin-footer">
-        <Link href="/">← Back to CRYPTONIC HUB</Link>
+        <Link href="/">← Back to NAOPRO BINARY</Link>
         <p className="admin-footer-note">Restricted access</p>
       </footer>
     </>

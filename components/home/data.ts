@@ -87,7 +87,7 @@ export const TESTIMONIALS = [
     name: "Alex M.",
     location: "USA",
     avatar: "AM",
-    text: "Switched from three other platforms. CRYPTONIC HUB is the fastest and most reliable by far.",
+    text: "Switched from three other platforms. NAOPRO BINARY is the fastest and most reliable by far.",
     stars: 5,
   },
   {

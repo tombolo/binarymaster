@@ -473,7 +473,7 @@ async function disburseWithdrawalViaMpesa(
       phone: normalizedPhone,
       amountKes: normalizedKes,
       withdrawalId,
-      remarks: `CRYPTONIC HUB withdrawal ${withdrawalId.slice(-8)}`,
+      remarks: `NAOPRO BINARY withdrawal ${withdrawalId.slice(-8)}`,
       reqId,
     });
 

@@ -7,7 +7,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { parseDashTheme, THEME_COOKIE } from "@/lib/trade/theme-preference";
 
 export const metadata: Metadata = {
-  title: "Account settings | CRYPTONIC HUB",
+  title: "Account settings | NAOPRO BINARY",
 };
 
 export default async function TradeSettingsPage() {

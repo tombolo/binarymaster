@@ -135,7 +135,7 @@ export function MobileNavPanel({
         </button>
         <div className="dash-mobile-nav-brand">
           <LogoMark size={28} />
-          <strong className="dash-mobile-nav-title">CRYPTONIC HUB</strong>
+          <strong className="dash-mobile-nav-title">NAOPRO BINARY</strong>
         </div>
         <span className="dash-mobile-nav-locale">EN</span>
       </div>
@@ -159,7 +159,7 @@ export function MobileNavPanel({
           <span className="dash-mobile-nav-icon dash-mobile-nav-icon--brand">
             <LogoMark size={16} />
           </span>
-          <span className="dash-mobile-nav-label">CRYPTONIC HUB</span>
+          <span className="dash-mobile-nav-label">NAOPRO BINARY</span>
         </button>
 
         <button

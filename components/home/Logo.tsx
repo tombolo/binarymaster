@@ -50,8 +50,8 @@ export function LogoMark({ size = 40, className = "logo-mark" }: LogoProps) {
 export function LogoText() {
   return (
     <span className="logo-text">
-      <span className="logo-text-primary">CRYPTONIC</span>
-      <span className="logo-text-accent">HUB</span>
+      <span className="logo-text-primary">NAOPRO</span>
+      <span className="logo-text-accent">BINARY</span>
     </span>
   );
 }
@@ -59,8 +59,8 @@ export function LogoText() {
 export function LogoWordmark({ className = "logo-wordmark" }: { className?: string }) {
   return (
     <span className={className}>
-      <span className="logo-text-primary">CRYPTONIC</span>{" "}
-      <span className="logo-text-accent">HUB</span>
+      <span className="logo-text-primary">NAOPRO</span>{" "}
+      <span className="logo-text-accent">BINARY</span>
     </span>
   );
 }

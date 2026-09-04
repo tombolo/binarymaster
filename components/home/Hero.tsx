@@ -12,7 +12,7 @@ export function Hero() {
 
         <h1 className="hero-title">
           <span className="hero-title-line">Welcome to</span>
-          <span className="hero-title-brand">CRYPTONIC HUB</span>
+          <span className="hero-title-brand">NAOPRO BINARY</span>
         </h1>
 
         <p className="hero-sub">
