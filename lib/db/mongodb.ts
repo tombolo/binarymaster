@@ -55,6 +55,9 @@ export async function getMongoClient(): Promise<MongoClient> {
 
 export async function getDb(): Promise<Db> {
   const client = await getMongoClient();
-  const dbName = process.env.MONGODB_DB_NAME?.trim() || "naopro";
+  const configured = process.env.MONGODB_DB_NAME?.trim();
+  // This app must not share the legacy "passtrades" database.
+  const dbName =
+    !configured || configured.toLowerCase() === "passtrades" ? "naopro" : configured;
   return client.db(dbName);
 }
