@@ -4,18 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/home/Logo";
+import type { UserProfile } from "@/lib/auth/profile";
 import type { SessionUser } from "@/lib/auth/types";
 import { formatMpesaPhoneDisplay } from "@/lib/mpesa/phone";
 import type { DashTheme } from "@/lib/trade/theme-preference";
-
-type UserProfile = {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  emailVerified: boolean;
-  createdAt: string | null;
-};
 
 type AccountSettingsProps = {
   user: SessionUser;
