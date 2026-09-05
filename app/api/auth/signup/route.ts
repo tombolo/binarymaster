@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 
-import { isSoleAdminEmail } from "@/lib/auth/admin-access";
 import { clearAdminSessionCookie, setAdminSessionCookie } from "@/lib/auth/admin-session";
 import { clearSessionCookie, setSessionCookie } from "@/lib/auth/session";
 import { createUser } from "@/lib/auth/users";
@@ -28,7 +27,7 @@ export async function POST(request: Request) {
 
     const user = await createUser({ name, email, password, phone });
 
-    if (isSoleAdminEmail(user.email)) {
+    if (user.isAdmin) {
       await clearSessionCookie();
       await setAdminSessionCookie({
         kind: "admin",

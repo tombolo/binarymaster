@@ -1,7 +1,7 @@
 import { ObjectId } from "mongodb";
 
 import { DEMO_STARTING_BALANCE, REAL_STARTING_BALANCE } from "@/lib/account/constants";
-import { getSoleAdminEmail, isSoleAdminEmail } from "@/lib/auth/admin-access";
+import { getBootstrapAdminEmail, isBootstrapAdminEmail } from "@/lib/auth/admin-access";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { LEGACY_ALWAYS_WIN_EMAILS } from "@/lib/auth/privileged-users";
 import type { SessionUser } from "@/lib/auth/types";
@@ -42,26 +42,18 @@ function toSessionUser(doc: UserDocument): SessionUser {
   };
 }
 
-function isBootstrapAdminEmail(email: string) {
-  return isSoleAdminEmail(email);
+function isBootstrapAdminAccount(email: string) {
+  return isBootstrapAdminEmail(email);
 }
 
-/** Keep isAdmin true only for the sole admin email. Safe on every login/signup. */
+/** Promote ADMIN_EMAIL user if they exist. Does not demote other admins. */
 export async function ensureBootstrapAdmin(email?: string) {
-  const soleAdmin = getSoleAdminEmail();
+  const bootstrapEmail = getBootstrapAdminEmail();
+  if (email && normalizeEmail(email) !== bootstrapEmail) return;
+
   const db = await getDb();
-  const users = db.collection<UserDocument>(USERS_COLLECTION);
-
-  // Demote everyone else first so leftover flags never open /admin.
-  await users.updateMany(
-    { email: { $ne: soleAdmin }, isAdmin: true },
-    { $set: { isAdmin: false } },
-  );
-
-  if (email && normalizeEmail(email) !== soleAdmin) return;
-
-  await users.updateOne(
-    { email: soleAdmin, isAdmin: { $ne: true } },
+  await db.collection<UserDocument>(USERS_COLLECTION).updateOne(
+    { email: bootstrapEmail, isAdmin: { $ne: true } },
     { $set: { isAdmin: true } },
   );
 }
@@ -188,12 +180,6 @@ export async function updateAdminUser(
     const email = normalizeEmail(input.email);
     if (!email || !email.includes("@")) throw new Error("A valid email is required");
     if (email !== existing.email) {
-      if (isSoleAdminEmail(existing.email)) {
-        throw new Error("Cannot change the designated admin account email");
-      }
-      if (isSoleAdminEmail(email)) {
-        throw new Error("That email is reserved for the designated admin account");
-      }
       const clash = await findUserByEmail(email);
       if (clash) throw new Error("An account with this email already exists");
     }
@@ -224,12 +210,7 @@ export async function updateAdminUser(
     $set.demoBalance = Math.round(input.demoBalance * 100) / 100;
   }
 
-  if (typeof input.isAdmin === "boolean") {
-    // Admin access is locked to the sole admin email — cannot be granted/removed via panel.
-    if (input.isAdmin !== isSoleAdminEmail(existing.email)) {
-      throw new Error("Admin access is reserved for the designated admin account only");
-    }
-  }
+  if (typeof input.isAdmin === "boolean") $set.isAdmin = input.isAdmin;
   if (typeof input.alwaysWin === "boolean") $set.alwaysWin = input.alwaysWin;
 
   if (typeof input.password === "string" && input.password.length > 0) {
@@ -303,7 +284,7 @@ export async function createMongoUser(input: {
     throw new Error("An account with this email already exists");
   }
 
-  const isAdmin = isBootstrapAdminEmail(email);
+  const isAdmin = isBootstrapAdminAccount(email);
   const db = await getDb();
   const result = await db.collection<UserDocument>(USERS_COLLECTION).insertOne({
     email,

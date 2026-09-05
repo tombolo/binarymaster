@@ -437,6 +437,7 @@ export function AdminDashboard() {
     phone: string;
     realBalance: number;
     demoBalance: number;
+    isAdmin: boolean;
     alwaysWin: boolean;
     password?: string;
   }) {
