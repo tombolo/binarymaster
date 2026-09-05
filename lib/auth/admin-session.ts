@@ -29,4 +29,6 @@ export async function setAdminSessionCookie(user: AdminSessionUser) {
 export async function clearAdminSessionCookie() {
   const cookieStore = await cookies();
   cookieStore.delete(ADMIN_SESSION_COOKIE);
+  // Invalidate legacy cookie name from older deployments / shared projects
+  cookieStore.delete("passtrades_admin_session");
 }

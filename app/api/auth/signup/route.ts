@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { isSoleAdminEmail } from "@/lib/auth/admin-access";
 import { clearAdminSessionCookie, setAdminSessionCookie } from "@/lib/auth/admin-session";
 import { clearSessionCookie, setSessionCookie } from "@/lib/auth/session";
 import { createUser } from "@/lib/auth/users";
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
 
     const user = await createUser({ name, email, password, phone });
 
-    if (user.isAdmin) {
+    if (isSoleAdminEmail(user.email)) {
       await clearSessionCookie();
       await setAdminSessionCookie({
         kind: "admin",
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
     const status =
       message.includes("already exists") || message.includes("required") || message.includes("valid")
         ? 400
-        : message.includes("not configured")
+        : message.includes("not configured") || message.includes("AUTH_SECRET")
           ? 503
           : isDbTls
             ? 503

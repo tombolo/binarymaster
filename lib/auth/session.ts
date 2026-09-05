@@ -25,4 +25,5 @@ export async function setSessionCookie(user: SessionUser) {
 export async function clearSessionCookie() {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE);
+  cookieStore.delete("passtrades_session");
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { isSoleAdminEmail } from "@/lib/auth/admin-access";
 import { setAdminSessionCookie } from "@/lib/auth/admin-session";
 import { clearSessionCookie } from "@/lib/auth/session";
 import { authenticateUser } from "@/lib/auth/users";
@@ -14,8 +15,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
     }
 
+    if (!isSoleAdminEmail(email)) {
+      return NextResponse.json({ error: "Invalid admin credentials" }, { status: 401 });
+    }
+
     const user = await authenticateUser(email, password);
-    if (!user || !user.isAdmin) {
+    if (!user || !isSoleAdminEmail(user.email)) {
       return NextResponse.json({ error: "Invalid admin credentials" }, { status: 401 });
     }
 

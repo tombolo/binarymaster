@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+
+import { isSoleAdminEmail } from "@/lib/auth/admin-access";
 import { ADMIN_SESSION_COOKIE } from "@/lib/auth/admin-config";
 import { verifyAdminSessionToken } from "@/lib/auth/admin-token";
 import { SESSION_COOKIE } from "@/lib/auth/config";
@@ -10,7 +12,9 @@ export async function middleware(request: NextRequest) {
   const user = token ? await verifySessionToken(token) : null;
 
   const adminToken = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
-  const admin = adminToken ? await verifyAdminSessionToken(adminToken) : null;
+  const adminCandidate = adminToken ? await verifyAdminSessionToken(adminToken) : null;
+  const admin =
+    adminCandidate && isSoleAdminEmail(adminCandidate.email) ? adminCandidate : null;
 
   const { pathname } = request.nextUrl;
 
