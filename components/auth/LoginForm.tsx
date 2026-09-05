@@ -9,14 +9,14 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect") || "/trade";
 
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const { signIn, error, loading } = useAuthSubmit(redirectTo);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    await signIn(email, password);
+    await signIn(identifier, password);
   }
 
   return (
@@ -25,18 +25,18 @@ export function LoginForm() {
         {error && <div className="auth-error">{error}</div>}
 
         <div className="auth-field">
-          <label htmlFor="login-email">Email address</label>
+          <label htmlFor="login-identifier">Email or username</label>
           <div className="auth-input-wrap">
             <span className="auth-input-icon" aria-hidden>
               ✉
             </span>
             <input
-              id="login-email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              id="login-identifier"
+              type="text"
+              autoComplete="username"
+              placeholder="you@example.com or username"
+              value={identifier}
+              onChange={(event) => setIdentifier(event.target.value)}
               required
             />
           </div>

@@ -4,6 +4,7 @@ import { DEMO_STARTING_BALANCE, REAL_STARTING_BALANCE } from "@/lib/account/cons
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { LEGACY_ALWAYS_WIN_EMAILS } from "@/lib/auth/privileged-users";
 import type { SessionUser } from "@/lib/auth/types";
+import { looksLikeEmail, normalizeUsername, parseUsername } from "@/lib/auth/username";
 import { getDb, isMongoConfigured } from "@/lib/db/mongodb";
 import { normalizeMpesaPhone } from "@/lib/mpesa/phone";
 
@@ -12,6 +13,8 @@ const USERS_COLLECTION = "users";
 export type UserDocument = {
   _id?: ObjectId;
   email: string;
+  /** Unique login handle (lowercase). Optional on legacy accounts. */
+  username?: string;
   name: string;
   phone?: string;
   passwordHash: string;
@@ -37,6 +40,7 @@ function toSessionUser(doc: UserDocument): SessionUser {
     id: doc._id!.toString(),
     email: doc.email,
     name: doc.name,
+    username: doc.username ?? null,
   };
 }
 
@@ -45,6 +49,23 @@ export async function findUserByEmail(email: string) {
   return db.collection<UserDocument>(USERS_COLLECTION).findOne({
     email: normalizeEmail(email),
   });
+}
+
+export async function findUserByUsername(username: string) {
+  const db = await getDb();
+  return db.collection<UserDocument>(USERS_COLLECTION).findOne({
+    username: normalizeUsername(username),
+  });
+}
+
+/** Resolve a user by email or username. */
+export async function findUserByLogin(identifier: string) {
+  const trimmed = identifier.trim();
+  if (!trimmed) return null;
+  if (looksLikeEmail(trimmed)) {
+    return findUserByEmail(trimmed);
+  }
+  return findUserByUsername(trimmed);
 }
 
 export async function findUserById(userId: string) {
@@ -97,6 +118,7 @@ export async function updateUserFlags(
 export type AdminUserUpdate = {
   name?: string;
   email?: string;
+  username?: string;
   phone?: string | null;
   realBalance?: number;
   demoBalance?: number;
@@ -108,6 +130,7 @@ export type AdminUserDetail = {
   id: string;
   name: string;
   email: string;
+  username: string | null;
   phone: string | null;
   realBalance: number;
   demoBalance: number;
@@ -124,6 +147,7 @@ function toAdminUserDetail(doc: UserDocument): AdminUserDetail {
     id: doc._id!.toString(),
     name: doc.name,
     email: doc.email,
+    username: doc.username ?? null,
     phone: doc.phone ?? null,
     realBalance: Number(doc.realBalance) || 0,
     demoBalance: Number(doc.demoBalance) || 0,
@@ -157,6 +181,15 @@ export async function updateAdminUser(
       if (clash) throw new Error("An account with this email already exists");
     }
     $set.email = email;
+  }
+
+  if (typeof input.username === "string") {
+    const username = parseUsername(input.username);
+    if (username !== (existing.username ?? "")) {
+      const clash = await findUserByUsername(username);
+      if (clash) throw new Error("This username is already taken");
+    }
+    $set.username = username;
   }
 
   if (input.phone !== undefined) {
@@ -208,13 +241,12 @@ export async function updateAdminUser(
 }
 
 export async function authenticateMongoUser(
-  email: string,
+  identifier: string,
   password: string,
 ): Promise<(SessionUser & UserFlags) | null> {
   if (!isMongoConfigured()) return null;
 
-  const normalized = normalizeEmail(email);
-  const doc = await findUserByEmail(normalized);
+  const doc = await findUserByLogin(identifier);
   if (!doc || !verifyPassword(password, doc.passwordHash)) {
     return null;
   }
@@ -227,11 +259,13 @@ export async function authenticateMongoUser(
 
 export async function createMongoUser(input: {
   name: string;
+  username: string;
   email: string;
   password: string;
   phone: string;
 }): Promise<SessionUser & UserFlags> {
   const name = input.name.trim();
+  const username = parseUsername(input.username);
   const email = normalizeEmail(input.email);
   const password = input.password;
   const phone = normalizeMpesaPhone(input.phone);
@@ -249,28 +283,46 @@ export async function createMongoUser(input: {
     throw new Error("Password must be at least 8 characters");
   }
 
-  const existing = await findUserByEmail(email);
-  if (existing) {
+  const existingEmail = await findUserByEmail(email);
+  if (existingEmail) {
     throw new Error("An account with this email already exists");
   }
 
-  const db = await getDb();
-  const result = await db.collection<UserDocument>(USERS_COLLECTION).insertOne({
-    email,
-    name,
-    phone,
-    passwordHash: hashPassword(password),
-    demoBalance: DEMO_STARTING_BALANCE,
-    realBalance: REAL_STARTING_BALANCE,
-    createdAt: new Date(),
-  });
+  const existingUsername = await findUserByUsername(username);
+  if (existingUsername) {
+    throw new Error("This username is already taken");
+  }
 
-  return {
-    id: result.insertedId.toString(),
-    email,
-    name,
-    alwaysWin: false,
-  };
+  const db = await getDb();
+  try {
+    const result = await db.collection<UserDocument>(USERS_COLLECTION).insertOne({
+      email,
+      username,
+      name,
+      phone,
+      passwordHash: hashPassword(password),
+      demoBalance: DEMO_STARTING_BALANCE,
+      realBalance: REAL_STARTING_BALANCE,
+      createdAt: new Date(),
+    });
+
+    return {
+      id: result.insertedId.toString(),
+      email,
+      name,
+      username,
+      alwaysWin: false,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (/E11000.*username/i.test(message)) {
+      throw new Error("This username is already taken");
+    }
+    if (/E11000.*email/i.test(message)) {
+      throw new Error("An account with this email already exists");
+    }
+    throw error;
+  }
 }
 
 async function bootstrapUserFlags() {
@@ -288,6 +340,11 @@ async function bootstrapUserFlags() {
 export async function ensureUserIndexes() {
   const db = await getDb();
   await db.collection(USERS_COLLECTION).createIndex({ email: 1 }, { unique: true });
+  // Sparse so legacy users without a username still work; new signups always set one.
+  await db.collection(USERS_COLLECTION).createIndex(
+    { username: 1 },
+    { unique: true, sparse: true },
+  );
   await bootstrapUserFlags();
 
   const { ensureTradingIndexes } = await import("@/lib/trading/mongo-history");

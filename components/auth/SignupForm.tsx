@@ -6,6 +6,7 @@ import { useAuthSubmit } from "./useAuthSubmit";
 
 export function SignupForm() {
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -14,7 +15,7 @@ export function SignupForm() {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    await signUp(name, email, phone, password);
+    await signUp(name, username, email, phone, password);
   }
 
   return (
@@ -38,6 +39,29 @@ export function SignupForm() {
               required
             />
           </div>
+        </div>
+
+        <div className="auth-field">
+          <label htmlFor="signup-username">Username</label>
+          <div className="auth-input-wrap">
+            <span className="auth-input-icon" aria-hidden>
+              @
+            </span>
+            <input
+              id="signup-username"
+              type="text"
+              autoComplete="username"
+              placeholder="Choose a unique username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value.replace(/\s/g, ""))}
+              minLength={3}
+              maxLength={20}
+              pattern="[A-Za-z][A-Za-z0-9_]{2,19}"
+              title="3–20 characters: start with a letter, then letters, numbers, or underscores"
+              required
+            />
+          </div>
+          <p className="auth-field-hint">Letters, numbers, and underscores. Must be unique.</p>
         </div>
 
         <div className="auth-field">

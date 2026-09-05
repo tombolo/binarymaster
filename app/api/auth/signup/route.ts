@@ -8,24 +8,28 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
       name?: string;
+      username?: string;
       email?: string;
       password?: string;
       phone?: string;
     };
 
     const name = body.name?.trim() ?? "";
+    const username = body.username?.trim() ?? "";
     const email = body.email?.trim() ?? "";
     const password = body.password ?? "";
     const phone = body.phone?.trim() ?? "";
 
-    if (!name || !email || !password || !phone) {
+    if (!name || !username || !email || !password || !phone) {
       return NextResponse.json(
-        { error: "Name, email, M-Pesa phone number, and password are required" },
+        {
+          error: "Name, username, email, M-Pesa phone number, and password are required",
+        },
         { status: 400 },
       );
     }
 
-    const user = await createUser({ name, email, password, phone });
+    const user = await createUser({ name, username, email, password, phone });
 
     await clearAdminSessionCookie();
     await clearSessionCookie();
@@ -33,13 +37,19 @@ export async function POST(request: Request) {
       id: user.id,
       email: user.email,
       name: user.name,
+      username: user.username ?? null,
     });
 
     return NextResponse.json(
       {
         role: "user",
         redirect: "/trade",
-        user: { id: user.id, email: user.email, name: user.name },
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          username: user.username ?? null,
+        },
       },
       { status: 201 },
     );
@@ -52,7 +62,12 @@ export async function POST(request: Request) {
       ? "Database connection failed. Restart the app after updating MONGODB_URI, and confirm MongoDB Atlas Network Access allows your IP (0.0.0.0/0 for Vercel)."
       : raw;
     const status =
-      message.includes("already exists") || message.includes("required") || message.includes("valid")
+      message.includes("already") ||
+      message.includes("taken") ||
+      message.includes("required") ||
+      message.includes("valid") ||
+      message.includes("Username") ||
+      message.includes("reserved")
         ? 400
         : message.includes("not configured") || message.includes("AUTH_SECRET")
           ? 503

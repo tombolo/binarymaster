@@ -7,7 +7,7 @@ export function useAuthSubmit(redirectTo: string) {
   const [loading, setLoading] = useState(false);
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
+    async (identifier: string, password: string) => {
       setError("");
       setLoading(true);
 
@@ -16,7 +16,10 @@ export function useAuthSubmit(redirectTo: string) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ email: email.trim(), password: password.trim() }),
+          body: JSON.stringify({
+            identifier: identifier.trim(),
+            password: password.trim(),
+          }),
         });
 
         const data = (await response.json()) as { error?: string; redirect?: string };
@@ -37,7 +40,7 @@ export function useAuthSubmit(redirectTo: string) {
   );
 
   const signUp = useCallback(
-    async (name: string, email: string, phone: string, password: string) => {
+    async (name: string, username: string, email: string, phone: string, password: string) => {
       setError("");
       setLoading(true);
 
@@ -48,6 +51,7 @@ export function useAuthSubmit(redirectTo: string) {
           credentials: "include",
           body: JSON.stringify({
             name: name.trim(),
+            username: username.trim(),
             email: email.trim(),
             phone: phone.trim(),
             password,

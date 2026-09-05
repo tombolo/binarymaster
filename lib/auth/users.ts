@@ -22,7 +22,7 @@ function prepareDatabase() {
 }
 
 export async function authenticateUser(
-  email: string,
+  identifier: string,
   password: string,
 ): Promise<(SessionUser & UserFlags) | null> {
   if (!isMongoConfigured()) {
@@ -32,11 +32,12 @@ export async function authenticateUser(
   }
 
   await prepareDatabase();
-  return authenticateMongoUser(email, password);
+  return authenticateMongoUser(identifier, password);
 }
 
 export async function createUser(input: {
   name: string;
+  username: string;
   email: string;
   password: string;
   phone: string;

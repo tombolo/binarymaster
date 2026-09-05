@@ -67,7 +67,12 @@ export async function verifySessionToken(token: string): Promise<SessionUser | n
     if (!payload?.id || !payload.email || !payload.name || !payload.exp) return null;
     if (payload.exp < Date.now()) return null;
 
-    return { id: payload.id, email: payload.email, name: payload.name };
+    return {
+      id: payload.id,
+      email: payload.email,
+      name: payload.name,
+      username: payload.username ?? null,
+    };
   } catch {
     return null;
   }

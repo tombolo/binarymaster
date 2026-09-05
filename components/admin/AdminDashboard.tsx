@@ -577,6 +577,7 @@ export function AdminDashboard() {
   async function handleUserSave(patch: {
     name: string;
     email: string;
+    username: string;
     phone: string;
     realBalance: number;
     demoBalance: number;
@@ -997,7 +998,7 @@ export function AdminDashboard() {
             <AdminPanelToolbar
               search={userSearch}
               onSearchChange={setUserSearch}
-              searchPlaceholder="Search name, email, phone…"
+              searchPlaceholder="Search name, username, email, phone…"
               showing={users.length}
               total={userTotal}
             />
@@ -1014,6 +1015,7 @@ export function AdminDashboard() {
                     <thead>
                       <tr>
                         <th>Name</th>
+                        <th>Username</th>
                         <th>Email</th>
                         <th>Phone</th>
                         <th>Real balance</th>
@@ -1025,7 +1027,7 @@ export function AdminDashboard() {
                     <tbody>
                       {users.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="admin-empty">
+                          <td colSpan={8} className="admin-empty">
                             No users found
                           </td>
                         </tr>
@@ -1044,6 +1046,7 @@ export function AdminDashboard() {
                             }}
                           >
                             <td data-label="Name">{user.name}</td>
+                            <td data-label="Username">{user.username ? `@${user.username}` : "—"}</td>
                             <td data-label="Email">{user.email}</td>
                             <td data-label="Phone">{user.phone ?? "—"}</td>
                             <td data-label="Real balance">{formatUsd(user.realBalance)}</td>

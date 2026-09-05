@@ -8,6 +8,7 @@ export type UserProfile = {
   id: string;
   name: string;
   email: string;
+  username: string | null;
   phone: string | null;
   emailVerified: boolean;
   createdAt: string | null;
@@ -17,6 +18,7 @@ type UserProfileDocument = {
   _id: ObjectId;
   email: string;
   name: string;
+  username?: string;
   phone?: string;
   createdAt?: Date;
   emailVerified?: boolean;
@@ -27,6 +29,7 @@ function toUserProfile(doc: UserProfileDocument): UserProfile {
     id: doc._id.toString(),
     name: doc.name,
     email: doc.email,
+    username: doc.username ?? null,
     phone: doc.phone ?? null,
     emailVerified: Boolean(doc.emailVerified),
     createdAt: doc.createdAt ? doc.createdAt.toISOString() : null,

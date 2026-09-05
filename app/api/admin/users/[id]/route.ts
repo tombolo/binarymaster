@@ -16,6 +16,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const body = (await request.json()) as {
       name?: string;
       email?: string;
+      username?: string;
       phone?: string | null;
       realBalance?: number;
       demoBalance?: number;
@@ -26,6 +27,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const patch: {
       name?: string;
       email?: string;
+      username?: string;
       phone?: string | null;
       realBalance?: number;
       demoBalance?: number;
@@ -35,6 +37,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (typeof body.name === "string") patch.name = body.name;
     if (typeof body.email === "string") patch.email = body.email;
+    if (typeof body.username === "string") patch.username = body.username;
     if (body.phone === null || typeof body.phone === "string") patch.phone = body.phone;
     if (typeof body.realBalance === "number") patch.realBalance = body.realBalance;
     if (typeof body.demoBalance === "number") patch.demoBalance = body.demoBalance;
@@ -67,7 +70,10 @@ export async function PATCH(request: Request, context: RouteContext) {
       message.includes("valid") ||
       message.includes("exists") ||
       message.includes("non-negative") ||
-      message.includes("Password")
+      message.includes("Password") ||
+      message.includes("Username") ||
+      message.includes("taken") ||
+      message.includes("reserved")
         ? 400
         : 500;
     return NextResponse.json({ error: message }, { status });

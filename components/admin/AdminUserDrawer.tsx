@@ -11,6 +11,7 @@ type AdminUserDrawerProps = {
   onSave: (patch: {
     name: string;
     email: string;
+    username: string;
     phone: string;
     realBalance: number;
     demoBalance: number;
@@ -21,6 +22,7 @@ type AdminUserDrawerProps = {
 
 export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawerProps) {
   const [name, setName] = useState(user.name);
+  const [username, setUsername] = useState(user.username ?? "");
   const [email, setEmail] = useState(user.email);
   const [phone, setPhone] = useState(user.phone ?? "");
   const [realBalance, setRealBalance] = useState(String(user.realBalance));
@@ -30,6 +32,7 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
 
   useEffect(() => {
     setName(user.name);
+    setUsername(user.username ?? "");
     setEmail(user.email);
     setPhone(user.phone ?? "");
     setRealBalance(String(user.realBalance));
@@ -55,6 +58,7 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
     await onSave({
       name: name.trim(),
       email: email.trim(),
+      username: username.trim(),
       phone: phone.trim(),
       realBalance: real,
       demoBalance: demo,
@@ -89,6 +93,18 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
             <label className="admin-field">
               <span>Name</span>
               <input value={name} onChange={(e) => setName(e.target.value)} required disabled={busy} />
+            </label>
+            <label className="admin-field">
+              <span>Username</span>
+              <input
+                value={username}
+                onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
+                placeholder="unique_username"
+                minLength={3}
+                maxLength={20}
+                required
+                disabled={busy}
+              />
             </label>
             <label className="admin-field">
               <span>Email</span>

@@ -29,6 +29,7 @@ export type AdminUserRow = {
   id: string;
   name: string;
   email: string;
+  username: string | null;
   phone: string | null;
   realBalance: number;
   demoBalance: number;
@@ -86,6 +87,7 @@ type UserDoc = {
   _id: ObjectId;
   name: string;
   email: string;
+  username?: string;
   phone?: string;
   realBalance?: number;
   demoBalance?: number;
@@ -140,7 +142,7 @@ async function matchingUserIds(search: string): Promise<ObjectId[]> {
   const users = await db
     .collection<UserDoc>(USERS_COLLECTION)
     .find({
-      $or: [{ name: regex }, { email: regex }, { phone: regex }],
+      $or: [{ name: regex }, { email: regex }, { username: regex }, { phone: regex }],
     })
     .project({ _id: 1 })
     .toArray();
@@ -235,7 +237,7 @@ export async function listAdminUsers(options?: {
   const regex = searchRegex(options?.search ?? "");
 
   const filter: Record<string, unknown> = regex
-    ? { $or: [{ name: regex }, { email: regex }, { phone: regex }] }
+    ? { $or: [{ name: regex }, { email: regex }, { username: regex }, { phone: regex }] }
     : {};
 
   const [docs, total] = await Promise.all([
@@ -261,6 +263,7 @@ export async function listAdminUsers(options?: {
         id,
         name: doc.name ?? "Unknown",
         email: doc.email ?? "",
+        username: doc.username ?? null,
         phone: doc.phone ?? null,
         realBalance: Number(doc.realBalance) || 0,
         demoBalance: Number(doc.demoBalance) || 0,

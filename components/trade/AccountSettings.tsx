@@ -196,7 +196,11 @@ export function AccountSettings({ user, initialTheme = "dark" }: AccountSettings
                 </span>
                 <div className="dash-settings-hero-text">
                   <strong>{profile?.name ?? user.name}</strong>
-                  <span>{email}</span>
+                  <span>
+                    {profile?.username ? `@${profile.username}` : null}
+                    {profile?.username ? " · " : null}
+                    {email}
+                  </span>
                 </div>
               </div>
               <div className="dash-settings-hero-meta">

@@ -372,6 +372,14 @@
   color: var(--muted);
 }
 
+.auth-field-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  opacity: 0.9;
+}
+
 .auth-input-wrap {
   position: relative;
   display: flex;
