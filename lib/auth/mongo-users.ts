@@ -121,6 +121,122 @@ export async function updateUserFlags(
   return flagsFromUser(result);
 }
 
+export type AdminUserUpdate = {
+  name?: string;
+  email?: string;
+  phone?: string | null;
+  realBalance?: number;
+  demoBalance?: number;
+  isAdmin?: boolean;
+  alwaysWin?: boolean;
+  password?: string;
+};
+
+export type AdminUserDetail = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  realBalance: number;
+  demoBalance: number;
+  isAdmin: boolean;
+  alwaysWin: boolean;
+  createdAt: string;
+};
+
+function toAdminUserDetail(doc: UserDocument): AdminUserDetail {
+  const createdAt =
+    doc.createdAt instanceof Date
+      ? doc.createdAt.toISOString()
+      : new Date(doc.createdAt ?? Date.now()).toISOString();
+  return {
+    id: doc._id!.toString(),
+    name: doc.name,
+    email: doc.email,
+    phone: doc.phone ?? null,
+    realBalance: Number(doc.realBalance) || 0,
+    demoBalance: Number(doc.demoBalance) || 0,
+    ...flagsFromUser(doc),
+    createdAt,
+  };
+}
+
+export async function updateAdminUser(
+  userId: string,
+  input: AdminUserUpdate,
+): Promise<AdminUserDetail | null> {
+  if (!ObjectId.isValid(userId)) return null;
+
+  const existing = await findUserById(userId);
+  if (!existing) return null;
+
+  const $set: Record<string, unknown> = {};
+
+  if (typeof input.name === "string") {
+    const name = input.name.trim();
+    if (!name) throw new Error("Name is required");
+    $set.name = name;
+  }
+
+  if (typeof input.email === "string") {
+    const email = normalizeEmail(input.email);
+    if (!email || !email.includes("@")) throw new Error("A valid email is required");
+    if (email !== existing.email) {
+      const clash = await findUserByEmail(email);
+      if (clash) throw new Error("An account with this email already exists");
+    }
+    $set.email = email;
+  }
+
+  if (input.phone !== undefined) {
+    if (input.phone === null || input.phone.trim() === "") {
+      $set.phone = "";
+    } else {
+      const phone = normalizeMpesaPhone(input.phone);
+      if (!phone) throw new Error("Enter a valid M-Pesa phone number (e.g. 0712345678)");
+      $set.phone = phone;
+    }
+  }
+
+  if (typeof input.realBalance === "number") {
+    if (!Number.isFinite(input.realBalance) || input.realBalance < 0) {
+      throw new Error("Real balance must be a non-negative number");
+    }
+    $set.realBalance = Math.round(input.realBalance * 100) / 100;
+  }
+
+  if (typeof input.demoBalance === "number") {
+    if (!Number.isFinite(input.demoBalance) || input.demoBalance < 0) {
+      throw new Error("Demo balance must be a non-negative number");
+    }
+    $set.demoBalance = Math.round(input.demoBalance * 100) / 100;
+  }
+
+  if (typeof input.isAdmin === "boolean") $set.isAdmin = input.isAdmin;
+  if (typeof input.alwaysWin === "boolean") $set.alwaysWin = input.alwaysWin;
+
+  if (typeof input.password === "string" && input.password.length > 0) {
+    if (input.password.length < 8) {
+      throw new Error("Password must be at least 8 characters");
+    }
+    $set.passwordHash = hashPassword(input.password);
+  }
+
+  if (Object.keys($set).length === 0) {
+    return toAdminUserDetail(existing);
+  }
+
+  const db = await getDb();
+  const result = await db.collection<UserDocument>(USERS_COLLECTION).findOneAndUpdate(
+    { _id: new ObjectId(userId) },
+    { $set },
+    { returnDocument: "after" },
+  );
+
+  if (!result) return null;
+  return toAdminUserDetail(result);
+}
+
 export async function authenticateMongoUser(
   email: string,
   password: string,

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminLoadMore, AdminPanelToolbar } from "@/components/admin/AdminPanelToolbar";
+import { AdminUserDrawer } from "@/components/admin/AdminUserDrawer";
 import type {
   AdminDepositRow,
   AdminStats,
@@ -104,6 +105,7 @@ export function AdminDashboard() {
   const [withdrawalTotal, setWithdrawalTotal] = useState(0);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [userTotal, setUserTotal] = useState(0);
+  const [selectedUser, setSelectedUser] = useState<AdminUserRow | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
 
   const [statsLoading, setStatsLoading] = useState(true);
@@ -429,11 +431,18 @@ export function AdminDashboard() {
     return null;
   }
 
-  async function handleUserFlag(
-    userId: string,
-    flag: "isAdmin" | "alwaysWin",
-    value: boolean,
-  ) {
+  async function handleUserSave(patch: {
+    name: string;
+    email: string;
+    phone: string;
+    realBalance: number;
+    demoBalance: number;
+    isAdmin: boolean;
+    alwaysWin: boolean;
+    password?: string;
+  }) {
+    if (!selectedUser) return;
+    const userId = selectedUser.id;
     setActionId(userId);
     setError("");
     setNotice("");
@@ -442,37 +451,23 @@ export function AdminDashboard() {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ [flag]: value }),
+        body: JSON.stringify(patch),
       });
       const data = (await response.json()) as {
         error?: string;
-        isAdmin?: boolean;
-        alwaysWin?: boolean;
+        user?: AdminUserRow;
       };
       if (response.status === 401) {
         window.location.assign("/login");
         return;
       }
-      if (!response.ok) {
+      if (!response.ok || !data.user) {
         setError(data.error ?? "Unable to update user");
         return;
       }
-      setUsers((prev) =>
-        prev.map((row) =>
-          row.id === userId
-            ? {
-                ...row,
-                isAdmin: data.isAdmin ?? row.isAdmin,
-                alwaysWin: data.alwaysWin ?? row.alwaysWin,
-              }
-            : row,
-        ),
-      );
-      if (flag === "isAdmin") {
-        setNotice(value ? "User granted admin access." : "Admin access removed.");
-      } else {
-        setNotice(value ? "User set to never-lose trades." : "Never-lose trades disabled.");
-      }
+      setUsers((prev) => prev.map((row) => (row.id === userId ? { ...row, ...data.user } : row)));
+      setSelectedUser({ ...selectedUser, ...data.user });
+      setNotice("User updated.");
     } catch {
       setError("Unable to update user");
     } finally {
@@ -851,7 +846,7 @@ export function AdminDashboard() {
           <section className="admin-panel" aria-label="Users">
             <div className="admin-panel-head">
               <h2 className="admin-panel-title">User accounts</h2>
-              <span className="admin-result-count">{userTotal} total</span>
+              <span className="admin-result-count">{userTotal} total · click a row to edit</span>
             </div>
             <AdminPanelToolbar
               search={userSearch}
@@ -890,36 +885,34 @@ export function AdminDashboard() {
                         </tr>
                       ) : (
                         users.map((user) => (
-                          <tr key={user.id}>
+                          <tr
+                            key={user.id}
+                            className="admin-row--clickable"
+                            tabIndex={0}
+                            onClick={() => setSelectedUser(user)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                setSelectedUser(user);
+                              }
+                            }}
+                          >
                             <td data-label="Name">{user.name}</td>
                             <td data-label="Email">{user.email}</td>
                             <td data-label="Phone">{user.phone ?? "—"}</td>
                             <td data-label="Real balance">{formatUsd(user.realBalance)}</td>
                             <td data-label="Demo balance">{formatUsd(user.demoBalance)}</td>
                             <td data-label="Access">
-                              <div className="admin-user-flags">
-                                <label className="admin-flag">
-                                  <input
-                                    type="checkbox"
-                                    checked={user.isAdmin}
-                                    disabled={actionId === user.id}
-                                    onChange={(event) =>
-                                      void handleUserFlag(user.id, "isAdmin", event.target.checked)
-                                    }
-                                  />
-                                  <span>Admin</span>
-                                </label>
-                                <label className="admin-flag">
-                                  <input
-                                    type="checkbox"
-                                    checked={user.alwaysWin}
-                                    disabled={actionId === user.id}
-                                    onChange={(event) =>
-                                      void handleUserFlag(user.id, "alwaysWin", event.target.checked)
-                                    }
-                                  />
-                                  <span>Never lose</span>
-                                </label>
+                              <div className="admin-access-tags">
+                                {user.isAdmin ? (
+                                  <span className="admin-tag admin-tag--admin">Admin</span>
+                                ) : null}
+                                {user.alwaysWin ? (
+                                  <span className="admin-tag admin-tag--win">Never lose</span>
+                                ) : null}
+                                {!user.isAdmin && !user.alwaysWin ? (
+                                  <span className="admin-muted">Standard</span>
+                                ) : null}
                               </div>
                             </td>
                             <td data-label="Joined">
@@ -947,6 +940,15 @@ export function AdminDashboard() {
         <Link href="/">← Back to NAOPRO BINARY</Link>
         <p className="admin-footer-note">Restricted access</p>
       </footer>
+
+      {selectedUser ? (
+        <AdminUserDrawer
+          user={selectedUser}
+          busy={actionId === selectedUser.id}
+          onClose={() => setSelectedUser(null)}
+          onSave={handleUserSave}
+        />
+      ) : null}
     </>
   );
 }

@@ -55,6 +55,6 @@ export async function getMongoClient(): Promise<MongoClient> {
 
 export async function getDb(): Promise<Db> {
   const client = await getMongoClient();
-  const dbName = process.env.MONGODB_DB_NAME?.trim() || "passtrades";
+  const dbName = process.env.MONGODB_DB_NAME?.trim() || "naopro";
   return client.db(dbName);
 }
