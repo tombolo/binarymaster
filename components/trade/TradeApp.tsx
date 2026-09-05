@@ -75,7 +75,7 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
   const [contractDurationTicks, setContractDurationTicks] = useState(DEFAULT_DURATION_TICKS);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
-  const [mobileView, setMobileView] = useState<MobileDashView>("positions");
+  const [mobileView, setMobileView] = useState<MobileDashView>("trade");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
   const [chartSettings, setChartSettings] = useState<ChartSettings>(DEFAULT_CHART_SETTINGS);
