@@ -11,7 +11,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in with your NAOPRO BINARY account. Admins are redirected to the dashboard."
+      subtitle="Sign in with your email or username to access the trading platform."
       badge="Live markets"
     >
       <Suspense fallback={<p className="auth-loading">Loading…</p>}>

@@ -28,18 +28,21 @@ export function LoginForm() {
           <label htmlFor="login-identifier">Email or username</label>
           <div className="auth-input-wrap">
             <span className="auth-input-icon" aria-hidden>
-              ✉
+              @
             </span>
             <input
               id="login-identifier"
+              name="username"
               type="text"
+              inputMode="text"
               autoComplete="username"
-              placeholder="you@example.com or username"
+              placeholder="email@example.com or your_username"
               value={identifier}
               onChange={(event) => setIdentifier(event.target.value)}
               required
             />
           </div>
+          <p className="auth-field-hint">You can sign in with either your email or your username.</p>
         </div>
 
         <div className="auth-field">
