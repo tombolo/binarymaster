@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { clearAdminSessionCookie, setAdminSessionCookie } from "@/lib/auth/admin-session";
+import { clearAdminSessionCookie } from "@/lib/auth/admin-session";
 import { clearSessionCookie, setSessionCookie } from "@/lib/auth/session";
 import { createUser } from "@/lib/auth/users";
 
@@ -27,29 +27,14 @@ export async function POST(request: Request) {
 
     const user = await createUser({ name, email, password, phone });
 
-    if (user.isAdmin) {
-      await clearSessionCookie();
-      await setAdminSessionCookie({
-        kind: "admin",
-        email: user.email,
-        name: user.name,
-      });
-      return NextResponse.json(
-        {
-          role: "admin",
-          redirect: "/admin",
-          admin: { email: user.email, name: user.name },
-        },
-        { status: 201 },
-      );
-    }
-
     await clearAdminSessionCookie();
+    await clearSessionCookie();
     await setSessionCookie({
       id: user.id,
       email: user.email,
       name: user.name,
     });
+
     return NextResponse.json(
       {
         role: "user",

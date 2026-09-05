@@ -1,7 +1,6 @@
 import { ObjectId } from "mongodb";
 
 import { DEMO_STARTING_BALANCE, REAL_STARTING_BALANCE } from "@/lib/account/constants";
-import { getBootstrapAdminEmail, isBootstrapAdminEmail } from "@/lib/auth/admin-access";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { LEGACY_ALWAYS_WIN_EMAILS } from "@/lib/auth/privileged-users";
 import type { SessionUser } from "@/lib/auth/types";
@@ -18,7 +17,7 @@ export type UserDocument = {
   passwordHash: string;
   demoBalance?: number;
   realBalance?: number;
-  /** Dashboard access — set from admin users panel (or ADMIN_EMAIL bootstrap). */
+  /** Legacy flag — admin dashboard uses hardcoded credentials, not this. */
   isAdmin?: boolean;
   /** Skips house win-cap; trades resolve as wins. */
   alwaysWin?: boolean;
@@ -26,7 +25,6 @@ export type UserDocument = {
 };
 
 export type UserFlags = {
-  isAdmin: boolean;
   alwaysWin: boolean;
 };
 
@@ -40,22 +38,6 @@ function toSessionUser(doc: UserDocument): SessionUser {
     email: doc.email,
     name: doc.name,
   };
-}
-
-function isBootstrapAdminAccount(email: string) {
-  return isBootstrapAdminEmail(email);
-}
-
-/** Promote ADMIN_EMAIL user if they exist. Does not demote other admins. */
-export async function ensureBootstrapAdmin(email?: string) {
-  const bootstrapEmail = getBootstrapAdminEmail();
-  if (email && normalizeEmail(email) !== bootstrapEmail) return;
-
-  const db = await getDb();
-  await db.collection<UserDocument>(USERS_COLLECTION).updateOne(
-    { email: bootstrapEmail, isAdmin: { $ne: true } },
-    { $set: { isAdmin: true } },
-  );
 }
 
 export async function findUserByEmail(email: string) {
@@ -73,9 +55,8 @@ export async function findUserById(userId: string) {
   });
 }
 
-export function flagsFromUser(doc: Pick<UserDocument, "isAdmin" | "alwaysWin"> | null): UserFlags {
+export function flagsFromUser(doc: Pick<UserDocument, "alwaysWin"> | null): UserFlags {
   return {
-    isAdmin: Boolean(doc?.isAdmin),
     alwaysWin: Boolean(doc?.alwaysWin),
   };
 }
@@ -90,11 +71,6 @@ export async function getUserFlagsByEmail(email: string): Promise<UserFlags> {
   return flagsFromUser(doc);
 }
 
-export async function countAdminUsers(): Promise<number> {
-  const db = await getDb();
-  return db.collection(USERS_COLLECTION).countDocuments({ isAdmin: true });
-}
-
 export async function updateUserFlags(
   userId: string,
   flags: Partial<UserFlags>,
@@ -102,7 +78,6 @@ export async function updateUserFlags(
   if (!ObjectId.isValid(userId)) return null;
 
   const update: Record<string, boolean> = {};
-  if (typeof flags.isAdmin === "boolean") update.isAdmin = flags.isAdmin;
   if (typeof flags.alwaysWin === "boolean") update.alwaysWin = flags.alwaysWin;
   if (Object.keys(update).length === 0) {
     return getUserFlagsById(userId);
@@ -125,7 +100,6 @@ export type AdminUserUpdate = {
   phone?: string | null;
   realBalance?: number;
   demoBalance?: number;
-  isAdmin?: boolean;
   alwaysWin?: boolean;
   password?: string;
 };
@@ -137,7 +111,6 @@ export type AdminUserDetail = {
   phone: string | null;
   realBalance: number;
   demoBalance: number;
-  isAdmin: boolean;
   alwaysWin: boolean;
   createdAt: string;
 };
@@ -210,7 +183,6 @@ export async function updateAdminUser(
     $set.demoBalance = Math.round(input.demoBalance * 100) / 100;
   }
 
-  if (typeof input.isAdmin === "boolean") $set.isAdmin = input.isAdmin;
   if (typeof input.alwaysWin === "boolean") $set.alwaysWin = input.alwaysWin;
 
   if (typeof input.password === "string" && input.password.length > 0) {
@@ -242,8 +214,6 @@ export async function authenticateMongoUser(
   if (!isMongoConfigured()) return null;
 
   const normalized = normalizeEmail(email);
-  await ensureBootstrapAdmin(normalized);
-
   const doc = await findUserByEmail(normalized);
   if (!doc || !verifyPassword(password, doc.passwordHash)) {
     return null;
@@ -284,7 +254,6 @@ export async function createMongoUser(input: {
     throw new Error("An account with this email already exists");
   }
 
-  const isAdmin = isBootstrapAdminAccount(email);
   const db = await getDb();
   const result = await db.collection<UserDocument>(USERS_COLLECTION).insertOne({
     email,
@@ -293,7 +262,6 @@ export async function createMongoUser(input: {
     passwordHash: hashPassword(password),
     demoBalance: DEMO_STARTING_BALANCE,
     realBalance: REAL_STARTING_BALANCE,
-    ...(isAdmin ? { isAdmin: true } : {}),
     createdAt: new Date(),
   });
 
@@ -301,7 +269,6 @@ export async function createMongoUser(input: {
     id: result.insertedId.toString(),
     email,
     name,
-    isAdmin,
     alwaysWin: false,
   };
 }
@@ -316,8 +283,6 @@ async function bootstrapUserFlags() {
       { $set: { alwaysWin: true } },
     );
   }
-
-  await ensureBootstrapAdmin();
 }
 
 export async function ensureUserIndexes() {

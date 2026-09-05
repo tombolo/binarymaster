@@ -35,31 +35,122 @@ function formatKes(value: number) {
   return `KSh ${value.toLocaleString()}`;
 }
 
-function formatWithdrawalMpesaDetail(row: AdminWithdrawalRow): string {
-  if (row.status === "pending" && row.mpesaResultCode == null) {
-    return "Queued to M-Pesa / awaiting callback";
-  }
-
-  const code = row.mpesaResultCode;
-  const desc = (row.mpesaResultDesc ?? "").toLowerCase();
-  if (
-    code === 2001 ||
-    desc.includes("wrong pin") ||
-    desc.includes("initiator information is invalid")
-  ) {
-    return "B2C failed: invalid initiator / security credential (not the user's PIN). Re-encrypt initiator password with a fresh Daraja production certificate.";
-  }
-  if (code === 0) {
-    return row.mpesaResultDesc ?? "M-Pesa payout completed";
-  }
-  if (row.mpesaResultDesc) {
-    return row.mpesaResultDesc;
-  }
-  return row.status === "pending" ? "Queued to M-Pesa / awaiting callback" : "Processed";
-}
-
 function statusClass(status: string) {
   return `admin-badge admin-badge--${status}`;
+}
+
+function depositStatusLabel(status: string) {
+  if (status === "completed") return "Completed";
+  if (status === "pending") return "Pending";
+  if (status === "failed") return "Failed";
+  return status;
+}
+
+function withdrawalStatusLabel(status: string) {
+  if (status === "approved") return "Completed";
+  if (status === "pending") return "Pending";
+  if (status === "rejected") return "Rejected";
+  return status;
+}
+
+function depositReason(row: AdminDepositRow): { title: string; detail: string } {
+  if (row.status === "completed") {
+    return {
+      title: "Completed reason",
+      detail: row.resultDesc?.trim() || "M-Pesa payment received successfully.",
+    };
+  }
+  if (row.status === "failed") {
+    return {
+      title: "Failed reason",
+      detail: row.resultDesc?.trim() || "M-Pesa did not complete this payment.",
+    };
+  }
+  return {
+    title: "Pending reason",
+    detail: row.resultDesc?.trim() || "STK push sent — waiting for customer to enter M-Pesa PIN.",
+  };
+}
+
+function withdrawalReason(row: AdminWithdrawalRow): { title: string; detail: string } {
+  if (row.statusReason?.trim()) {
+    const text = row.statusReason.trim();
+    if (row.status === "rejected") {
+      return { title: "Rejection reason", detail: text };
+    }
+    if (row.status === "pending") {
+      return { title: "Pending reason", detail: text };
+    }
+    return { title: "Status reason", detail: text };
+  }
+
+  if (row.status === "pending") {
+    return {
+      title: "Pending reason",
+      detail: "Awaiting admin review — funds held until approved or rejected.",
+    };
+  }
+
+  if (row.status === "rejected") {
+    return {
+      title: "Rejection reason",
+      detail:
+        row.mpesaResultDesc?.trim() ||
+        "Withdrawal was rejected and the balance was restored.",
+    };
+  }
+
+  if (row.mpesaResultCode === 0) {
+    return {
+      title: "Payout confirmed",
+      detail: row.mpesaResultDesc?.trim() || "M-Pesa payout completed successfully.",
+    };
+  }
+
+  if (row.mpesaResultCode != null) {
+    return {
+      title: "Payout issue",
+      detail: row.mpesaResultDesc?.trim() || `M-Pesa returned code ${row.mpesaResultCode}.`,
+    };
+  }
+
+  return {
+    title: "Processing",
+    detail: "Approved and queued to M-Pesa — awaiting Safaricom confirmation.",
+  };
+}
+
+function reasonTone(status: string) {
+  if (status === "completed" || status === "approved") return "ok";
+  if (status === "pending") return "pending";
+  if (status === "failed" || status === "rejected") return "bad";
+  return "neutral";
+}
+
+function StatusReason({
+  status,
+  title,
+  detail,
+  meta,
+}: {
+  status: string;
+  title: string;
+  detail: string;
+  meta?: string[];
+}) {
+  return (
+    <div className={`admin-reason admin-reason--${reasonTone(status)}`}>
+      <span className="admin-reason-title">{title}</span>
+      <p className="admin-reason-detail">{detail}</p>
+      {meta && meta.length > 0 ? (
+        <div className="admin-reason-meta">
+          {meta.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function buildListUrl(path: string, params: Record<string, string | number>) {
@@ -89,10 +180,17 @@ export function AdminDashboard() {
   );
   const [withdrawalFilter, setWithdrawalFilter] = useState<
     "all" | "pending" | "approved" | "rejected"
-  >("pending");
+  >("all");
   const [depositSearch, setDepositSearch] = useState("");
   const [withdrawalSearch, setWithdrawalSearch] = useState("");
   const [userSearch, setUserSearch] = useState("");
+  const [rejectTarget, setRejectTarget] = useState<{
+    id: string;
+    userName: string | null;
+    amountKes: number;
+  } | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectError, setRejectError] = useState("");
 
   const depositQuery = useDebouncedValue(depositSearch.trim(), SEARCH_DEBOUNCE_MS);
   const withdrawalQuery = useDebouncedValue(withdrawalSearch.trim(), SEARCH_DEBOUNCE_MS);
@@ -320,7 +418,8 @@ export function AdminDashboard() {
   async function handleWithdrawalAction(
     withdrawalId: string,
     action: "approve" | "reject",
-  ) {
+    reason?: string,
+  ): Promise<boolean> {
     setActionId(withdrawalId);
     setError("");
     setNotice("");
@@ -329,20 +428,23 @@ export function AdminDashboard() {
       const response = await fetch(`/api/admin/withdrawals/${withdrawalId}/${action}`, {
         method: "POST",
         credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(action === "reject" ? { reason: reason ?? "" } : {}),
       });
       const data = (await response.json()) as {
         error?: string;
         message?: string;
         debug?: Record<string, unknown>;
+        request?: AdminWithdrawalRow;
       };
       if (response.status === 401) {
         window.location.assign("/login");
-        return;
+        return false;
       }
       if (!response.ok) {
         console.error("[admin-approve] client: failed", { withdrawalId, action, data });
         setError(data.error ?? `Unable to ${action} withdrawal`);
-        return;
+        return false;
       }
 
       if (action === "approve") {
@@ -374,16 +476,21 @@ export function AdminDashboard() {
         }
 
         await Promise.all([loadStats(true), loadWithdrawals(false, true)]);
-        return;
+        return true;
       }
 
       const processedAt = Date.now();
+      const statusReason = reason?.trim()
+        ? `Rejected by admin: ${reason.trim()}`
+        : "Rejected by admin";
       setWithdrawals((prev) => {
         if (withdrawalFilter !== "all" && withdrawalFilter !== nextStatus) {
           return prev.filter((row) => row.id !== withdrawalId);
         }
         return prev.map((row) =>
-          row.id === withdrawalId ? { ...row, status: nextStatus, processedAt } : row,
+          row.id === withdrawalId
+            ? { ...row, status: nextStatus, processedAt, statusReason }
+            : row,
         );
       });
       if (withdrawalFilter !== "all" && withdrawalFilter !== nextStatus) {
@@ -391,10 +498,46 @@ export function AdminDashboard() {
       }
       setNotice(data.message ?? "Withdrawal rejected and balance restored.");
       await Promise.all([loadStats(true), loadWithdrawals(false, true)]);
+      return true;
     } catch {
       setError(`Unable to ${action} withdrawal`);
+      return false;
     } finally {
       setActionId(null);
+    }
+  }
+
+  function openRejectModal(row: AdminWithdrawalRow) {
+    setRejectTarget({
+      id: row.id,
+      userName: row.userName,
+      amountKes: row.amountKes,
+    });
+    setRejectReason("");
+    setRejectError("");
+  }
+
+  function closeRejectModal() {
+    if (actionId) return;
+    setRejectTarget(null);
+    setRejectReason("");
+    setRejectError("");
+  }
+
+  async function confirmRejectWithdrawal() {
+    if (!rejectTarget) return;
+    const reason = rejectReason.trim();
+    if (!reason) {
+      setRejectError("A rejection reason is required.");
+      return;
+    }
+    setRejectError("");
+    const ok = await handleWithdrawalAction(rejectTarget.id, "reject", reason);
+    if (ok) {
+      setRejectTarget(null);
+      setRejectReason("");
+    } else {
+      setRejectError("Unable to reject this withdrawal. Check the error banner above.");
     }
   }
 
@@ -437,7 +580,6 @@ export function AdminDashboard() {
     phone: string;
     realBalance: number;
     demoBalance: number;
-    isAdmin: boolean;
     alwaysWin: boolean;
     password?: string;
   }) {
@@ -478,8 +620,8 @@ export function AdminDashboard() {
   async function handleLogout() {
     setLoggingOut(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
-      window.location.assign("/login");
+      await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
+      window.location.assign("/admin/login");
     } catch {
       setLoggingOut(false);
     }
@@ -629,7 +771,7 @@ export function AdminDashboard() {
             ) : (
               <>
                 <div className="admin-table-wrap">
-                  <table className="admin-table admin-table--responsive">
+                  <table className="admin-table admin-table--responsive admin-table--money">
                     <thead>
                       <tr>
                         <th>Date</th>
@@ -638,7 +780,7 @@ export function AdminDashboard() {
                         <th>Amount</th>
                         <th>Status</th>
                         <th>Receipt</th>
-                        <th>Details</th>
+                        <th>Reason</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -649,7 +791,13 @@ export function AdminDashboard() {
                           </td>
                         </tr>
                       ) : (
-                        deposits.map((deposit) => (
+                        deposits.map((deposit) => {
+                          const reason = depositReason(deposit);
+                          const meta = [
+                            deposit.resultCode != null ? `Code ${deposit.resultCode}` : null,
+                            deposit.completedAt ? `Confirmed ${formatDate(deposit.completedAt)}` : null,
+                          ].filter(Boolean) as string[];
+                          return (
                           <tr key={deposit.id}>
                             <td data-label="Date">{formatDate(deposit.createdAt)}</td>
                             <td data-label="User">
@@ -668,24 +816,22 @@ export function AdminDashboard() {
                               </div>
                             </td>
                             <td data-label="Status">
-                              <span className={statusClass(deposit.status)}>{deposit.status}</span>
+                              <span className={statusClass(deposit.status)}>
+                                {depositStatusLabel(deposit.status)}
+                              </span>
                             </td>
                             <td data-label="Receipt">{deposit.mpesaReceiptNumber ?? "—"}</td>
-                            <td data-label="Details">
-                              <div className="admin-cell-stack">
-                                <span className="admin-muted">
-                                  {deposit.resultDesc ?? "Awaiting M-Pesa callback"}
-                                  {deposit.resultCode != null ? ` (${deposit.resultCode})` : ""}
-                                </span>
-                                {deposit.completedAt ? (
-                                  <span className="admin-muted">
-                                    Confirmed {formatDate(deposit.completedAt)}
-                                  </span>
-                                ) : null}
-                              </div>
+                            <td data-label="Reason">
+                              <StatusReason
+                                status={deposit.status}
+                                title={reason.title}
+                                detail={reason.detail}
+                                meta={meta}
+                              />
                             </td>
                           </tr>
-                        ))
+                          );
+                        })
                       )}
                     </tbody>
                   </table>
@@ -717,9 +863,9 @@ export function AdminDashboard() {
                 setWithdrawalFilter(value as typeof withdrawalFilter)
               }
               filterOptions={[
-                { value: "all", label: "All" },
+                { value: "all", label: "All statuses" },
                 { value: "pending", label: "Pending" },
-                { value: "approved", label: "Approved" },
+                { value: "approved", label: "Completed" },
                 { value: "rejected", label: "Rejected" },
               ]}
               showing={withdrawals.length}
@@ -734,7 +880,7 @@ export function AdminDashboard() {
             ) : (
               <>
                 <div className="admin-table-wrap">
-                  <table className="admin-table admin-table--responsive">
+                  <table className="admin-table admin-table--responsive admin-table--money">
                     <thead>
                       <tr>
                         <th>Date</th>
@@ -742,7 +888,7 @@ export function AdminDashboard() {
                         <th>Phone</th>
                         <th>Amount</th>
                         <th>Status</th>
-                        <th>Details</th>
+                        <th>Reason</th>
                         <th>Actions</th>
                       </tr>
                     </thead>
@@ -754,7 +900,20 @@ export function AdminDashboard() {
                           </td>
                         </tr>
                       ) : (
-                        withdrawals.map((withdrawal) => (
+                        withdrawals.map((withdrawal) => {
+                          const reason = withdrawalReason(withdrawal);
+                          const meta = [
+                            withdrawal.mpesaResultCode != null
+                              ? `M-Pesa ${withdrawal.mpesaResultCode}`
+                              : null,
+                            withdrawal.mpesaTransactionId
+                              ? `TX ${withdrawal.mpesaTransactionId}`
+                              : null,
+                            withdrawal.processedAt
+                              ? formatDate(withdrawal.processedAt)
+                              : null,
+                          ].filter(Boolean) as string[];
+                          return (
                           <tr key={withdrawal.id}>
                             <td data-label="Date">{formatDate(withdrawal.createdAt)}</td>
                             <td data-label="User">
@@ -774,28 +933,16 @@ export function AdminDashboard() {
                             </td>
                             <td data-label="Status">
                               <span className={statusClass(withdrawal.status)}>
-                                {withdrawal.status}
+                                {withdrawalStatusLabel(withdrawal.status)}
                               </span>
                             </td>
-                            <td data-label="Details">
-                              <div className="admin-cell-stack">
-                                <span className="admin-muted">
-                                  {formatWithdrawalMpesaDetail(withdrawal)}
-                                  {withdrawal.mpesaResultCode != null
-                                    ? ` (${withdrawal.mpesaResultCode})`
-                                    : ""}
-                                </span>
-                                {withdrawal.mpesaTransactionId ? (
-                                  <span className="admin-muted">
-                                    TX {withdrawal.mpesaTransactionId}
-                                  </span>
-                                ) : null}
-                                {withdrawal.processedAt ? (
-                                  <span className="admin-muted">
-                                    {formatDate(withdrawal.processedAt)}
-                                  </span>
-                                ) : null}
-                              </div>
+                            <td data-label="Reason">
+                              <StatusReason
+                                status={withdrawal.status}
+                                title={reason.title}
+                                detail={reason.detail}
+                                meta={meta}
+                              />
                             </td>
                             <td data-label="Actions">
                               {withdrawal.status === "pending" ? (
@@ -814,9 +961,7 @@ export function AdminDashboard() {
                                     type="button"
                                     className="admin-btn admin-btn--reject"
                                     disabled={actionId === withdrawal.id}
-                                    onClick={() =>
-                                      void handleWithdrawalAction(withdrawal.id, "reject")
-                                    }
+                                    onClick={() => openRejectModal(withdrawal)}
                                   >
                                     Reject
                                   </button>
@@ -826,7 +971,8 @@ export function AdminDashboard() {
                               )}
                             </td>
                           </tr>
-                        ))
+                          );
+                        })
                       )}
                     </tbody>
                   </table>
@@ -904,15 +1050,11 @@ export function AdminDashboard() {
                             <td data-label="Demo balance">{formatUsd(user.demoBalance)}</td>
                             <td data-label="Access">
                               <div className="admin-access-tags">
-                                {user.isAdmin ? (
-                                  <span className="admin-tag admin-tag--admin">Admin</span>
-                                ) : null}
                                 {user.alwaysWin ? (
                                   <span className="admin-tag admin-tag--win">Never lose</span>
-                                ) : null}
-                                {!user.isAdmin && !user.alwaysWin ? (
+                                ) : (
                                   <span className="admin-muted">Standard</span>
-                                ) : null}
+                                )}
                               </div>
                             </td>
                             <td data-label="Joined">
@@ -948,6 +1090,77 @@ export function AdminDashboard() {
           onClose={() => setSelectedUser(null)}
           onSave={handleUserSave}
         />
+      ) : null}
+
+      {rejectTarget ? (
+        <div className="admin-modal-root" role="presentation">
+          <button
+            type="button"
+            className="admin-modal-backdrop"
+            aria-label="Close"
+            onClick={closeRejectModal}
+          />
+          <div
+            className="admin-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-reject-title"
+          >
+            <div className="admin-modal-head">
+              <div>
+                <p className="admin-modal-eyebrow">Reject withdrawal</p>
+                <h2 id="admin-reject-title">Add a reason</h2>
+              </div>
+              <button
+                type="button"
+                className="admin-btn admin-btn--ghost"
+                onClick={closeRejectModal}
+                disabled={Boolean(actionId)}
+              >
+                Close
+              </button>
+            </div>
+            <div className="admin-modal-body">
+              <p className="admin-modal-summary">
+                {rejectTarget.userName ?? "User"} · {formatKes(rejectTarget.amountKes)}
+              </p>
+              <p className="admin-muted">
+                This reason is saved on the request and shown in the admin dashboard for pending
+                and rejected withdrawals.
+              </p>
+              <label className="admin-field">
+                <span>Rejection reason</span>
+                <textarea
+                  value={rejectReason}
+                  onChange={(event) => setRejectReason(event.target.value)}
+                  rows={4}
+                  maxLength={500}
+                  placeholder="e.g. Incomplete KYC, mismatched phone number, suspected fraud…"
+                  autoFocus
+                />
+              </label>
+              {rejectError ? <div className="admin-error">{rejectError}</div> : null}
+            </div>
+            <div className="admin-modal-actions">
+              <button
+                type="button"
+                className="admin-btn admin-btn--ghost"
+                onClick={closeRejectModal}
+                disabled={Boolean(actionId)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="admin-btn admin-btn--reject"
+                disabled={Boolean(actionId)}
+                onClick={() => void confirmRejectWithdrawal()}
+              >
+                {actionId === rejectTarget.id ? "Rejecting…" : "Reject & restore balance"}
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </>
   );

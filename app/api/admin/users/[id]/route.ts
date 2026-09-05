@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getAdminSessionUser } from "@/lib/auth/admin-session";
-import {
-  countAdminUsers,
-  findUserById,
-  updateAdminUser,
-} from "@/lib/auth/mongo-users";
+import { findUserById, updateAdminUser } from "@/lib/auth/mongo-users";
 import { requireAdmin } from "@/lib/auth/require-admin";
 
 type RouteContext = {
@@ -24,7 +19,6 @@ export async function PATCH(request: Request, context: RouteContext) {
       phone?: string | null;
       realBalance?: number;
       demoBalance?: number;
-      isAdmin?: boolean;
       alwaysWin?: boolean;
       password?: string;
     };
@@ -35,7 +29,6 @@ export async function PATCH(request: Request, context: RouteContext) {
       phone?: string | null;
       realBalance?: number;
       demoBalance?: number;
-      isAdmin?: boolean;
       alwaysWin?: boolean;
       password?: string;
     } = {};
@@ -45,7 +38,6 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (body.phone === null || typeof body.phone === "string") patch.phone = body.phone;
     if (typeof body.realBalance === "number") patch.realBalance = body.realBalance;
     if (typeof body.demoBalance === "number") patch.demoBalance = body.demoBalance;
-    if (typeof body.isAdmin === "boolean") patch.isAdmin = body.isAdmin;
     if (typeof body.alwaysWin === "boolean") patch.alwaysWin = body.alwaysWin;
     if (typeof body.password === "string") patch.password = body.password;
 
@@ -56,24 +48,6 @@ export async function PATCH(request: Request, context: RouteContext) {
     const existing = await findUserById(id);
     if (!existing) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    if (patch.isAdmin === false && existing.isAdmin) {
-      const adminCount = await countAdminUsers();
-      if (adminCount <= 1) {
-        return NextResponse.json(
-          { error: "Cannot remove the last admin. Promote another user first." },
-          { status: 400 },
-        );
-      }
-
-      const session = await getAdminSessionUser();
-      if (session && session.email === existing.email) {
-        return NextResponse.json(
-          { error: "You cannot remove your own admin access while signed in." },
-          { status: 400 },
-        );
-      }
     }
 
     const updated = await updateAdminUser(id, patch);
@@ -93,8 +67,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       message.includes("valid") ||
       message.includes("exists") ||
       message.includes("non-negative") ||
-      message.includes("Password") ||
-      message.includes("Admin")
+      message.includes("Password")
         ? 400
         : 500;
     return NextResponse.json({ error: message }, { status });

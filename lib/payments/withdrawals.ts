@@ -38,6 +38,8 @@ type WithdrawalDocument = {
   status: WithdrawalStatus;
   createdAt: number;
   processedAt?: number | null;
+  /** Human-readable reason for pending / rejected / payout outcome */
+  statusReason?: string | null;
   mpesaPhone?: string;
   mpesaAmountKes?: number;
   mpesaConversationId?: string;
@@ -174,6 +176,7 @@ export async function createWithdrawalRequest(
     amount: amountUsd,
     amountKes: normalizedKes,
     status: "pending",
+    statusReason: "Awaiting admin review — funds held until approved or rejected.",
     createdAt: now,
     processedAt: null,
     mpesaPhone: normalizedPhone,
@@ -218,21 +221,16 @@ export async function createWithdrawalRequest(
 
   await saveTransaction(userId, transaction);
 
-  const withdrawalId = doc._id.toHexString();
-
   withdrawalLog(
-    "create:auto-disburse",
-    { withdrawalId, userId, amountUsd, amountKes: normalizedKes, balanceAfter },
+    "create:pending-admin-review",
+    { withdrawalId: doc._id.toHexString(), userId, amountUsd, amountKes: normalizedKes },
     logId,
   );
 
-  // Auto-send to M-Pesa — no admin approval step.
-  const approved = await approveWithdrawalRequest(withdrawalId, logId);
-
   return {
-    request: approved.request,
-    transaction: { ...transaction, status: "completed" },
-    message: `Withdrawal of KSh ${normalizedKes.toLocaleString()} queued to your M-Pesa number. You'll receive a confirmation shortly.`,
+    request: toRecord(doc),
+    transaction,
+    message: `Withdrawal of KSh ${normalizedKes.toLocaleString()} submitted and is pending admin review.`,
     balance: balanceAfter,
   };
 }
@@ -304,7 +302,13 @@ export async function approveWithdrawalRequest(
     const b2c = getMpesaB2cConfig();
 
     const processedAt = Date.now();
-    await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
+    await updateWithdrawalTransactionStatus(
+      userId,
+      withdrawalId,
+      "completed",
+      processedAt,
+      "Approved — queued to M-Pesa. Awaiting Safaricom confirmation.",
+    );
 
     const debug = {
       reqId: logId,
@@ -333,7 +337,19 @@ export async function approveWithdrawalRequest(
   } catch (error) {
     const refundedBalance = await addRealBalance(userId, doc.amount);
     const processedAt = Date.now();
-    await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
+    const technical = error instanceof Error ? error.message : "Unable to send M-Pesa payout";
+    const friendly = withdrawalFailureMessage(technical);
+    await updateWithdrawalTransactionStatus(
+      userId,
+      withdrawalId,
+      "rejected",
+      processedAt,
+      `Payout failed: ${friendly}`,
+    );
+    await db.collection(COLLECTION).updateOne(
+      { _id: doc._id },
+      { $set: { mpesaResultDesc: technical } },
+    );
 
     console.error("[admin-approve] B2C request failed — balance refunded", {
       reqId: logId,
@@ -341,7 +357,7 @@ export async function approveWithdrawalRequest(
       userId,
       amountUsd: doc.amount,
       refundedBalance,
-      error: error instanceof Error ? error.message : String(error),
+      error: technical,
     });
 
     withdrawalError(
@@ -351,19 +367,27 @@ export async function approveWithdrawalRequest(
       logId,
     );
 
-    const technical = error instanceof Error ? error.message : "Unable to send M-Pesa payout";
-    throw new Error(withdrawalFailureMessage(technical));
+    throw new Error(friendly);
   }
 }
 
 export async function rejectWithdrawalRequest(
   withdrawalId: string,
+  reason?: string,
   reqId?: string,
 ): Promise<{ request: WithdrawalRecord; message: string }> {
   const logId = reqId ?? withdrawalRequestId();
 
   if (!ObjectId.isValid(withdrawalId)) {
     throw new Error("Invalid withdrawal id");
+  }
+
+  const trimmedReason = reason?.trim() ?? "";
+  if (!trimmedReason) {
+    throw new Error("A rejection reason is required");
+  }
+  if (trimmedReason.length > 500) {
+    throw new Error("Rejection reason must be 500 characters or less");
   }
 
   const db = await getDb();
@@ -378,18 +402,25 @@ export async function rejectWithdrawalRequest(
 
   const userId = doc.userId.toHexString();
   const processedAt = Date.now();
+  const statusReason = `Rejected by admin: ${trimmedReason}`;
 
   await addRealBalance(userId, doc.amount);
-  await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
+  await updateWithdrawalTransactionStatus(
+    userId,
+    withdrawalId,
+    "rejected",
+    processedAt,
+    statusReason,
+  );
 
   withdrawalLog(
     "reject:complete",
-    { withdrawalId, userId, amountUsd: doc.amount, processedAt },
+    { withdrawalId, userId, amountUsd: doc.amount, processedAt, statusReason },
     logId,
   );
 
   return {
-    request: toRecord({ ...doc, status: "rejected", processedAt }),
+    request: toRecord({ ...doc, status: "rejected", processedAt, statusReason }),
     message: "Withdrawal rejected and balance restored.",
   };
 }
@@ -666,8 +697,22 @@ export async function processB2cWithdrawalCallback(
 
   if (resultCode === 0) {
     const processedAt = Date.now();
+    const successReason =
+      result.ResultDesc?.trim() ||
+      "M-Pesa payout completed successfully.";
     if (doc.status !== "approved") {
-      await updateWithdrawalTransactionStatus(userId, withdrawalId, "completed", processedAt);
+      await updateWithdrawalTransactionStatus(
+        userId,
+        withdrawalId,
+        "completed",
+        processedAt,
+        successReason,
+      );
+    } else {
+      await db.collection(COLLECTION).updateOne(
+        { _id: doc._id },
+        { $set: { statusReason: successReason, processedAt } },
+      );
     }
     console.log("[b2c-callback] ✅ PAYOUT SUCCESS — money should be on phone", {
       withdrawalId,
@@ -694,7 +739,16 @@ export async function processB2cWithdrawalCallback(
   if (doc.status === "approved" || doc.status === "pending") {
     const refundedBalance = await addRealBalance(userId, doc.amount);
     const processedAt = Date.now();
-    await updateWithdrawalTransactionStatus(userId, withdrawalId, "rejected", processedAt);
+    const failReason =
+      result.ResultDesc?.trim() ||
+      `M-Pesa payout failed (code ${resultCode}).`;
+    await updateWithdrawalTransactionStatus(
+      userId,
+      withdrawalId,
+      "rejected",
+      processedAt,
+      `Payout failed: ${failReason}`,
+    );
     console.error("[b2c-callback] ❌ PAYOUT FAILED — balance refunded", {
       withdrawalId,
       resultCode,
@@ -717,6 +771,7 @@ async function updateWithdrawalTransactionStatus(
   withdrawalId: string,
   status: TransactionStatus,
   processedAt: number,
+  statusReason?: string,
 ) {
   const db = await getDb();
   const _id = parseUserId(userId);
@@ -728,11 +783,18 @@ async function updateWithdrawalTransactionStatus(
     transactionStatus: status,
     withdrawalStatus,
     processedAt,
+    statusReason: statusReason ?? null,
   });
 
   const withdrawalResult = await db.collection(COLLECTION).updateOne(
     { _id: new ObjectId(withdrawalId), userId: _id },
-    { $set: { status: withdrawalStatus, processedAt } },
+    {
+      $set: {
+        status: withdrawalStatus,
+        processedAt,
+        ...(statusReason ? { statusReason } : {}),
+      },
+    },
   );
 
   const txResult = await db.collection("transactions").updateOne(

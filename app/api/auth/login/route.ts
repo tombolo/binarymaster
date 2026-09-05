@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { clearAdminSessionCookie, setAdminSessionCookie } from "@/lib/auth/admin-session";
+import { clearAdminSessionCookie } from "@/lib/auth/admin-session";
 import { clearSessionCookie, setSessionCookie } from "@/lib/auth/session";
 import { authenticateUser } from "@/lib/auth/users";
 
@@ -17,21 +17,6 @@ export async function POST(request: Request) {
     const user = await authenticateUser(email, password);
     if (!user) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
-    }
-
-    if (user.isAdmin) {
-      await clearSessionCookie();
-      await setAdminSessionCookie({
-        kind: "admin",
-        email: user.email,
-        name: user.name,
-      });
-
-      return NextResponse.json({
-        role: "admin",
-        redirect: "/admin",
-        admin: { email: user.email, name: user.name },
-      });
     }
 
     await clearAdminSessionCookie();

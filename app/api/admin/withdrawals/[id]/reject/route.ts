@@ -6,7 +6,7 @@ import { withdrawalError, withdrawalLog, withdrawalRequestId } from "@/lib/payme
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function POST(_request: Request, context: RouteContext) {
+export async function POST(request: Request, context: RouteContext) {
   const admin = await requireAdmin();
   if (admin instanceof NextResponse) return admin;
 
@@ -14,8 +14,15 @@ export async function POST(_request: Request, context: RouteContext) {
   const { id } = await context.params;
 
   try {
-    withdrawalLog("admin:reject:start", { withdrawalId: id, adminEmail: admin.email }, reqId);
-    const result = await rejectWithdrawalRequest(id, reqId);
+    const body = (await request.json().catch(() => ({}))) as { reason?: string };
+    const reason = body.reason?.trim() ?? "";
+
+    withdrawalLog(
+      "admin:reject:start",
+      { withdrawalId: id, adminEmail: admin.email, reason },
+      reqId,
+    );
+    const result = await rejectWithdrawalRequest(id, reason, reqId);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     withdrawalError("admin:reject:failed", error, { withdrawalId: id }, reqId);

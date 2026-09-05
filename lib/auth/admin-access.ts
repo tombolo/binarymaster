@@ -1,24 +1,30 @@
-/**
- * First admin bootstrap email (ADMIN_EMAIL env, default below).
- * Additional admins are granted from the dashboard via users.isAdmin.
- */
-const DEFAULT_BOOTSTRAP_ADMIN_EMAIL = "jmumo5618@gmail.com";
+import { ADMIN_USERNAME } from "@/lib/auth/admin-credentials";
 
+/** Username for the hardcoded admin dashboard account. */
+export function getAdminUsername(): string {
+  return ADMIN_USERNAME;
+}
+
+/** @deprecated Admin is no longer a MongoDB user email. */
 export function getBootstrapAdminEmail(): string {
-  const fromEnv = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  return fromEnv || DEFAULT_BOOTSTRAP_ADMIN_EMAIL;
+  return ADMIN_USERNAME;
 }
 
-/** @deprecated Use getBootstrapAdminEmail */
+/** @deprecated */
 export function getSoleAdminEmail(): string {
-  return getBootstrapAdminEmail();
+  return getAdminUsername();
 }
 
+export function isAdminUsername(username: string): boolean {
+  return username.trim() === ADMIN_USERNAME;
+}
+
+/** @deprecated */
 export function isBootstrapAdminEmail(email: string): boolean {
-  return email.trim().toLowerCase() === getBootstrapAdminEmail();
+  return isAdminUsername(email);
 }
 
-/** @deprecated Use isBootstrapAdminEmail */
+/** @deprecated */
 export function isSoleAdminEmail(email: string): boolean {
-  return isBootstrapAdminEmail(email);
+  return isAdminUsername(email);
 }

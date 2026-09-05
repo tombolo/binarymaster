@@ -14,7 +14,6 @@ type AdminUserDrawerProps = {
     phone: string;
     realBalance: number;
     demoBalance: number;
-    isAdmin: boolean;
     alwaysWin: boolean;
     password?: string;
   }) => Promise<void>;
@@ -26,7 +25,6 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
   const [phone, setPhone] = useState(user.phone ?? "");
   const [realBalance, setRealBalance] = useState(String(user.realBalance));
   const [demoBalance, setDemoBalance] = useState(String(user.demoBalance));
-  const [isAdmin, setIsAdmin] = useState(user.isAdmin);
   const [alwaysWin, setAlwaysWin] = useState(user.alwaysWin);
   const [password, setPassword] = useState("");
 
@@ -36,7 +34,6 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
     setPhone(user.phone ?? "");
     setRealBalance(String(user.realBalance));
     setDemoBalance(String(user.demoBalance));
-    setIsAdmin(user.isAdmin);
     setAlwaysWin(user.alwaysWin);
     setPassword("");
   }, [user]);
@@ -61,7 +58,6 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
       phone: phone.trim(),
       realBalance: real,
       demoBalance: demo,
-      isAdmin,
       alwaysWin,
       ...(password.trim() ? { password: password.trim() } : {}),
     });
@@ -156,19 +152,7 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
           </section>
 
           <section className="admin-drawer-section">
-            <h3>Access</h3>
-            <label className="admin-flag admin-flag--block">
-              <input
-                type="checkbox"
-                checked={isAdmin}
-                disabled={busy}
-                onChange={(e) => setIsAdmin(e.target.checked)}
-              />
-              <span>
-                <strong>Admin</strong>
-                <em>Can open the admin dashboard after signing in</em>
-              </span>
-            </label>
+            <h3>Trading flags</h3>
             <label className="admin-flag admin-flag--block">
               <input
                 type="checkbox"

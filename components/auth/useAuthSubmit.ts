@@ -26,8 +26,7 @@ export function useAuthSubmit(redirectTo: string) {
           return;
         }
 
-        const destination = data.redirect === "/admin" ? "/admin" : redirectTo;
-        window.location.assign(destination);
+        window.location.assign(data.redirect ?? redirectTo);
       } catch {
         setError("Unable to sign in right now. Please try again.");
       } finally {
@@ -62,8 +61,7 @@ export function useAuthSubmit(redirectTo: string) {
           return;
         }
 
-        const destination = data.redirect === "/admin" ? "/admin" : redirectTo;
-        window.location.assign(destination);
+        window.location.assign(data.redirect ?? redirectTo);
       } catch {
         setError("Unable to create account right now. Please try again.");
       } finally {

@@ -32,7 +32,6 @@ export type AdminUserRow = {
   phone: string | null;
   realBalance: number;
   demoBalance: number;
-  isAdmin: boolean;
   alwaysWin: boolean;
   createdAt: string;
 };
@@ -46,6 +45,7 @@ export type AdminWithdrawalRow = {
   amountKes: number;
   amountUsd: number;
   status: WithdrawalStatus;
+  statusReason: string | null;
   createdAt: number;
   processedAt: number | null;
   mpesaResultCode: number | null;
@@ -89,7 +89,6 @@ type UserDoc = {
   phone?: string;
   realBalance?: number;
   demoBalance?: number;
-  isAdmin?: boolean;
   alwaysWin?: boolean;
   createdAt: Date;
 };
@@ -100,6 +99,7 @@ type WithdrawalDoc = {
   amount: number;
   amountKes?: number;
   status: WithdrawalStatus;
+  statusReason?: string | null;
   createdAt: number;
   processedAt?: number | null;
   mpesaPhone?: string;
@@ -264,7 +264,6 @@ export async function listAdminUsers(options?: {
         phone: doc.phone ?? null,
         realBalance: Number(doc.realBalance) || 0,
         demoBalance: Number(doc.demoBalance) || 0,
-        isAdmin: Boolean(doc.isAdmin),
         alwaysWin: Boolean(doc.alwaysWin),
         createdAt,
       },
@@ -340,6 +339,7 @@ export async function listAdminWithdrawals(options?: {
         amountKes,
         amountUsd,
         status: doc.status ?? "pending",
+        statusReason: doc.statusReason ?? null,
         createdAt: Number(doc.createdAt) || 0,
         processedAt: doc.processedAt ? Number(doc.processedAt) : null,
         mpesaResultCode: doc.mpesaResultCode ?? null,

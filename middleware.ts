@@ -21,17 +21,17 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(tradeUrl);
   }
 
-  if (pathname === "/admin/login") {
-    return NextResponse.redirect(new URL("/login", request.url));
+  if (pathname === "/admin/login" || pathname === "/api/admin/login") {
+    if (admin && pathname === "/admin/login") {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+    return NextResponse.next();
   }
 
   if (pathname.startsWith("/admin")) {
     if (!admin) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("redirect", "/admin");
-      return NextResponse.redirect(loginUrl);
+      return NextResponse.redirect(new URL("/admin/login", request.url));
     }
-
     return NextResponse.next();
   }
 
@@ -39,15 +39,10 @@ export async function middleware(request: NextRequest) {
     if (!admin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
     return NextResponse.next();
   }
 
   if (pathname.startsWith("/trade")) {
-    if (admin) {
-      return NextResponse.redirect(new URL("/admin", request.url));
-    }
-
     if (!user) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("redirect", pathname);
@@ -57,10 +52,6 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname === "/login" || pathname === "/signup") {
-    if (admin) {
-      return NextResponse.redirect(new URL("/admin", request.url));
-    }
-
     if (user) {
       const redirect = request.nextUrl.searchParams.get("redirect");
       const destination =
