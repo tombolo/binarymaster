@@ -1,9 +1,9 @@
 export const DEMO_STARTING_BALANCE = 10_000;
 export const REAL_STARTING_BALANCE = 0;
 
-/** Minimum deposit amount (USD). Minimum withdrawal amount (KES). */
+/** Minimum deposit and withdrawal amounts (USD). */
 export const MIN_DEPOSIT_USD = 5;
-export const MIN_WITHDRAWAL_KES = 100;
+export const MIN_WITHDRAWAL_USD = 5;
 
 function kesPerUsdRate(kesPerUsd: number): number {
   return Number.isFinite(kesPerUsd) && kesPerUsd > 0 ? kesPerUsd : 130;
@@ -11,13 +11,6 @@ function kesPerUsdRate(kesPerUsd: number): number {
 
 function usdToKes(usd: number, kesPerUsd: number): number {
   return Math.round(usd * kesPerUsdRate(kesPerUsd));
-}
-
-function kesToUsd(kes: number, kesPerUsd: number): number {
-  const rate = kesPerUsdRate(kesPerUsd);
-  const usd = Math.round((kes / rate) * 100) / 100;
-  if (usd <= 0 && kes > 0) return 0.01;
-  return usd;
 }
 
 export function minDepositKes(kesPerUsd = 130): number {
@@ -28,18 +21,18 @@ export function minDepositUsd(_kesPerUsd = 130): number {
   return MIN_DEPOSIT_USD;
 }
 
-export function minDepositLabel(kesPerUsd = 130): string {
-  return `$${MIN_DEPOSIT_USD} (KSh ${minDepositKes(kesPerUsd).toLocaleString()})`;
+export function minDepositLabel(_kesPerUsd = 130): string {
+  return `$${MIN_DEPOSIT_USD}`;
 }
 
-export function minWithdrawalKes(_kesPerUsd = 130): number {
-  return MIN_WITHDRAWAL_KES;
+export function minWithdrawalKes(kesPerUsd = 130): number {
+  return usdToKes(MIN_WITHDRAWAL_USD, kesPerUsd);
 }
 
-export function minWithdrawalUsd(kesPerUsd = 130): number {
-  return kesToUsd(MIN_WITHDRAWAL_KES, kesPerUsd);
+export function minWithdrawalUsd(_kesPerUsd = 130): number {
+  return MIN_WITHDRAWAL_USD;
 }
 
-export function minWithdrawalLabel(kesPerUsd = 130): string {
-  return `KSh ${MIN_WITHDRAWAL_KES.toLocaleString()} (~$${minWithdrawalUsd(kesPerUsd).toFixed(2)})`;
+export function minWithdrawalLabel(_kesPerUsd = 130): string {
+  return `$${MIN_WITHDRAWAL_USD}`;
 }
