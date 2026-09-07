@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 
-import { clearAdminSessionCookie } from "@/lib/auth/admin-session";
-import { setSessionCookie } from "@/lib/auth/session";
+import { authenticateAdmin } from "@/lib/auth/admins";
+import { clearAdminSessionCookie, setAdminSessionCookie } from "@/lib/auth/admin-session";
+import { clearSessionCookie, setSessionCookie } from "@/lib/auth/session";
 import { authenticateUser } from "@/lib/auth/users";
 
 export async function POST(request: Request) {
@@ -14,13 +15,29 @@ export async function POST(request: Request) {
     };
     const identifier =
       body.identifier?.trim() || body.email?.trim() || body.username?.trim() || "";
-    const password = body.password?.trim() ?? "";
+    const password = body.password ?? "";
 
     if (!identifier || !password) {
       return NextResponse.json(
         { error: "Email or username, and password are required" },
         { status: 400 },
       );
+    }
+
+    const admin = await authenticateAdmin(identifier, password);
+    if (admin) {
+      await clearSessionCookie();
+      await setAdminSessionCookie({
+        kind: "admin",
+        email: admin.username,
+        name: admin.name,
+      });
+
+      return NextResponse.json({
+        role: "admin",
+        redirect: "/admin",
+        admin: { username: admin.username, name: admin.name },
+      });
     }
 
     const user = await authenticateUser(identifier, password);
@@ -52,7 +69,9 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("[auth/login]", error);
     const message = error instanceof Error ? error.message : "Unable to sign in right now";
-    const status = message.includes("not configured") || message.includes("AUTH_SECRET") ? 503 : 500;
+    const status = message.includes("not configured") || message.includes("AUTH_SECRET") || message.includes("MONGODB")
+      ? 503
+      : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }

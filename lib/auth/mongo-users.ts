@@ -20,7 +20,7 @@ export type UserDocument = {
   passwordHash: string;
   demoBalance?: number;
   realBalance?: number;
-  /** Legacy flag — admin dashboard uses hardcoded credentials, not this. */
+  /** Legacy unused flag — admin panel uses the separate `admins` collection. */
   isAdmin?: boolean;
   /** Skips house win-cap; trades resolve as wins. */
   alwaysWin?: boolean;

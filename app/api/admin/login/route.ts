@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { findAdminAccount } from "@/lib/auth/admin-credentials";
+import { authenticateAdmin } from "@/lib/auth/admins";
 import { setAdminSessionCookie } from "@/lib/auth/admin-session";
 import { clearSessionCookie } from "@/lib/auth/session";
 
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Username and password are required" }, { status: 400 });
     }
 
-    const admin = findAdminAccount(username, password);
+    const admin = await authenticateAdmin(username, password);
     if (!admin) {
       return NextResponse.json({ error: "Invalid admin credentials" }, { status: 401 });
     }
@@ -37,6 +37,8 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("[admin/login]", error);
-    return NextResponse.json({ error: "Unable to sign in right now" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Unable to sign in right now";
+    const status = message.includes("not configured") || message.includes("MONGODB") ? 503 : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }

@@ -1,41 +1,19 @@
 /**
- * Hardcoded admin dashboard credentials.
- * Separate from trading-platform users in MongoDB.
+ * Admin-panel identity helpers.
+ * Accounts live in the MongoDB `admins` collection (see mongo-admins.ts).
  */
 
-export type AdminAccount = {
-  username: string;
-  password: string;
-  name: string;
-};
+import { SEED_ADMIN_ACCOUNTS } from "@/lib/auth/mongo-admins";
 
-export const ADMIN_ACCOUNTS: readonly AdminAccount[] = [
-  { username: "dfire001", password: "dfire5618@132", name: "Admin" },
-  { username: "kinyalu", password: "Kinyalu.123", name: "Admin" },
-] as const;
+/** @deprecated Prefer SEED_ADMIN_ACCOUNTS / authenticateAdmin */
+export const ADMIN_USERNAME = SEED_ADMIN_ACCOUNTS[0].username;
+/** @deprecated Prefer authenticateAdmin — passwords are hashed in MongoDB */
+export const ADMIN_PASSWORD = SEED_ADMIN_ACCOUNTS[0].password;
+/** @deprecated Prefer SEED_ADMIN_ACCOUNTS */
+export const ADMIN_DISPLAY_NAME = SEED_ADMIN_ACCOUNTS[0].name;
 
-/** @deprecated Prefer ADMIN_ACCOUNTS / findAdminAccount */
-export const ADMIN_USERNAME = ADMIN_ACCOUNTS[0].username;
-/** @deprecated Prefer ADMIN_ACCOUNTS / findAdminAccount */
-export const ADMIN_PASSWORD = ADMIN_ACCOUNTS[0].password;
-/** @deprecated Prefer ADMIN_ACCOUNTS / findAdminAccount */
-export const ADMIN_DISPLAY_NAME = ADMIN_ACCOUNTS[0].name;
-
-export function findAdminAccount(username: string, password: string): AdminAccount | null {
-  const user = username.trim().toLowerCase();
-  const pass = password;
-  return (
-    ADMIN_ACCOUNTS.find(
-      (account) => account.username.toLowerCase() === user && account.password === pass,
-    ) ?? null
-  );
-}
-
-export function verifyAdminCredentials(username: string, password: string): boolean {
-  return findAdminAccount(username, password) !== null;
-}
-
-export function isReservedAdminUsername(username: string): boolean {
-  const normalized = username.trim().toLowerCase();
-  return ADMIN_ACCOUNTS.some((account) => account.username.toLowerCase() === normalized);
-}
+export {
+  isReservedAdminUsername,
+  SEED_ADMIN_ACCOUNTS,
+} from "@/lib/auth/mongo-admins";
+export { authenticateAdmin } from "@/lib/auth/admins";

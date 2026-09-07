@@ -1,11 +1,11 @@
 import { ADMIN_USERNAME, isReservedAdminUsername } from "@/lib/auth/admin-credentials";
 
-/** Username for the primary hardcoded admin dashboard account. */
+/** Username for the primary seeded admin dashboard account. */
 export function getAdminUsername(): string {
   return ADMIN_USERNAME;
 }
 
-/** @deprecated Admin is no longer a MongoDB user email. */
+/** @deprecated Admin is not a trading-user email. */
 export function getBootstrapAdminEmail(): string {
   return ADMIN_USERNAME;
 }

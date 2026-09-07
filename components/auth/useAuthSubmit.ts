@@ -18,7 +18,7 @@ export function useAuthSubmit(redirectTo: string) {
           credentials: "include",
           body: JSON.stringify({
             identifier: identifier.trim(),
-            password: password.trim(),
+            password,
           }),
         });
 

@@ -1,4 +1,4 @@
-import { isReservedAdminUsername } from "@/lib/auth/admin-credentials";
+import { isReservedAdminUsername } from "@/lib/auth/mongo-admins";
 
 const USERNAME_RE = /^[a-z][a-z0-9_]{2,19}$/;
 
