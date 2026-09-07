@@ -2999,21 +2999,22 @@ a.dash-mobile-nav-item {
   }
 
   .dash-ai-btn {
-    width: 40px;
     height: 40px;
-    min-width: 40px;
-    padding: 0;
+    min-width: 0;
+    width: auto;
+    padding: 0 10px;
     border-radius: 8px;
-    gap: 0;
+    gap: 5px;
   }
 
   .dash-ai-btn-label {
-    display: none;
+    display: inline;
+    font-size: 12px;
   }
 
   .dash-ai-btn-icon svg {
-    width: 18px;
-    height: 18px;
+    width: 14px;
+    height: 14px;
   }
 
   .dash-body {
@@ -4417,21 +4418,22 @@ a.dash-mobile-nav-item {
 }
 
 .dash.dash--mobile .dash-ai-btn {
-  width: 40px;
   height: 40px;
-  min-width: 40px;
-  padding: 0;
+  min-width: 0;
+  width: auto;
+  padding: 0 10px;
   border-radius: 8px;
-  gap: 0;
+  gap: 5px;
 }
 
 .dash.dash--mobile .dash-ai-btn-label {
-  display: none;
+  display: inline;
+  font-size: 12px;
 }
 
 .dash.dash--mobile .dash-ai-btn-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
 }
 
 .dash-icon-btn.is-muted {
@@ -6473,7 +6475,8 @@ a.dash-mobile-nav-item {
   z-index: 60;
   display: grid;
   place-items: center;
-  padding: 20px 14px;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
 }
 
 .dash-entry-scanner-backdrop {
@@ -6488,21 +6491,22 @@ a.dash-mobile-nav-item {
 .dash-entry-scanner {
   position: relative;
   z-index: 1;
-  width: min(440px, 100%);
-  max-height: min(92dvh, 760px);
+  width: min(420px, 100%);
+  max-height: min(86dvh, 680px);
   overflow: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
   border: 1px solid rgba(59, 130, 246, 0.28);
-  border-radius: 18px;
+  border-radius: 16px;
   background: linear-gradient(180deg, #0d1422 0%, #070b14 100%);
   box-shadow:
     0 28px 80px rgba(0, 0, 0, 0.55),
     0 0 0 1px rgba(59, 130, 246, 0.08);
-  padding: 18px 18px 16px;
+  padding: 16px 16px 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+  box-sizing: border-box;
 }
 
 .dash-entry-scanner::-webkit-scrollbar {
@@ -7043,14 +7047,90 @@ a.dash-mobile-nav-item {
 
 @media (max-width: 560px) {
   .dash-entry-scanner-root {
-    padding: 0;
-    align-items: end;
+    padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+    place-items: center;
   }
 
   .dash-entry-scanner {
-    width: 100%;
-    max-height: min(92dvh, 820px);
-    border-radius: 18px 18px 0 0;
+    width: min(100%, 380px);
+    max-height: min(78dvh, 560px);
+    border-radius: 14px;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .dash-entry-scanner-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+
+  .dash-entry-scanner-head strong {
+    font-size: 1rem;
+  }
+
+  .dash-entry-scanner-sub {
+    font-size: 10px;
+  }
+
+  .dash-entry-scanner-intro {
+    padding: 10px 12px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .dash-entry-scanner-stake {
+    grid-template-columns: 40px 1fr 40px;
+    gap: 6px;
+  }
+
+  .dash-entry-scanner-stake-val {
+    padding: 0 10px;
+  }
+
+  .dash-entry-scanner-stake-val input {
+    font-size: 16px;
+    padding: 10px 0;
+  }
+
+  .dash-entry-scanner-select-trigger {
+    padding: 10px 12px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+
+  .dash-entry-best {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .dash-entry-best strong {
+    font-size: 14px;
+  }
+
+  .dash-entry-scanner-primary,
+  .dash-entry-scanner-secondary {
+    padding: 11px 14px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .dash-entry-scanner {
+    max-height: min(74dvh, 520px);
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .dash-entry-scanner-presets {
+    gap: 4px;
+  }
+
+  .dash-entry-scanner-presets button {
+    padding: 5px 8px;
+    font-size: 10px;
   }
 }
 
