@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 
-import {
-  ADMIN_DISPLAY_NAME,
-  ADMIN_USERNAME,
-  verifyAdminCredentials,
-} from "@/lib/auth/admin-credentials";
+import { findAdminAccount } from "@/lib/auth/admin-credentials";
 import { setAdminSessionCookie } from "@/lib/auth/admin-session";
 import { clearSessionCookie } from "@/lib/auth/session";
 
@@ -23,19 +19,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Username and password are required" }, { status: 400 });
     }
 
-    if (!verifyAdminCredentials(username, password)) {
+    const admin = findAdminAccount(username, password);
+    if (!admin) {
       return NextResponse.json({ error: "Invalid admin credentials" }, { status: 401 });
     }
 
     await clearSessionCookie();
     await setAdminSessionCookie({
       kind: "admin",
-      email: ADMIN_USERNAME,
-      name: ADMIN_DISPLAY_NAME,
+      email: admin.username,
+      name: admin.name,
     });
 
     return NextResponse.json({
-      admin: { username: ADMIN_USERNAME, name: ADMIN_DISPLAY_NAME },
+      admin: { username: admin.username, name: admin.name },
       redirect: "/admin",
     });
   } catch (error) {

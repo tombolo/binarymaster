@@ -1,6 +1,6 @@
-import { ADMIN_USERNAME } from "@/lib/auth/admin-credentials";
+import { ADMIN_USERNAME, isReservedAdminUsername } from "@/lib/auth/admin-credentials";
 
-/** Username for the hardcoded admin dashboard account. */
+/** Username for the primary hardcoded admin dashboard account. */
 export function getAdminUsername(): string {
   return ADMIN_USERNAME;
 }
@@ -16,7 +16,7 @@ export function getSoleAdminEmail(): string {
 }
 
 export function isAdminUsername(username: string): boolean {
-  return username.trim() === ADMIN_USERNAME;
+  return isReservedAdminUsername(username);
 }
 
 /** @deprecated */

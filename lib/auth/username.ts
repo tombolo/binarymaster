@@ -1,4 +1,4 @@
-import { ADMIN_USERNAME } from "@/lib/auth/admin-credentials";
+import { isReservedAdminUsername } from "@/lib/auth/admin-credentials";
 
 const USERNAME_RE = /^[a-z][a-z0-9_]{2,19}$/;
 
@@ -24,7 +24,7 @@ export function parseUsername(raw: string): string {
       "Username must start with a letter and use only letters, numbers, and underscores",
     );
   }
-  if (username === normalizeUsername(ADMIN_USERNAME)) {
+  if (isReservedAdminUsername(username)) {
     throw new Error("This username is reserved");
   }
   return username;
