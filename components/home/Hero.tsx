@@ -4,6 +4,17 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { HERO_PILLS } from "./data";
 
+const FLOATERS = [
+  { x: "12%", y: "22%", delay: "0s", size: 4 },
+  { x: "78%", y: "18%", delay: "1.2s", size: 3 },
+  { x: "22%", y: "68%", delay: "2.1s", size: 5 },
+  { x: "86%", y: "62%", delay: "0.6s", size: 3 },
+  { x: "48%", y: "78%", delay: "1.8s", size: 4 },
+  { x: "64%", y: "32%", delay: "2.8s", size: 2 },
+  { x: "34%", y: "40%", delay: "0.9s", size: 3 },
+  { x: "8%", y: "48%", delay: "3.2s", size: 2 },
+];
+
 export function Hero() {
   return (
     <section id="top" className="hero">
@@ -13,6 +24,23 @@ export function Hero() {
       <div className="hero-orbits" aria-hidden>
         <span className="hero-orbit hero-orbit--a" />
         <span className="hero-orbit hero-orbit--b" />
+      </div>
+      <div className="hero-floaters" aria-hidden>
+        {FLOATERS.map((dot) => (
+          <span
+            key={`${dot.x}-${dot.y}`}
+            className="hero-floater"
+            style={
+              {
+                left: dot.x,
+                top: dot.y,
+                width: dot.size,
+                height: dot.size,
+                animationDelay: dot.delay,
+              } as CSSProperties
+            }
+          />
+        ))}
       </div>
 
       <div className="hero-inner">
@@ -42,7 +70,7 @@ export function Hero() {
         </p>
 
         <div className="hero-actions hero-anim" style={{ "--hero-delay": "320ms" } as CSSProperties}>
-          <Link href="/signup" className="btn-hero">
+          <Link href="/signup" className="btn-hero btn-hero--shine">
             Get Started
             <span aria-hidden>→</span>
           </Link>
@@ -52,8 +80,12 @@ export function Hero() {
         </div>
 
         <div className="hero-pills hero-anim" style={{ "--hero-delay": "400ms" } as CSSProperties}>
-          {HERO_PILLS.map((pill) => (
-            <span key={pill.label} className="hero-pill">
+          {HERO_PILLS.map((pill, index) => (
+            <span
+              key={pill.label}
+              className="hero-pill"
+              style={{ "--pill-delay": `${index * 90}ms` } as CSSProperties}
+            >
               {pill.label}
             </span>
           ))}

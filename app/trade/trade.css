@@ -6404,6 +6404,8 @@ a.dash-mobile-nav-item {
   width: min(440px, 100%);
   max-height: min(92dvh, 760px);
   overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   border: 1px solid rgba(59, 130, 246, 0.28);
   border-radius: 18px;
   background: linear-gradient(180deg, #0d1422 0%, #070b14 100%);
@@ -6414,6 +6416,12 @@ a.dash-mobile-nav-item {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.dash-entry-scanner::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .dash-entry-scanner-glow {
