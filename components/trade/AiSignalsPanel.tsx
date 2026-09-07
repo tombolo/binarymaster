@@ -1,12 +1,15 @@
 "use client";
 
-import type { TradeSignal } from "@/lib/trade/ai-signals";
+import { useEffect, useId, useState } from "react";
+
+import type { AiSignalTradeType, TradeSignal } from "@/lib/trade/ai-signals";
 
 type AiSignalsPanelProps = {
   open: boolean;
   onClose: () => void;
   theme: "dark" | "light";
   currentSymbol: string;
+  bestSignal: TradeSignal | null;
   signals: TradeSignal[];
   scanning: boolean;
   progress: { done: number; total: number };
@@ -14,10 +17,21 @@ type AiSignalsPanelProps = {
   scannedAt: number | null;
   canExecute: boolean;
   stake: number;
-  onRescan: () => void;
-  onExecute: (signal: TradeSignal) => void;
+  onStakeChange: (stake: number) => void;
+  onDeepScan: (tradeType: AiSignalTradeType) => void;
+  onLoadBot: (signal: TradeSignal) => void;
+  onExecuteOnce: (signal: TradeSignal) => void;
   executingId: string | null;
+  loadingBot: boolean;
 };
+
+const MARKET_OPTIONS: { value: AiSignalTradeType; label: string }[] = [
+  { value: "even-odd", label: "Even / Odd" },
+  { value: "match", label: "Match / Differ" },
+  { value: "over-under", label: "Over / Under" },
+];
+
+const STAKE_PRESETS = [1, 5, 10, 25, 50, 100];
 
 function confidenceTone(confidence: number): "high" | "mid" | "low" {
   if (confidence >= 75) return "high";
@@ -25,20 +39,12 @@ function confidenceTone(confidence: number): "high" | "mid" | "low" {
   return "low";
 }
 
-function formatScannedAt(timestamp: number | null) {
-  if (!timestamp) return null;
-  return new Date(timestamp).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
-
 export function AiSignalsPanel({
   open,
   onClose,
   theme,
   currentSymbol,
+  bestSignal,
   signals,
   scanning,
   progress,
@@ -46,123 +52,298 @@ export function AiSignalsPanel({
   scannedAt,
   canExecute,
   stake,
-  onRescan,
-  onExecute,
+  onStakeChange,
+  onDeepScan,
+  onLoadBot,
+  onExecuteOnce,
   executingId,
+  loadingBot,
 }: AiSignalsPanelProps) {
+  const titleId = useId();
+  const [tradeType, setTradeType] = useState<AiSignalTradeType>("even-odd");
+  const [stakeDraft, setStakeDraft] = useState(String(stake));
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setStakeDraft(String(stake));
+      setMenuOpen(false);
+    }
+  }, [open, stake]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
-  const scannedLabel = formatScannedAt(scannedAt);
+  const progressPct =
+    progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
+  const scanComplete = Boolean(scannedAt) && !scanning;
+  const selectedLabel =
+    MARKET_OPTIONS.find((option) => option.value === tradeType)?.label ?? "Even / Odd";
+
+  function commitStake(raw: string) {
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setStakeDraft(String(stake));
+      return;
+    }
+    const next = Math.round(parsed * 100) / 100;
+    setStakeDraft(String(next));
+    onStakeChange(next);
+  }
+
+  function handleDeepScan() {
+    commitStake(stakeDraft);
+    const parsed = Number(stakeDraft);
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    onDeepScan(tradeType);
+  }
 
   return (
-    <aside
-      className={`dash-ai-signals dash-ai-signals--${theme}`}
-      aria-label="AI market signals"
-    >
-      <div className="dash-ai-signals-glow" aria-hidden />
+    <div className={`dash-entry-scanner-root dash-entry-scanner-root--${theme}`} role="presentation">
+      <button
+        type="button"
+        className="dash-entry-scanner-backdrop"
+        aria-label="Close entry scanner"
+        onClick={onClose}
+      />
 
-      <header className="dash-ai-signals-head">
-        <div className="dash-ai-signals-head-info">
-          <span className="dash-ai-signals-avatar" aria-hidden>
-            ✦
-          </span>
-          <div>
-            <strong>AI Signals</strong>
-            <span className="dash-ai-signals-status">
-              <span className="dash-ai-signals-status-dot" />
-              {scanning
-                ? `Scanning ${progress.done}/${progress.total} markets…`
-                : scannedLabel
-                  ? `Updated ${scannedLabel}`
-                  : "Ready to scan"}
+      <div
+        className="dash-entry-scanner"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
+        <div className="dash-entry-scanner-glow" aria-hidden />
+
+        <header className="dash-entry-scanner-head">
+          <div className="dash-entry-scanner-head-info">
+            <span className="dash-entry-scanner-avatar" aria-hidden>
+              ✦
             </span>
+            <div>
+              <strong id={titleId}>Entry Scanner</strong>
+              <span className="dash-entry-scanner-sub">AI deep scan · volatility indices</span>
+            </div>
           </div>
-        </div>
-        <div className="dash-ai-signals-head-actions">
           <button
             type="button"
-            className="dash-ai-signals-rescan"
-            onClick={onRescan}
-            disabled={scanning}
-          >
-            {scanning ? "Scanning…" : "Rescan"}
-          </button>
-          <button
-            type="button"
-            className="dash-ai-signals-close"
-            aria-label="Close AI signals"
+            className="dash-entry-scanner-close"
+            aria-label="Close"
             onClick={onClose}
           >
             ×
           </button>
-        </div>
-      </header>
+        </header>
 
-      <div className="dash-ai-signals-intro">
-        <p>
-          AI scans volatility markets on live tick data and ranks the strongest Even/Odd, Match,
-          and Over/Under setups. Execute in one tap at your current ${stake.toFixed(2)} stake.
+        <p className="dash-entry-scanner-intro">
+          Set your <strong>stake</strong>, pick a market category, then deep-scan every volatility /
+          synthetic index. The scanner surfaces the best entry from live tick patterns.
         </p>
-      </div>
 
-      {error && <div className="dash-ai-signals-error">{error}</div>}
-
-      <div className="dash-ai-signals-list">
-        {scanning && signals.length === 0 ? (
-          <div className="dash-ai-signals-loading" role="status">
-            <span className="dash-ai-signals-spinner" aria-hidden />
-            <span>Analyzing digit patterns across markets…</span>
+        <label className="dash-entry-scanner-field">
+          <span>Stake (USD)</span>
+          <div className="dash-entry-scanner-stake">
+            <button
+              type="button"
+              aria-label="Decrease stake"
+              disabled={scanning}
+              onClick={() => {
+                const next = Math.max(0.35, Math.round((Number(stakeDraft) || stake) * 100) / 100 - 1);
+                setStakeDraft(String(next));
+                onStakeChange(next);
+              }}
+            >
+              −
+            </button>
+            <div className="dash-entry-scanner-stake-val">
+              <span>$</span>
+              <input
+                type="number"
+                min={0.35}
+                step={0.01}
+                inputMode="decimal"
+                placeholder="10"
+                value={stakeDraft}
+                disabled={scanning}
+                onChange={(event) => setStakeDraft(event.target.value)}
+                onBlur={() => commitStake(stakeDraft)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    commitStake(stakeDraft);
+                  }
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              aria-label="Increase stake"
+              disabled={scanning}
+              onClick={() => {
+                const next = Math.round(((Number(stakeDraft) || stake) + 1) * 100) / 100;
+                setStakeDraft(String(next));
+                onStakeChange(next);
+              }}
+            >
+              +
+            </button>
           </div>
-        ) : signals.length === 0 ? (
-          <div className="dash-ai-signals-empty">
-            No strong signals right now. Tap <strong>Rescan</strong> to refresh.
-          </div>
-        ) : (
-          signals.map((signal, index) => {
-            const tone = confidenceTone(signal.confidence);
-            const isCurrentMarket = signal.symbol === currentSymbol;
-            const isExecuting = executingId === signal.id;
-
-            return (
-              <article
-                key={signal.id}
-                className={`dash-ai-signal-card dash-ai-signal-card--${tone}${isCurrentMarket ? " is-current-market" : ""}`}
+          <div className="dash-entry-scanner-presets">
+            {STAKE_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={Number(stakeDraft) === preset ? "is-active" : undefined}
+                disabled={scanning}
+                onClick={() => {
+                  setStakeDraft(String(preset));
+                  onStakeChange(preset);
+                }}
               >
-                <div className="dash-ai-signal-card-top">
-                  <span className="dash-ai-signal-rank">#{index + 1}</span>
-                  <div className="dash-ai-signal-market">
-                    <strong>{signal.displayName}</strong>
-                    {isCurrentMarket && <span className="dash-ai-signal-badge">Active chart</span>}
-                  </div>
-                  <span className={`dash-ai-signal-confidence dash-ai-signal-confidence--${tone}`}>
-                    {signal.confidence}%
-                  </span>
-                </div>
+                ${preset}
+              </button>
+            ))}
+          </div>
+        </label>
 
-                <div className="dash-ai-signal-pick">
-                  <span className="dash-ai-signal-label">{signal.label}</span>
-                  <span className="dash-ai-signal-type">{signal.tradeType.replace("-", " ")}</span>
-                </div>
+        <div className="dash-entry-scanner-field">
+          <span>Market</span>
+          <div className={`dash-entry-scanner-select${menuOpen ? " is-open" : ""}`}>
+            <button
+              type="button"
+              className="dash-entry-scanner-select-trigger"
+              disabled={scanning}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((openMenu) => !openMenu)}
+            >
+              {selectedLabel}
+              <span aria-hidden>▾</span>
+            </button>
+            {menuOpen ? (
+              <ul className="dash-entry-scanner-select-menu" role="listbox">
+                {MARKET_OPTIONS.map((option) => (
+                  <li key={option.value}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={tradeType === option.value}
+                      className={tradeType === option.value ? "is-selected" : undefined}
+                      onClick={() => {
+                        setTradeType(option.value);
+                        setMenuOpen(false);
+                      }}
+                    >
+                      {option.label}
+                      {tradeType === option.value ? <span aria-hidden>✓</span> : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </div>
 
-                <p className="dash-ai-signal-reason">{signal.reason}</p>
+        <div className="dash-entry-scanner-progress" aria-live="polite">
+          <div className="dash-entry-scanner-progress-meta">
+            <span>
+              {scanning
+                ? "Scanning markets…"
+                : scanComplete
+                  ? "Scan complete"
+                  : "Ready to scan"}
+            </span>
+            <span>
+              {progress.total > 0 ? `${progress.done}/${progress.total}` : "0/0"}
+            </span>
+          </div>
+          <div className="dash-entry-scanner-progress-track">
+            <div
+              className="dash-entry-scanner-progress-fill"
+              style={{ width: `${scanning || scanComplete ? progressPct : 0}%` }}
+            />
+          </div>
+        </div>
 
-                <button
-                  type="button"
-                  className="dash-ai-signal-execute"
-                  disabled={!canExecute || scanning || isExecuting}
-                  onClick={() => onExecute(signal)}
-                >
-                  {isExecuting
-                    ? "Placing…"
-                    : isCurrentMarket
-                      ? `Execute ${signal.label}`
-                      : `Switch & execute ${signal.label}`}
-                </button>
-              </article>
-            );
-          })
-        )}
+        {error ? <div className="dash-entry-scanner-error">{error}</div> : null}
+
+        {bestSignal ? (
+          <article
+            className={`dash-entry-best dash-entry-best--${confidenceTone(bestSignal.confidence)}`}
+          >
+            <div className="dash-entry-best-top">
+              <div>
+                <span className="dash-entry-best-eyebrow">Best entry found</span>
+                <strong>{bestSignal.displayName}</strong>
+                <p>
+                  Suggested side: <em>{bestSignal.label}</em>
+                  {bestSignal.symbol === currentSymbol ? " · Active chart" : ""}
+                </p>
+              </div>
+              <span className="dash-entry-best-score">{bestSignal.confidence}%</span>
+            </div>
+            <p className="dash-entry-best-reason">{bestSignal.reason}</p>
+          </article>
+        ) : null}
+
+        {scanComplete && signals.length > 1 ? (
+          <div className="dash-entry-alts">
+            <span className="dash-entry-alts-label">Other strong setups</span>
+            {signals.slice(1, 4).map((signal) => (
+              <button
+                key={signal.id}
+                type="button"
+                className="dash-entry-alt"
+                disabled={!canExecute || scanning || executingId === signal.id}
+                onClick={() => onExecuteOnce(signal)}
+              >
+                <span>
+                  <strong>{signal.displayName}</strong>
+                  <em>{signal.label}</em>
+                </span>
+                <span>{signal.confidence}%</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="dash-entry-scanner-actions">
+          <button
+            type="button"
+            className="dash-entry-scanner-primary"
+            disabled={scanning || Number(stakeDraft) <= 0}
+            onClick={handleDeepScan}
+          >
+            {scanning ? (
+              <>
+                <span className="dash-entry-scanner-spinner" aria-hidden />
+                Scanning…
+              </>
+            ) : (
+              <>
+                <span aria-hidden>⌕</span>
+                Deep Scan for Best Market
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="dash-entry-scanner-secondary"
+            disabled={!bestSignal || scanning || !canExecute || loadingBot}
+            onClick={() => bestSignal && onLoadBot(bestSignal)}
+          >
+            {loadingBot ? "Loading bot…" : "Load Deep Scanner Bot"}
+          </button>
+        </div>
       </div>
-    </aside>
+    </div>
   );
 }

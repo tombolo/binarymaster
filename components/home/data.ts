@@ -1,10 +1,11 @@
 export const ASSET_TICKER = [
-  { symbol: "SOL", name: "SOL", price: "$98.42", change: "+5.67%", up: true, color: "#8b5cf6" },
-  { symbol: "BTC", name: "BTC", price: "$43,406", change: "+0.35%", up: true, color: "#f59e0b" },
-  { symbol: "ETH", name: "ETH", price: "$2,284", change: "+1.82%", up: true, color: "#6366f1" },
-  { symbol: "EUR", name: "EUR/USD", price: "1.0843", change: "+0.12%", up: true, color: "#3b82f6" },
-  { symbol: "GOLD", name: "GOLD", price: "$2,341", change: "+0.55%", up: true, color: "#eab308" },
-  { symbol: "AAPL", name: "AAPL", price: "$189.20", change: "-0.24%", up: false, color: "#64748b" },
+  { symbol: "V10", name: "Volatility 10", price: "$9,457.28", change: "-0.45%", up: false, color: "#3b82f6" },
+  { symbol: "V25", name: "Volatility 25", price: "$1,284.50", change: "+0.82%", up: true, color: "#60a5fa" },
+  { symbol: "V50", name: "Volatility 50", price: "$654.21", change: "-1.12%", up: false, color: "#2563eb" },
+  { symbol: "V75", name: "Volatility 75", price: "$3,812.04", change: "+1.87%", up: true, color: "#22c55e" },
+  { symbol: "V100", name: "Volatility 100", price: "$12,054.70", change: "+0.34%", up: true, color: "#38bdf8" },
+  { symbol: "B1000", name: "Boom 1000", price: "$8,421.60", change: "+2.41%", up: true, color: "#22d3ee" },
+  { symbol: "C500", name: "Crash 500", price: "$4,502.18", change: "-0.98%", up: false, color: "#ef4444" },
 ];
 
 export const LIVE_TRADES = [

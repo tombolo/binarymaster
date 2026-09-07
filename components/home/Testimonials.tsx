@@ -1,16 +1,21 @@
+"use client";
+
 import { TESTIMONIALS } from "./data";
+import { Reveal } from "./Reveal";
 import { Stars } from "./Stars";
 
 export function Testimonials() {
   return (
     <section className="testimonials-section" id="about">
       <div className="section-inner">
-        <p className="section-eyebrow">WALL OF LOVE</p>
-        <h2 className="section-title">What traders say</h2>
+        <Reveal>
+          <p className="section-eyebrow">WALL OF LOVE</p>
+          <h2 className="section-title">What traders say</h2>
+        </Reveal>
 
         <div className="testimonials-grid">
-          {TESTIMONIALS.map((t) => (
-            <article key={t.name} className="testimonial-card">
+          {TESTIMONIALS.map((t, index) => (
+            <Reveal key={t.name} delayMs={index * 70} as="article" className="testimonial-card">
               <Stars n={t.stars} />
               <p className="testimonial-quote">&ldquo;{t.text}&rdquo;</p>
               <div className="testimonial-author">
@@ -20,7 +25,7 @@ export function Testimonials() {
                   <span>{t.location}</span>
                 </div>
               </div>
-            </article>
+            </Reveal>
           ))}
         </div>
       </div>

@@ -354,8 +354,18 @@ body:has(.home-page) {
   transform: translateX(-50%);
   width: min(780px, 95vw);
   height: 440px;
-  background: radial-gradient(ellipse, rgba(59, 130, 246, 0.2) 0%, transparent 68%);
+  background: radial-gradient(ellipse, rgba(59, 130, 246, 0.22) 0%, transparent 68%);
   pointer-events: none;
+  animation: hero-glow-breathe 7s ease-in-out infinite;
+}
+
+.hero-glow--secondary {
+  top: auto;
+  bottom: -30%;
+  width: min(520px, 80vw);
+  height: 280px;
+  background: radial-gradient(ellipse, rgba(34, 211, 238, 0.1) 0%, transparent 70%);
+  animation-delay: -3s;
 }
 
 .hero-grid {
@@ -367,6 +377,36 @@ body:has(.home-page) {
   background-size: 56px 56px;
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent 75%);
   pointer-events: none;
+  animation: hero-grid-drift 28s linear infinite;
+}
+
+.hero-orbits {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hero-orbit {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  border: 1px solid rgba(59, 130, 246, 0.12);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.hero-orbit--a {
+  width: min(520px, 88vw);
+  height: min(520px, 88vw);
+  animation: hero-orbit-spin 40s linear infinite;
+}
+
+.hero-orbit--b {
+  width: min(720px, 110vw);
+  height: min(720px, 110vw);
+  border-color: rgba(96, 165, 250, 0.08);
+  animation: hero-orbit-spin 58s linear infinite reverse;
 }
 
 .hero-inner {
@@ -391,13 +431,21 @@ body:has(.home-page) {
   color: #93c5fd;
 }
 
-.hero-eyebrow::before {
-  content: "";
-  width: 6px;
-  height: 6px;
+.hero-live-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--blue);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  background: #22c55e;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+  animation: hero-live-pulse 1.8s ease-out infinite;
+  flex-shrink: 0;
+}
+
+.hero-anim {
+  opacity: 0;
+  transform: translateY(18px);
+  animation: hero-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--hero-delay, 0ms);
 }
 
 .hero-title {
@@ -571,6 +619,21 @@ body:has(.home-page) {
   gap: 0.5rem;
   flex-shrink: 0;
   font-size: 0.82rem;
+  padding: 0.55rem 0.85rem;
+  background: rgba(22, 29, 46, 0.65);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.asset-ticker-item:hover {
+  border-color: rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.08);
+  transform: translateY(-1px);
+}
+
+.asset-ticker:hover .asset-ticker-track {
+  animation-play-state: paused;
 }
 
 .asset-icon {
@@ -715,6 +778,22 @@ body:has(.home-page) {
   margin-bottom: 1.25rem;
 }
 
+.preview-chart-line {
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  animation: chart-draw 1.6s ease forwards 0.2s;
+}
+
+.preview-chart-area {
+  opacity: 0;
+  animation: chart-fade 0.8s ease forwards 0.9s;
+}
+
+.preview-chart-dot {
+  opacity: 0;
+  animation: chart-fade 0.4s ease forwards 1.4s;
+}
+
 .live-trades-label {
   font-size: 0.68rem;
   font-weight: 700;
@@ -735,6 +814,10 @@ body:has(.home-page) {
   gap: 0.75rem;
   padding: 0.75rem 0;
   border-top: 1px solid var(--border);
+  opacity: 0;
+  transform: translateX(-8px);
+  animation: trade-slide 0.45s ease forwards;
+  animation-delay: var(--trade-delay, 0ms);
 }
 
 .live-trade-arrow {
@@ -855,13 +938,17 @@ body:has(.home-page) {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 1.45rem;
-  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
 }
 
 .feature-card:hover {
-  border-color: rgba(59, 130, 246, 0.3);
-  transform: translateY(-2px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+  border-color: rgba(59, 130, 246, 0.35);
+  transform: translateY(-4px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(59, 130, 246, 0.08);
+}
+
+.feature-card:hover .feature-icon {
+  transform: scale(1.06);
 }
 
 .feature-icon {
@@ -873,6 +960,7 @@ body:has(.home-page) {
   border-radius: 12px;
   font-size: 1.2rem;
   margin-bottom: 0.85rem;
+  transition: transform 0.25s ease;
 }
 
 .feature-card h3 {
@@ -1320,11 +1408,110 @@ body:has(.home-page) {
 
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
-  .asset-ticker-track {
-    animation: none;
+  .asset-ticker-track,
+  .hero-glow,
+  .hero-grid,
+  .hero-orbit,
+  .hero-live-dot,
+  .live-dot,
+  .preview-chart-line,
+  .preview-chart-area,
+  .preview-chart-dot,
+  .live-trade-row,
+  .hero-anim {
+    animation: none !important;
   }
 
-  .live-dot {
-    animation: none;
+  .hero-anim,
+  .home-reveal,
+  .preview-chart-area,
+  .preview-chart-dot,
+  .live-trade-row {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .preview-chart-line {
+    stroke-dashoffset: 0 !important;
+  }
+}
+
+/* ── Homepage motion ── */
+.home-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.home-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@keyframes hero-rise {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-glow-breathe {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+
+@keyframes hero-grid-drift {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 56px 56px, 56px 56px;
+  }
+}
+
+@keyframes hero-orbit-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes hero-live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(34, 197, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+@keyframes chart-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes chart-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes trade-slide {
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }

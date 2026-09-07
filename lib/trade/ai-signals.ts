@@ -103,8 +103,16 @@ export function buildSignalsForMarket(market: MarketScanSnapshot): TradeSignal[]
   return signals;
 }
 
-export function rankTradeSignals(snapshots: MarketScanSnapshot[], limit = 8): TradeSignal[] {
-  const all = snapshots.flatMap(buildSignalsForMarket);
+export function rankTradeSignals(
+  snapshots: MarketScanSnapshot[],
+  options?: { tradeType?: AiSignalTradeType; limit?: number },
+): TradeSignal[] {
+  const limit = options?.limit ?? 8;
+  let all = snapshots.flatMap(buildSignalsForMarket);
+  if (options?.tradeType) {
+    all = all.filter((signal) => signal.tradeType === options.tradeType);
+  }
+
   const byKey = new Map<string, TradeSignal>();
 
   for (const signal of all) {
@@ -116,4 +124,12 @@ export function rankTradeSignals(snapshots: MarketScanSnapshot[], limit = 8): Tr
   }
 
   return [...byKey.values()].sort((a, b) => b.confidence - a.confidence).slice(0, limit);
+}
+
+/** Best single entry for a category — used by the Entry Scanner. */
+export function pickBestSignal(
+  snapshots: MarketScanSnapshot[],
+  tradeType: AiSignalTradeType,
+): TradeSignal | null {
+  return rankTradeSignals(snapshots, { tradeType, limit: 1 })[0] ?? null;
 }

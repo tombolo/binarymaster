@@ -85,6 +85,7 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
   const autoTradeDirectionRef = useRef<Position["direction"] | null>(null);
   const autoTradeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingSignalRef = useRef<TradeSignal | null>(null);
+  const pendingBotRef = useRef<TradeSignal | null>(null);
   const executeSingleTradeRef = useRef<typeof executeSingleTrade | null>(null);
   const scheduleNextAutoTradeRef = useRef<(direction: Position["direction"]) => void | null>(null);
 
@@ -95,6 +96,7 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
   const [mpesaKesPerUsd, setMpesaKesPerUsd] = useState(130);
   const [accountMpesaPhone, setAccountMpesaPhone] = useState<string | null>(null);
   const [executingSignalId, setExecutingSignalId] = useState<string | null>(null);
+  const [loadingBot, setLoadingBot] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -170,7 +172,6 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
   const aiScan = useAiMarketScan({
     markets,
     scanMarket: scanMarketTickPrices,
-    enabled: ui.aiOpen && status === "connected" && markets.length > 0,
   });
 
   const contractQuotes = useContractPayouts({
@@ -202,6 +203,7 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
           setMobileView("trade");
           ui.setChatOpen(false);
           ui.setAiOpen(false);
+          aiScan.reset();
           break;
         case "history":
           setLeftOpen(true);
@@ -220,7 +222,7 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
           break;
       }
     },
-    [ui.setActiveNav, ui.setAiOpen, ui.setChatOpen, ui.setModal],
+    [aiScan.reset, ui.setActiveNav, ui.setAiOpen, ui.setChatOpen, ui.setModal],
   );
 
   const handleCloseChat = useCallback(() => {
@@ -228,15 +230,25 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
     ui.setActiveNav("hub");
   }, [ui.setActiveNav, ui.setChatOpen]);
 
-  const handleToggleAi = useCallback(() => {
-    ui.setChatOpen(false);
-    ui.setAiOpen((open) => !open);
-    ui.setActiveNav("hub");
-  }, [ui.setAiOpen, ui.setChatOpen, ui.setActiveNav]);
-
   const handleCloseAi = useCallback(() => {
     ui.setAiOpen(false);
-  }, [ui.setAiOpen]);
+    aiScan.reset();
+    setLoadingBot(false);
+    pendingBotRef.current = null;
+  }, [aiScan.reset, ui.setAiOpen]);
+
+  const handleToggleAi = useCallback(() => {
+    ui.setChatOpen(false);
+    ui.setAiOpen((open) => {
+      if (open) {
+        aiScan.reset();
+        setLoadingBot(false);
+        pendingBotRef.current = null;
+      }
+      return !open;
+    });
+    ui.setActiveNav("hub");
+  }, [aiScan.reset, ui.setAiOpen, ui.setChatOpen, ui.setActiveNav]);
 
   const formatPrice = (value: number) =>
     value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -457,11 +469,39 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
       }
 
       setExecutingSignalId(signal.id);
+      pendingBotRef.current = null;
       pendingSignalRef.current = signal;
 
       if (signal.symbol !== symbol) {
         selectMarket(signal.symbol);
         ui.pushNotification("Loading market", `Switching to ${signal.displayName}…`);
+      }
+
+      setTradeType(signal.tradeType);
+      setTradeBarriers((prev) => ({
+        matchDigit: signal.matchDigit ?? prev.matchDigit,
+        overUnderBarrier: signal.overUnderBarrier ?? prev.overUnderBarrier,
+      }));
+    },
+    [canTradeBase, selectMarket, symbol, ui],
+  );
+
+  const handleLoadScannerBot = useCallback(
+    (signal: TradeSignal) => {
+      if (!canTradeBase) {
+        ui.pushNotification("Cannot trade", "Check your balance and stake amount.");
+        return;
+      }
+
+      setTradeMode("auto");
+      setLoadingBot(true);
+      setExecutingSignalId(signal.id);
+      pendingSignalRef.current = null;
+      pendingBotRef.current = signal;
+
+      if (signal.symbol !== symbol) {
+        selectMarket(signal.symbol);
+        ui.pushNotification("Loading scanner bot", `Switching to ${signal.displayName}…`);
       }
 
       setTradeType(signal.tradeType);
@@ -488,6 +528,7 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
 
     if (placed) {
       ui.setAiOpen(false);
+      aiScan.reset();
       ui.pushNotification(
         "AI signal executed",
         `${signal.label} on ${signal.displayName} at $${stake.toFixed(2)} stake.`,
@@ -496,6 +537,7 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
       ui.pushNotification("Signal failed", "Could not place the trade. Try again after quotes load.");
     }
   }, [
+    aiScan.reset,
     canTradePrimary,
     canTradeSecondary,
     executeSingleTrade,
@@ -503,6 +545,54 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
     loadingHistory,
     stake,
     status,
+    symbol,
+    tradeType,
+    ui,
+  ]);
+
+  useEffect(() => {
+    const signal = pendingBotRef.current;
+    if (!signal || executingSignalId !== signal.id || !loadingBot) return;
+    if (signal.symbol !== symbol || loadingHistory || status !== "connected") return;
+
+    const isPrimary = signal.direction === TRADE_DIRECTIONS[tradeType].primary;
+    const ready = isPrimary ? canTradePrimary : canTradeSecondary;
+    if (!ready) return;
+
+    pendingBotRef.current = null;
+    stopAutoTrade();
+
+    autoTradeDirectionRef.current = signal.direction;
+    setAutoTradeDirection(signal.direction);
+
+    const placed = executeSingleTrade(signal.direction, { notify: false, revealPositions: true });
+    setExecutingSignalId(null);
+    setLoadingBot(false);
+
+    if (!placed) {
+      stopAutoTrade();
+      ui.pushNotification("Bot failed to start", "Could not place the first trade. Try again.");
+      return;
+    }
+
+    scheduleNextAutoTradeRef.current?.(signal.direction);
+    ui.setAiOpen(false);
+    aiScan.reset();
+    ui.pushNotification(
+      "Deep scanner bot loaded",
+      `Auto-trading ${signal.label} on ${signal.displayName} at $${stake.toFixed(2)}. Tap the same side button to stop.`,
+    );
+  }, [
+    aiScan.reset,
+    canTradePrimary,
+    canTradeSecondary,
+    executeSingleTrade,
+    executingSignalId,
+    loadingBot,
+    loadingHistory,
+    stake,
+    status,
+    stopAutoTrade,
     symbol,
     tradeType,
     ui,
@@ -809,6 +899,7 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
         onClose={handleCloseAi}
         theme={ui.theme}
         currentSymbol={symbol}
+        bestSignal={aiScan.bestSignal}
         signals={aiScan.signals}
         scanning={aiScan.scanning}
         progress={aiScan.progress}
@@ -816,9 +907,18 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
         scannedAt={aiScan.scannedAt}
         canExecute={canTradeBase}
         stake={stake}
-        onRescan={() => void aiScan.rescan()}
-        onExecute={handleExecuteSignal}
+        onStakeChange={setStake}
+        onDeepScan={(type) => {
+          if (status !== "connected") {
+            ui.pushNotification("Not connected", "Wait for the market stream to connect.");
+            return;
+          }
+          void aiScan.runScan(type);
+        }}
+        onLoadBot={handleLoadScannerBot}
+        onExecuteOnce={handleExecuteSignal}
         executingId={executingSignalId}
+        loadingBot={loadingBot}
       />
 
       <ChatAssistant
