@@ -420,14 +420,6 @@ export function TradeHeader({
 
           <button
             type="button"
-            className={`dash-pill-btn dash-pill-btn--ai dash-header-extra${aiOpen ? " is-active" : ""}`}
-            onClick={onToggleAi}
-          >
-            AI
-          </button>
-
-          <button
-            type="button"
             className={`dash-icon-btn dash-header-extra${soundOn ? "" : " is-muted"}`}
             aria-label={soundOn ? "Mute sounds" : "Unmute sounds"}
             aria-pressed={soundOn}
@@ -464,6 +456,29 @@ export function TradeHeader({
             <span className="dash-deposit-btn-icon" aria-hidden>
               +
             </span>
+          </button>
+
+          <button
+            type="button"
+            className={`dash-ai-btn${aiOpen ? " is-active" : ""}`}
+            aria-label="Open AI entry scanner"
+            aria-pressed={aiOpen}
+            onClick={onToggleAi}
+          >
+            <span className="dash-ai-btn-icon" aria-hidden>
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <path
+                  d="M12 3l1.6 4.8L18.4 9.4l-4.8 1.6L12 15.8l-1.6-4.8L5.6 9.4l4.8-1.6L12 3Z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M18.5 14.5l.7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"
+                  fill="currentColor"
+                  opacity="0.85"
+                />
+              </svg>
+            </span>
+            <span className="dash-ai-btn-label">AI</span>
           </button>
 
           <div className="dash-header-dropdown" ref={notifWrapRef}>

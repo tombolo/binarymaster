@@ -261,6 +261,61 @@ body.dash-page {
   color: #fff;
 }
 
+.dash-ai-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(37, 99, 235, 0.08));
+  color: #93c5fd;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.dash-ai-btn:hover {
+  border-color: rgba(59, 130, 246, 0.75);
+  color: #dbeafe;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.38), rgba(37, 99, 235, 0.16));
+  box-shadow: 0 0 16px rgba(59, 130, 246, 0.28);
+}
+
+.dash-ai-btn.is-active {
+  border-color: var(--dash-blue);
+  color: #fff;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.45);
+}
+
+.dash-ai-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.dash-ai-btn-icon svg {
+  display: block;
+}
+
+.dash-ai-btn-label {
+  line-height: 1;
+}
+
 .dash-icon-btn {
   width: 34px;
   height: 34px;
@@ -2943,8 +2998,22 @@ a.dash-mobile-nav-item {
     line-height: 1;
   }
 
-  .dash-pill-btn--ai {
+  .dash-ai-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+    border-radius: 8px;
+    gap: 0;
+  }
+
+  .dash-ai-btn-label {
     display: none;
+  }
+
+  .dash-ai-btn-icon svg {
+    width: 18px;
+    height: 18px;
   }
 
   .dash-body {
@@ -4345,6 +4414,24 @@ a.dash-mobile-nav-item {
   border-color: var(--dash-blue);
   color: var(--dash-blue);
   background: var(--dash-blue-dim);
+}
+
+.dash.dash--mobile .dash-ai-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border-radius: 8px;
+  gap: 0;
+}
+
+.dash.dash--mobile .dash-ai-btn-label {
+  display: none;
+}
+
+.dash.dash--mobile .dash-ai-btn-icon svg {
+  width: 18px;
+  height: 18px;
 }
 
 .dash-icon-btn.is-muted {
