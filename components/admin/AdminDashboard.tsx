@@ -609,8 +609,8 @@ export function AdminDashboard() {
         return;
       }
       setUsers((prev) => prev.map((row) => (row.id === userId ? { ...row, ...data.user } : row)));
-      setSelectedUser({ ...selectedUser, ...data.user });
-      setNotice("User updated.");
+      setSelectedUser(null);
+      setNotice("User updated successfully.");
     } catch {
       setError("Unable to update user");
     } finally {
@@ -672,8 +672,34 @@ export function AdminDashboard() {
           </div>
         </section>
 
-        {error && <div className="admin-error">{error}</div>}
-        {notice && <div className="admin-success">{notice}</div>}
+        {error ? (
+          <div className="admin-toast admin-toast--error" role="alert">
+            <span className="admin-toast-icon" aria-hidden>
+              !
+            </span>
+            <div className="admin-toast-body">
+              <strong>Something went wrong</strong>
+              <p>{error}</p>
+            </div>
+            <button type="button" className="admin-toast-dismiss" onClick={() => setError("")} aria-label="Dismiss">
+              ×
+            </button>
+          </div>
+        ) : null}
+        {notice ? (
+          <div className="admin-toast admin-toast--success" role="status">
+            <span className="admin-toast-icon" aria-hidden>
+              ✓
+            </span>
+            <div className="admin-toast-body">
+              <strong>Success</strong>
+              <p>{notice}</p>
+            </div>
+            <button type="button" className="admin-toast-dismiss" onClick={() => setNotice("")} aria-label="Dismiss">
+              ×
+            </button>
+          </div>
+        ) : null}
 
         {stats && (
           <section className="admin-stats" aria-label="Overview statistics">
@@ -766,7 +792,7 @@ export function AdminDashboard() {
 
             {listLoading && deposits.length === 0 ? (
               <div className="admin-loading" role="status">
-                <span className="admin-spinner" aria-hidden />
+                <span className="admin-spinner admin-spinner--lg" aria-hidden />
                 Loading deposits…
               </div>
             ) : (
@@ -875,7 +901,7 @@ export function AdminDashboard() {
 
             {listLoading && withdrawals.length === 0 ? (
               <div className="admin-loading" role="status">
-                <span className="admin-spinner" aria-hidden />
+                <span className="admin-spinner admin-spinner--lg" aria-hidden />
                 Loading withdrawals…
               </div>
             ) : (
@@ -1005,7 +1031,7 @@ export function AdminDashboard() {
 
             {listLoading && users.length === 0 ? (
               <div className="admin-loading" role="status">
-                <span className="admin-spinner" aria-hidden />
+                <span className="admin-spinner admin-spinner--lg" aria-hidden />
                 Loading users…
               </div>
             ) : (

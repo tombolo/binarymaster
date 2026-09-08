@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import type { AdminUserRow } from "@/lib/admin/queries";
 
@@ -20,6 +20,19 @@ type AdminUserDrawerProps = {
   }) => Promise<void>;
 };
 
+function initialsFromName(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+}
+
+function formatJoined(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
 export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawerProps) {
   const [name, setName] = useState(user.name);
   const [username, setUsername] = useState(user.username ?? "");
@@ -29,6 +42,8 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
   const [demoBalance, setDemoBalance] = useState(String(user.demoBalance));
   const [alwaysWin, setAlwaysWin] = useState(user.alwaysWin);
   const [password, setPassword] = useState("");
+
+  const initials = useMemo(() => initialsFromName(user.name), [user.name]);
 
   useEffect(() => {
     setName(user.name);
@@ -43,11 +58,11 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !busy) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, busy]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -69,25 +84,72 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
 
   return (
     <div className="admin-drawer-root" role="presentation">
-      <button type="button" className="admin-drawer-backdrop" aria-label="Close" onClick={onClose} />
+      <button
+        type="button"
+        className="admin-drawer-backdrop"
+        aria-label="Close"
+        onClick={onClose}
+        disabled={busy}
+      />
       <aside
-        className="admin-drawer"
+        className={`admin-drawer${busy ? " admin-drawer--busy" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-user-drawer-title"
+        aria-busy={busy}
       >
-        <div className="admin-drawer-head">
-          <div>
-            <p className="admin-drawer-eyebrow">User</p>
-            <h2 id="admin-user-drawer-title">{user.name}</h2>
-            <p className="admin-muted">{user.email}</p>
+        <div className="admin-drawer-banner">
+          <div className="admin-drawer-banner-glow" aria-hidden />
+          <div className="admin-drawer-banner-top">
+            <div className="admin-drawer-avatar" aria-hidden>
+              {initials}
+            </div>
+            <button
+              type="button"
+              className="admin-drawer-close"
+              onClick={onClose}
+              disabled={busy}
+              aria-label="Close drawer"
+            >
+              <span aria-hidden>×</span>
+            </button>
           </div>
-          <button type="button" className="admin-btn admin-btn--ghost" onClick={onClose} disabled={busy}>
-            Close
-          </button>
+          <div className="admin-drawer-banner-copy">
+            <p className="admin-drawer-eyebrow">Edit account</p>
+            <h2 id="admin-user-drawer-title">{user.name}</h2>
+            <p className="admin-drawer-email">{user.email}</p>
+          </div>
+          <div className="admin-drawer-meta">
+            {user.username ? (
+              <span className="admin-drawer-chip">@{user.username}</span>
+            ) : (
+              <span className="admin-drawer-chip admin-drawer-chip--muted">No username</span>
+            )}
+            <span className="admin-drawer-chip">Joined {formatJoined(user.createdAt)}</span>
+            {user.alwaysWin ? (
+              <span className="admin-drawer-chip admin-drawer-chip--win">Never lose</span>
+            ) : null}
+          </div>
+          <div className="admin-drawer-balance-strip">
+            <div>
+              <span>Real</span>
+              <strong>${user.realBalance.toFixed(2)}</strong>
+            </div>
+            <div>
+              <span>Demo</span>
+              <strong>${user.demoBalance.toFixed(2)}</strong>
+            </div>
+          </div>
         </div>
 
         <form className="admin-drawer-body" onSubmit={(event) => void handleSubmit(event)}>
+          {busy ? (
+            <div className="admin-drawer-saving" role="status" aria-live="polite">
+              <span className="admin-spinner admin-spinner--lg" aria-hidden />
+              <span>Saving changes…</span>
+            </div>
+          ) : null}
+
           <section className="admin-drawer-section">
             <h3>Account details</h3>
             <label className="admin-field">
@@ -187,8 +249,15 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
             <button type="button" className="admin-btn admin-btn--ghost" onClick={onClose} disabled={busy}>
               Cancel
             </button>
-            <button type="submit" className="admin-btn admin-btn--outline" disabled={busy}>
-              {busy ? "Saving…" : "Save changes"}
+            <button type="submit" className="admin-btn admin-btn--outline admin-btn--with-spinner" disabled={busy}>
+              {busy ? (
+                <>
+                  <span className="admin-spinner admin-spinner--sm" aria-hidden />
+                  Saving…
+                </>
+              ) : (
+                "Save changes"
+              )}
             </button>
           </div>
         </form>

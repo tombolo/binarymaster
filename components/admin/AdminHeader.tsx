@@ -33,19 +33,33 @@ export function AdminHeader({ onRefresh, onLogout, loading, loggingOut }: AdminH
         <div className="admin-topbar-actions">
           <button
             type="button"
-            className="admin-btn admin-btn--outline"
+            className="admin-btn admin-btn--outline admin-btn--with-spinner"
             onClick={onRefresh}
             disabled={loading}
           >
-            {loading ? "Refreshing…" : "Refresh"}
+            {loading ? (
+              <>
+                <span className="admin-spinner admin-spinner--sm" aria-hidden />
+                Refreshing…
+              </>
+            ) : (
+              "Refresh"
+            )}
           </button>
           <button
             type="button"
-            className="admin-btn admin-btn--ghost"
+            className="admin-btn admin-btn--ghost admin-btn--with-spinner"
             onClick={onLogout}
             disabled={loggingOut}
           >
-            {loggingOut ? "Signing out…" : "Sign out"}
+            {loggingOut ? (
+              <>
+                <span className="admin-spinner admin-spinner--sm" aria-hidden />
+                Signing out…
+              </>
+            ) : (
+              "Sign out"
+            )}
           </button>
         </div>
       </div>
