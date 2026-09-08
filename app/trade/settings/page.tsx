@@ -4,10 +4,11 @@ import { redirect } from "next/navigation";
 
 import { AccountSettings } from "@/components/trade/AccountSettings";
 import { getSessionUser } from "@/lib/auth/session";
+import { BRAND_NAME } from "@/lib/brand";
 import { parseDashTheme, THEME_COOKIE } from "@/lib/trade/theme-preference";
 
 export const metadata: Metadata = {
-  title: "Account settings | NAOPRO BINARY",
+  title: `Account settings | ${BRAND_NAME}`,
 };
 
 export default async function TradeSettingsPage() {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DigitStat } from "@/lib/deriv/digits";
 import { getLastDigit } from "@/lib/deriv/digits";
+import { BRAND_NAME } from "@/lib/brand";
 
 type ChatMessage = {
   id: string;
@@ -77,7 +78,7 @@ export function ChatAssistant({
     {
       id: "welcome",
       role: "assistant",
-      text: "Hey — I'm your NAOPRO BINARY assistant. I read live digit stats and market context to help you trade smarter. Try a quick prompt below or ask anything.",
+      text: `Hey — I'm your ${BRAND_NAME} assistant. I read live digit stats and market context to help you trade smarter. Try a quick prompt below or ask anything.`,
       time: Date.now(),
     },
   ]);
@@ -137,7 +138,7 @@ export function ChatAssistant({
             ✦
           </span>
           <div>
-            <strong>NAOPRO BINARY AI</strong>
+            <strong>{BRAND_NAME} AI</strong>
             <span className="dash-chat-status">
               <span className="dash-chat-status-dot" />
               Live · {displayName}

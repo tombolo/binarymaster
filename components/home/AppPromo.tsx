@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BRAND_NAME } from "@/lib/brand";
 import { LogoMark } from "./Logo";
 import { Reveal } from "./Reveal";
 
@@ -14,7 +15,7 @@ export function AppPromo() {
               <div className="phone-mock phone-mock--float">
                 <div className="phone-screen">
                   <LogoMark size={28} />
-                  <span>NAOPRO BINARY</span>
+                  <span>{BRAND_NAME}</span>
                 </div>
                 <span className="phone-download-badge">↓</span>
               </div>
@@ -23,7 +24,7 @@ export function AppPromo() {
             <span className="app-promo-badge">⚡ Web App Available</span>
             <h2>Trade on the go</h2>
             <p>
-              Access NAOPRO BINARY from any browser. Get a better trading experience on your mobile
+              Access {BRAND_NAME} from any browser. Get a better trading experience on your mobile
               device.
             </p>
             <Link href="/signup" className="app-promo-btn">

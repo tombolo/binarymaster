@@ -12,6 +12,7 @@ import type {
   AdminUserRow,
   AdminWithdrawalRow,
 } from "@/lib/admin/queries";
+import { BRAND_NAME } from "@/lib/brand";
 
 type Tab = "deposits" | "withdrawals" | "users";
 
@@ -1108,7 +1109,7 @@ export function AdminDashboard() {
       </main>
 
       <footer className="admin-footer">
-        <Link href="/">← Back to NAOPRO BINARY</Link>
+        <Link href="/">← Back to {BRAND_NAME}</Link>
         <p className="admin-footer-note">Restricted access</p>
       </footer>
 

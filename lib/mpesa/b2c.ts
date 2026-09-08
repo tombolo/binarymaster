@@ -1,5 +1,6 @@
 import { clearMpesaTokenCache, getMpesaAccessToken, isInvalidAccessTokenError } from "@/lib/mpesa/auth";
 import { getMpesaB2cConfig, getMpesaConfig } from "@/lib/mpesa/config";
+import { BRAND_NAME } from "@/lib/brand";
 import {
   credentialFingerprint,
   headersSnapshot,
@@ -159,7 +160,7 @@ export async function initiateB2cPayout(input: {
     Amount: amountKes,
     PartyA: b2c.shortCode,
     PartyB: input.phone,
-    Remarks: (input.remarks ?? "NAOPRO BINARY withdrawal").slice(0, 100),
+    Remarks: (input.remarks ?? `${BRAND_NAME} withdrawal`).slice(0, 100),
     QueueTimeOutURL: b2c.queueTimeoutUrl,
     ResultURL: b2c.resultUrl,
     Occassion: "Withdrawal",

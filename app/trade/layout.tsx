@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 
+import { BRAND_NAME } from "@/lib/brand";
+
 import "./trade.css";
 
 const inter = Inter({
@@ -10,7 +12,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Trade | NAOPRO BINARY",
+  title: `Trade | ${BRAND_NAME}`,
 };
 
 export default function TradeLayout({ children }: { children: React.ReactNode }) {

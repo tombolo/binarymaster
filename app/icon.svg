@@ -16,8 +16,8 @@
   />
   <defs>
     <linearGradient id="faviconGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#14b8a6" />
-      <stop offset="1" stop-color="#3b82f6" />
+      <stop stop-color="#34d399" />
+      <stop offset="1" stop-color="#059669" />
     </linearGradient>
   </defs>
 </svg>

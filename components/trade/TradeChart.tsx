@@ -160,7 +160,7 @@ export const TradeChart = forwardRef<TradeChartHandle, TradeChartProps>(
         if (price == null) return;
         seriesRef.current.createPriceLine({
           price,
-          color: "#3b82f6",
+          color: "#10b981",
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,

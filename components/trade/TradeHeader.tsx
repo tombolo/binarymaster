@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { LogoMark } from "@/components/home/Logo";
+import { BRAND_NAME } from "@/lib/brand";
 import { MobileNavPanel } from "./MobileNavPanel";
 import type { DashNotification } from "@/hooks/useTradeUi";
 import type { AccountType } from "@/lib/account/types";
@@ -338,7 +339,7 @@ export function TradeHeader({
             <span className="dash-mobile-menu-bar" />
           </button>
 
-          <Link href="/trade" className="dash-logo-symbol" aria-label="NAOPRO BINARY">
+          <Link href="/trade" className="dash-logo-symbol" aria-label={BRAND_NAME}>
             <LogoMark size={34} />
           </Link>
 

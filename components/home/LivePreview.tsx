@@ -14,8 +14,8 @@ function PriceChart() {
     <svg className="preview-chart" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+          <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path
@@ -31,7 +31,7 @@ function PriceChart() {
         strokeWidth="2.5"
         strokeLinecap="round"
       />
-      <circle className="preview-chart-dot" cx="400" cy="20" r="4" fill="#3b82f6" />
+      <circle className="preview-chart-dot" cx="400" cy="20" r="4" fill="#10b981" />
     </svg>
   );
 }

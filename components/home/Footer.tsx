@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BRAND_NAME } from "@/lib/brand";
 import { FOOTER_LINKS } from "./data";
 import { LogoMark, LogoWordmark } from "./Logo";
 import { ScrollLink } from "./ScrollLink";
@@ -22,7 +23,7 @@ export function Footer() {
           ))}
         </nav>
 
-        <p className="footer-copy">© {year} NAOPRO BINARY</p>
+        <p className="footer-copy">© {year} {BRAND_NAME}</p>
         <p className="footer-disclaimer">
           Trading involves risk. Only trade with capital you can afford to lose.
         </p>

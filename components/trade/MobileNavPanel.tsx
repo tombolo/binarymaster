@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/home/Logo";
+import { BRAND_NAME } from "@/lib/brand";
 
 type NavId = "hub" | "deposit" | "withdraw" | "history" | "chat";
 
@@ -135,7 +136,7 @@ export function MobileNavPanel({
         </button>
         <div className="dash-mobile-nav-brand">
           <LogoMark size={28} />
-          <strong className="dash-mobile-nav-title">NAOPRO BINARY</strong>
+          <strong className="dash-mobile-nav-title">{BRAND_NAME}</strong>
         </div>
         <span className="dash-mobile-nav-locale">EN</span>
       </div>
@@ -159,7 +160,7 @@ export function MobileNavPanel({
           <span className="dash-mobile-nav-icon dash-mobile-nav-icon--brand">
             <LogoMark size={16} />
           </span>
-          <span className="dash-mobile-nav-label">NAOPRO BINARY</span>
+          <span className="dash-mobile-nav-label">{BRAND_NAME}</span>
         </button>
 
         <button

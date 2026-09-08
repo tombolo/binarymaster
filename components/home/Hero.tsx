@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { BRAND_NAME } from "@/lib/brand";
 import { HERO_PILLS } from "./data";
 
 const FLOATERS = [
@@ -60,7 +61,7 @@ export function Hero() {
             className="hero-title-brand hero-anim"
             style={{ "--hero-delay": "160ms" } as CSSProperties}
           >
-            NAOPRO BINARY
+            {BRAND_NAME}
           </span>
         </h1>
 

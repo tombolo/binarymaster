@@ -73,7 +73,7 @@ function MarketIcon() {
         <defs>
           <linearGradient id="posIconGrad" x1="0" y1="0" x2="24" y2="24">
             <stop stopColor="#14b8a6" />
-            <stop offset="1" stopColor="#3b82f6" />
+            <stop offset="1" stopColor="#10b981" />
           </linearGradient>
         </defs>
       </svg>

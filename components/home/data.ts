@@ -1,10 +1,10 @@
 export const ASSET_TICKER = [
-  { symbol: "V10", name: "Volatility 10", price: "$9,457.28", change: "-0.45%", up: false, color: "#3b82f6" },
-  { symbol: "V25", name: "Volatility 25", price: "$1,284.50", change: "+0.82%", up: true, color: "#60a5fa" },
-  { symbol: "V50", name: "Volatility 50", price: "$654.21", change: "-1.12%", up: false, color: "#2563eb" },
+  { symbol: "V10", name: "Volatility 10", price: "$9,457.28", change: "-0.45%", up: false, color: "#10b981" },
+  { symbol: "V25", name: "Volatility 25", price: "$1,284.50", change: "+0.82%", up: true, color: "#34d399" },
+  { symbol: "V50", name: "Volatility 50", price: "$654.21", change: "-1.12%", up: false, color: "#059669" },
   { symbol: "V75", name: "Volatility 75", price: "$3,812.04", change: "+1.87%", up: true, color: "#22c55e" },
-  { symbol: "V100", name: "Volatility 100", price: "$12,054.70", change: "+0.34%", up: true, color: "#38bdf8" },
-  { symbol: "B1000", name: "Boom 1000", price: "$8,421.60", change: "+2.41%", up: true, color: "#22d3ee" },
+  { symbol: "V100", name: "Volatility 100", price: "$12,054.70", change: "+0.34%", up: true, color: "#14b8a6" },
+  { symbol: "B1000", name: "Boom 1000", price: "$8,421.60", change: "+2.41%", up: true, color: "#2dd4bf" },
   { symbol: "C500", name: "Crash 500", price: "$4,502.18", change: "-0.98%", up: false, color: "#ef4444" },
 ];
 
@@ -88,7 +88,7 @@ export const TESTIMONIALS = [
     name: "Alex M.",
     location: "USA",
     avatar: "AM",
-    text: "Switched from three other platforms. NAOPRO BINARY is the fastest and most reliable by far.",
+    text: "Switched from three other platforms. Cryptonic HUBS is the fastest and most reliable by far.",
     stars: 5,
   },
   {

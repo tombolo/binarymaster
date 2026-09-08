@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogoMark, LogoText } from "@/components/home/Logo";
+import { BRAND_NAME } from "@/lib/brand";
 
 type AuthShellProps = {
   children: React.ReactNode;
@@ -29,7 +30,7 @@ export function AuthShell({ children, title, subtitle, badge = "Secure access" }
         )}
 
         <h2 className="auth-brand-title">
-          Trade smarter with <em>NAOPRO BINARY</em>
+          Trade smarter with <em>{BRAND_NAME}</em>
         </h2>
         <p className="auth-brand-text">
           Real-time volatility markets, digit analysis, and a polished trading workspace — all in one

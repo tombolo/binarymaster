@@ -1,38 +1,38 @@
 :root {
-  --bg: #0b0e14;
-  --bg2: #111827;
-  --bg3: #161d2e;
-  --card: #161d2e;
-  --card2: #1e293b;
-  --panel: #121a2b;
+  --bg: #060a08;
+  --bg2: #0c1410;
+  --bg3: #121c16;
+  --card: #121c16;
+  --card2: #1a2820;
+  --panel: #0e1612;
 
-  --blue: #3b82f6;
-  --blue-dark: #215dde;
-  --cyan: #22d3ee;
+  --blue: #10b981;
+  --blue-dark: #059669;
+  --cyan: #34d399;
   --teal: #14b8a6;
-  --purple: #6366f1;
+  --purple: #0d9488;
 
   --green: #22c55e;
   --red: #ef4444;
-  --gold: #fbbf24;
+  --gold: #e8c547;
 
-  --text: #f1f5f9;
-  --text2: #cbd5e1;
-  --muted: #94a3b8;
-  --muted2: #64748b;
+  --text: #f0fdf4;
+  --text2: #d1fae5;
+  --muted: #94a3a0;
+  --muted2: #64756f;
 
-  --border: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(59, 130, 246, 0.35);
+  --border: rgba(148, 163, 160, 0.14);
+  --border-strong: rgba(16, 185, 129, 0.35);
 
-  --gradient-brand: linear-gradient(135deg, #22d3ee 0%, #6366f1 55%, #a855f7 100%);
-  --gradient-hero-text: linear-gradient(135deg, #22d3ee 0%, #818cf8 45%, #c084fc 100%);
-  --gradient-logo-accent: linear-gradient(135deg, #22d3ee 0%, #6366f1 50%, #a855f7 100%);
-  --gradient-cta: linear-gradient(160deg, #38bdf8 0%, #3b82f6 45%, #6366f1 100%);
-  --gradient-step: linear-gradient(180deg, #3b82f6 0%, #14b8a6 100%);
+  --gradient-brand: linear-gradient(135deg, #34d399 0%, #10b981 55%, #0f766e 100%);
+  --gradient-hero-text: linear-gradient(135deg, #6ee7b7 0%, #34d399 45%, #10b981 100%);
+  --gradient-logo-accent: linear-gradient(135deg, #6ee7b7 0%, #10b981 50%, #0d9488 100%);
+  --gradient-cta: linear-gradient(160deg, #34d399 0%, #10b981 45%, #047857 100%);
+  --gradient-step: linear-gradient(180deg, #10b981 0%, #0f766e 100%);
 
   --shadow-sm: 0 4px 24px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 12px 40px rgba(0, 0, 0, 0.35);
-  --shadow-glow: 0 0 60px rgba(59, 130, 246, 0.15);
+  --shadow-glow: 0 0 60px rgba(16, 185, 129, 0.18);
 
   --radius-sm: 10px;
   --radius-md: 16px;

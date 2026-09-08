@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 
+import { BRAND_NAME } from "@/lib/brand";
+
 import "./admin.css";
 
 export const metadata: Metadata = {
-  title: "Admin | NAOPRO BINARY",
+  title: `Admin | ${BRAND_NAME}`,
   robots: { index: false, follow: false },
 };
 

@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 
 import { minWithdrawalKes, minWithdrawalLabel } from "@/lib/account/constants";
 import { addRealBalance, deductRealBalance, getRealBalance } from "@/lib/account/real-balance";
+import { BRAND_NAME } from "@/lib/brand";
 import { getDb } from "@/lib/db/mongodb";
 import { initiateB2cPayout } from "@/lib/mpesa/b2c";
 import { getMpesaB2cConfig, isMpesaB2cConfigured, kesToUsd, resolveKesPerUsd } from "@/lib/mpesa/config";
@@ -504,7 +505,7 @@ async function disburseWithdrawalViaMpesa(
       phone: normalizedPhone,
       amountKes: normalizedKes,
       withdrawalId,
-      remarks: `NAOPRO BINARY withdrawal ${withdrawalId.slice(-8)}`,
+      remarks: `${BRAND_NAME} withdrawal ${withdrawalId.slice(-8)}`,
       reqId,
     });
 

@@ -1,3 +1,5 @@
+import { BRAND_ACCENT, BRAND_PRIMARY } from "@/lib/brand";
+
 type LogoProps = {
   size?: number;
   className?: string;
@@ -34,9 +36,9 @@ export function LogoMark({ size = 40, className = "logo-mark" }: LogoProps) {
       />
       <defs>
         <linearGradient id={gradId} x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#22d3ee" />
-          <stop offset="0.45" stopColor="#6366f1" />
-          <stop offset="1" stopColor="#a855f7" />
+          <stop stopColor="#34d399" />
+          <stop offset="0.5" stopColor="#10b981" />
+          <stop offset="1" stopColor="#0f766e" />
         </linearGradient>
         <radialGradient id={glowId} cx="0.3" cy="0.2" r="0.9">
           <stop stopColor="#ffffff" stopOpacity="0.35" />
@@ -50,8 +52,8 @@ export function LogoMark({ size = 40, className = "logo-mark" }: LogoProps) {
 export function LogoText() {
   return (
     <span className="logo-text">
-      <span className="logo-text-primary">NAOPRO</span>
-      <span className="logo-text-accent">BINARY</span>
+      <span className="logo-text-primary">{BRAND_PRIMARY}</span>
+      <span className="logo-text-accent">{BRAND_ACCENT}</span>
     </span>
   );
 }
@@ -59,8 +61,8 @@ export function LogoText() {
 export function LogoWordmark({ className = "logo-wordmark" }: { className?: string }) {
   return (
     <span className={className}>
-      <span className="logo-text-primary">NAOPRO</span>{" "}
-      <span className="logo-text-accent">BINARY</span>
+      <span className="logo-text-primary">{BRAND_PRIMARY}</span>{" "}
+      <span className="logo-text-accent">{BRAND_ACCENT}</span>
     </span>
   );
 }

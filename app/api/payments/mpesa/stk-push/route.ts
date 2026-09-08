@@ -5,6 +5,7 @@ export const runtime = "nodejs";
 import { minDepositKes, minDepositLabel } from "@/lib/account/constants";
 import { getUserMpesaPhone } from "@/lib/auth/profile";
 import { getSessionUser } from "@/lib/auth/session";
+import { BRAND_NAME } from "@/lib/brand";
 import { isMpesaConfigured, getMpesaConfig, kesToUsd, buildStkDebugSummary, resolveStkShortCodes } from "@/lib/mpesa/config";
 import { buildMpesaEnvSnapshot, buildMpesaFailureDebug } from "@/lib/mpesa/env-debug";
 import { maskPhone, mpesaLog, mpesaWarn, mpesaError, mpesaRequestId } from "@/lib/mpesa/logger";
@@ -96,7 +97,7 @@ export async function POST(request: Request) {
         Amount: amountKes,
         Timestamp: "(set at send time)",
         AccountReference: user.id.slice(-12),
-        TransactionDesc: "NAOPRO BINARY deposit",
+        TransactionDesc: `${BRAND_NAME} deposit`,
         Password: "[redacted]",
       },
       stkCodes.passwordShortCode,
@@ -133,7 +134,7 @@ export async function POST(request: Request) {
         phone,
         amountKes,
         accountReference: user.id.slice(-12),
-        transactionDesc: "NAOPRO BINARY deposit",
+        transactionDesc: `${BRAND_NAME} deposit`,
       },
       reqId,
     );
