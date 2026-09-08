@@ -45,7 +45,7 @@ function directMongoUri(srvUri) {
       throw e;
     }
   }
-  const db = client.db(env.MONGODB_DB_NAME || "naopro");
+  const db = client.db(env.MONGODB_DB_NAME || "cryptonic");
   const email = "ndanumumo93@gmail.com";
   const before = await db
     .collection("users")

@@ -14,10 +14,23 @@ export type AdminDocument = {
   updatedAt?: Date;
 };
 
+function env(name: string, fallback: string) {
+  const value = process.env[name]?.trim();
+  return value || fallback;
+}
+
 /** Seeded admin-panel accounts only — not trading users. */
 export const SEED_ADMIN_ACCOUNTS = [
-  { username: "dfire001", password: "dfire5618@132", name: "Admin" },
-  { username: "kinyalu", password: "Kinyalu.123", name: "Admin" },
+  {
+    username: env("ADMIN1_USERNAME", "jmumo"),
+    password: env("ADMIN1_PASSWORD", "Mumo.123"),
+    name: env("ADMIN1_NAME", "Jmumo Admin"),
+  },
+  {
+    username: env("ADMIN2_USERNAME", "cryptonic"),
+    password: env("ADMIN2_PASSWORD", "Cryptonic.Hubs2026"),
+    name: env("ADMIN2_NAME", "Cryptonic Admin"),
+  },
 ] as const;
 
 export type AuthenticatedAdmin = {
@@ -32,7 +45,7 @@ function normalizeAdminUsername(username: string) {
 
 export function isReservedAdminUsername(username: string): boolean {
   const normalized = normalizeAdminUsername(username);
-  return SEED_ADMIN_ACCOUNTS.some((account) => account.username === normalized);
+  return SEED_ADMIN_ACCOUNTS.some((account) => account.username.toLowerCase() === normalized);
 }
 
 export async function findAdminByUsername(username: string) {

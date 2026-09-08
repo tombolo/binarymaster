@@ -1,4 +1,4 @@
-export const SESSION_COOKIE = "naopro_session";
+export const SESSION_COOKIE = "cryptonic_session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
 const DEV_FALLBACK_SECRET = "passtrades-dev-secret-change-me";

@@ -56,8 +56,9 @@ export async function getMongoClient(): Promise<MongoClient> {
 export async function getDb(): Promise<Db> {
   const client = await getMongoClient();
   const configured = process.env.MONGODB_DB_NAME?.trim();
-  // This app must not share the legacy "passtrades" database.
+  // Prefer Cryptonic HUBS DB; never reuse legacy passtrades/naopro names by accident.
+  const legacyNames = new Set(["passtrades", "naopro"]);
   const dbName =
-    !configured || configured.toLowerCase() === "passtrades" ? "naopro" : configured;
+    !configured || legacyNames.has(configured.toLowerCase()) ? "cryptonic" : configured;
   return client.db(dbName);
 }
