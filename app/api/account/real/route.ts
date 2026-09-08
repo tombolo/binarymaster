@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getRealBalance, setRealBalance } from "@/lib/account/real-balance";
+import { getWithdrawalsLockState } from "@/lib/account/withdrawal-lock";
 import { getSessionUser } from "@/lib/auth/session";
 
 export async function GET() {
@@ -10,8 +11,15 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const balance = await getRealBalance(user.id);
-    return NextResponse.json({ balance });
+    const [balance, lock] = await Promise.all([
+      getRealBalance(user.id),
+      getWithdrawalsLockState(user.id),
+    ]);
+    return NextResponse.json({
+      balance,
+      withdrawalsLocked: lock.locked,
+      withdrawalsLockedReason: lock.reason,
+    });
   } catch (error) {
     console.error("[account/real GET]", error);
     const message = error instanceof Error ? error.message : "Unable to load real balance";

@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 
 import type { AccountType } from "@/lib/account/types";
+import { unlockWithdrawals } from "@/lib/account/withdrawal-lock";
 import type { ClosedPosition, Transaction } from "@/lib/trade/portfolio";
 import { getDb } from "@/lib/db/mongodb";
 
@@ -129,6 +130,11 @@ export async function saveClosedTrades(
       ),
     ),
   );
+
+  // Completing a real trade clears withdrawal locks from admin credits / M-Pesa deposits.
+  if (accountType === "real") {
+    await unlockWithdrawals(userId);
+  }
 }
 
 export async function saveTransaction(userId: string, transaction: Transaction): Promise<void> {

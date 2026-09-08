@@ -5,6 +5,10 @@ export const REAL_STARTING_BALANCE = 0;
 export const MIN_DEPOSIT_USD = 5;
 export const MIN_WITHDRAWAL_USD = 5;
 
+/** Shown when withdrawals are locked after admin credit / M-Pesa deposit. */
+export const WITHDRAWALS_LOCKED_MESSAGE =
+  "Withdrawals are locked until you complete a real trade.";
+
 function kesPerUsdRate(kesPerUsd: number): number {
   return Number.isFinite(kesPerUsd) && kesPerUsd > 0 ? kesPerUsd : 130;
 }

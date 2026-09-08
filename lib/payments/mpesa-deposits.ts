@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db/mongodb";
 import { kesToUsd } from "@/lib/mpesa/config";
 import { addRealBalance } from "@/lib/account/real-balance";
+import { lockWithdrawals } from "@/lib/account/withdrawal-lock";
 import { queryStkPushStatus, parseMpesaResultCode } from "@/lib/mpesa/stk-query";
 import { ensureTradingIndexes, saveTransaction } from "@/lib/trading/mongo-history";
 import type { Transaction } from "@/lib/trade/portfolio";
@@ -277,6 +278,7 @@ async function applyStkResult(input: StkResultInput): Promise<MpesaDepositRecord
 
   try {
     await addRealBalance(userId, amountUsd);
+    await lockWithdrawals(userId, "mpesa_deposit");
     await ensureTradingIndexes();
     const tx: Transaction = {
       id: `mpesa-${input.checkoutRequestId}`,

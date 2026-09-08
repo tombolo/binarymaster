@@ -7,6 +7,7 @@ import {
   minDepositLabel,
   minWithdrawalKes,
   minWithdrawalLabel,
+  WITHDRAWALS_LOCKED_MESSAGE,
 } from "@/lib/account/constants";
 import { formatMpesaPhoneDisplay } from "@/lib/mpesa/phone";
 
@@ -42,6 +43,9 @@ type DashModalProps = {
   kesPerUsd?: number;
   /** M-Pesa number from account registration (254XXXXXXXXX) */
   mpesaPhone?: string | null;
+  /** When true, withdrawals are blocked until the user completes a real trade. */
+  withdrawalsLocked?: boolean;
+  withdrawalsLockedMessage?: string;
 };
 
 export function DashModal({
@@ -53,6 +57,8 @@ export function DashModal({
   mpesaEnv = "production",
   kesPerUsd = 130,
   mpesaPhone = null,
+  withdrawalsLocked = false,
+  withdrawalsLockedMessage = WITHDRAWALS_LOCKED_MESSAGE,
 }: DashModalProps) {
   const [amountKes, setAmountKes] = useState(() => String(minDepositKes(kesPerUsd)));
   const [withdrawAmountKes, setWithdrawAmountKes] = useState(() =>
@@ -346,6 +352,10 @@ export function DashModal({
               setError(null);
               setSuccess(null);
               const kes = Math.round(Number(withdrawAmountKes));
+              if (withdrawalsLocked) {
+                setError(withdrawalsLockedMessage);
+                return;
+              }
               if (!Number.isFinite(kes) || kes < minWithdrawKesAmount) {
                 setError(`Minimum withdrawal is ${minWithdrawHint}`);
                 return;
@@ -399,6 +409,11 @@ export function DashModal({
 
             {withdrawPhase === "form" && (
               <>
+                {withdrawalsLocked ? (
+                  <p className="dash-modal-error" role="status">
+                    {withdrawalsLockedMessage}
+                  </p>
+                ) : null}
                 <label className="dash-field">
                   <span>M-Pesa phone number</span>
                   <input
@@ -425,6 +440,7 @@ export function DashModal({
                     value={withdrawAmountKes}
                     onChange={(e) => setWithdrawAmountKes(e.target.value)}
                     required
+                    disabled={withdrawalsLocked}
                   />
                   <small className="dash-modal-field-hint">
                     Minimum withdrawal: {minWithdrawHint}
@@ -453,7 +469,11 @@ export function DashModal({
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="dash-modal-btn dash-modal-btn--primary">
+                  <button
+                    type="submit"
+                    className="dash-modal-btn dash-modal-btn--primary"
+                    disabled={withdrawalsLocked}
+                  >
                     Withdraw to M-Pesa
                   </button>
                 </div>

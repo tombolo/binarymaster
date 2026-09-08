@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 
 import { minWithdrawalKes, minWithdrawalLabel } from "@/lib/account/constants";
 import { addRealBalance, deductRealBalance, getRealBalance } from "@/lib/account/real-balance";
+import { assertWithdrawalsAllowed } from "@/lib/account/withdrawal-lock";
 import { BRAND_NAME } from "@/lib/brand";
 import { getDb } from "@/lib/db/mongodb";
 import { initiateB2cPayout } from "@/lib/mpesa/b2c";
@@ -102,6 +103,7 @@ export async function createWithdrawalRequest(
   );
 
   await ensureWithdrawalIndexes();
+  await assertWithdrawalsAllowed(userId);
 
   const kesPerUsd = resolveKesPerUsd();
   const minKes = minWithdrawalKes(kesPerUsd);

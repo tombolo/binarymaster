@@ -854,6 +854,7 @@ export function TradeApp({ user, alwaysWin = false, initialTheme = "dark" }: Tra
           mpesaEnv={mpesaEnv}
           kesPerUsd={mpesaKesPerUsd}
           mpesaPhone={accountMpesaPhone}
+          withdrawalsLocked={portfolio.withdrawalsLocked}
           onClose={() => {
             ui.setModal(null);
             if (ui.activeNav === "deposit" || ui.activeNav === "withdraw") {

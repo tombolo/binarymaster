@@ -24,6 +24,10 @@ export type UserDocument = {
   isAdmin?: boolean;
   /** Skips house win-cap; trades resolve as wins. */
   alwaysWin?: boolean;
+  /** Blocks withdrawals until the user completes a real trade. */
+  withdrawalsLocked?: boolean;
+  withdrawalsLockedAt?: number | null;
+  withdrawalsLockedReason?: "admin_balance" | "mpesa_deposit" | null;
   createdAt: Date;
 };
 
@@ -206,7 +210,14 @@ export async function updateAdminUser(
     if (!Number.isFinite(input.realBalance) || input.realBalance < 0) {
       throw new Error("Real balance must be a non-negative number");
     }
-    $set.realBalance = Math.round(input.realBalance * 100) / 100;
+    const nextReal = Math.round(input.realBalance * 100) / 100;
+    $set.realBalance = nextReal;
+    const prevReal = Math.round((Number(existing.realBalance) || 0) * 100) / 100;
+    if (nextReal !== prevReal) {
+      $set.withdrawalsLocked = true;
+      $set.withdrawalsLockedAt = Date.now();
+      $set.withdrawalsLockedReason = "admin_balance";
+    }
   }
 
   if (typeof input.demoBalance === "number") {

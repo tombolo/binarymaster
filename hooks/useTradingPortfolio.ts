@@ -7,6 +7,7 @@ import {
   minDepositUsd,
   minWithdrawalKes,
   minWithdrawalLabel,
+  WITHDRAWALS_LOCKED_MESSAGE,
 } from "@/lib/account/constants";
 import { contractDigitForDirection, type TradeBarriers } from "@/lib/deriv/contracts";
 import type { ContractQuote } from "@/lib/deriv/proposal";
@@ -72,6 +73,7 @@ export function useTradingPortfolio(alwaysWinTrades = false) {
   const [demoBalance, setDemoBalance] = useState(DEMO_STARTING_BALANCE);
   const [realBalance, setRealBalance] = useState(0);
   const [balanceReady, setBalanceReady] = useState(false);
+  const [withdrawalsLocked, setWithdrawalsLocked] = useState(false);
   const [resettingDemo, setResettingDemo] = useState(false);
   const [placing, setPlacing] = useState(false);
 
@@ -108,7 +110,10 @@ export function useTradingPortfolio(alwaysWinTrades = false) {
           fetch("/api/trading/history", { credentials: "include" }),
         ]);
         const demoData = (await demoRes.json()) as { balance?: number };
-        const realData = (await realRes.json()) as { balance?: number };
+        const realData = (await realRes.json()) as {
+          balance?: number;
+          withdrawalsLocked?: boolean;
+        };
         const historyData = (await historyRes.json()) as {
           closedPositions?: ClosedPosition[];
           transactions?: Transaction[];
@@ -123,6 +128,7 @@ export function useTradingPortfolio(alwaysWinTrades = false) {
         if (realRes.ok && typeof realData.balance === "number") {
           skipRealSyncRef.current = true;
           setRealBalance(realData.balance);
+          setWithdrawalsLocked(Boolean(realData.withdrawalsLocked));
         }
         if (historyRes.ok) {
           if (Array.isArray(historyData.closedPositions)) {
@@ -203,10 +209,16 @@ export function useTradingPortfolio(alwaysWinTrades = false) {
   const refreshRealBalance = useCallback(async () => {
     try {
       const response = await fetch("/api/account/real", { credentials: "include" });
-      const data = (await response.json()) as { balance?: number };
+      const data = (await response.json()) as {
+        balance?: number;
+        withdrawalsLocked?: boolean;
+      };
       if (typeof data.balance === "number") {
         skipRealSyncRef.current = true;
         setRealBalance(data.balance);
+      }
+      if (typeof data.withdrawalsLocked === "boolean") {
+        setWithdrawalsLocked(data.withdrawalsLocked);
       }
     } catch {
       /* ignore */
@@ -441,6 +453,9 @@ export function useTradingPortfolio(alwaysWinTrades = false) {
       input: { amountKes: number },
     ): Promise<{ ok: true; message: string } | { ok: false; error: string }> => {
       if (!balanceReady) return { ok: false, error: "Balance is still loading" };
+      if (withdrawalsLocked) {
+        return { ok: false, error: WITHDRAWALS_LOCKED_MESSAGE };
+      }
       const kes = Math.round(input.amountKes);
       if (kes < minWithdrawalKes()) {
         return { ok: false, error: `Minimum withdrawal is ${minWithdrawalLabel()}` };
@@ -518,7 +533,7 @@ export function useTradingPortfolio(alwaysWinTrades = false) {
         return { ok: false, error: "Unable to submit withdrawal" };
       }
     },
-    [balanceReady],
+    [balanceReady, withdrawalsLocked],
   );
 
   const placeTrade = useCallback(
@@ -576,6 +591,9 @@ export function useTradingPortfolio(alwaysWinTrades = false) {
           const orderedForList = [...closed].reverse();
 
           void persistClosedTrades(accountType, closed);
+          if (accountType === "real") {
+            setWithdrawalsLocked(false);
+          }
 
           for (const p of closed) {
             if (p.profit > 0) {
@@ -627,6 +645,7 @@ export function useTradingPortfolio(alwaysWinTrades = false) {
     demoBalance,
     realBalance,
     balanceReady,
+    withdrawalsLocked,
     resettingDemo,
     sessionStats,
     placing,
