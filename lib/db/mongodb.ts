@@ -56,9 +56,9 @@ export async function getMongoClient(): Promise<MongoClient> {
 export async function getDb(): Promise<Db> {
   const client = await getMongoClient();
   const configured = process.env.MONGODB_DB_NAME?.trim();
-  // Prefer Cryptonic HUBS DB; never reuse legacy passtrades/naopro names by accident.
-  const legacyNames = new Set(["passtrades", "naopro"]);
+  // Prefer FLEX PESA DB; never reuse legacy brand DB names by accident.
+  const legacyNames = new Set(["passtrades", "naopro", "cryptonic"]);
   const dbName =
-    !configured || legacyNames.has(configured.toLowerCase()) ? "cryptonic" : configured;
+    !configured || legacyNames.has(configured.toLowerCase()) ? "flexpesa" : configured;
   return client.db(dbName);
 }

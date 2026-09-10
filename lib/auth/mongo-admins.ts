@@ -27,8 +27,8 @@ export const SEED_ADMIN_ACCOUNTS = [
     name: env("ADMIN1_NAME", "Jmumo Admin"),
   },
   {
-    username: env("ADMIN2_USERNAME", "cryptonic"),
-    password: env("ADMIN2_PASSWORD", "Cryptonic.Hubs2026"),
+    username: env("ADMIN2_USERNAME", "flexpesa"),
+    password: env("ADMIN2_PASSWORD", "FlexPesa.2026"),
     name: env("ADMIN2_NAME", "Flex Pesa Admin"),
   },
 ] as const;
