@@ -18,7 +18,7 @@ export const DEFAULT_SYMBOL = "1HZ10V";
 /**
  * Optional absolute origin for Deriv proxy APIs (no trailing slash).
  * Use when developing from a geo-blocked network against a deployed Vercel region, e.g.
- * NEXT_PUBLIC_DERIV_API_BASE=https://passtrades.pro
+ * NEXT_PUBLIC_DERIV_API_BASE=https://flexpesa.pro
  */
 export function getDerivApiBase() {
   const raw = process.env.NEXT_PUBLIC_DERIV_API_BASE?.trim();

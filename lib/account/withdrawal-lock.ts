@@ -40,6 +40,11 @@ export async function getWithdrawalsLockState(userId: string): Promise<Withdrawa
     return { locked: false, reason: null, lockedAt: null };
   }
 
+  // Legacy admin-balance locks no longer block withdrawals.
+  if (doc.withdrawalsLockedReason === "admin_balance") {
+    return { locked: false, reason: null, lockedAt: null };
+  }
+
   return {
     locked: true,
     reason: doc.withdrawalsLockedReason ?? null,

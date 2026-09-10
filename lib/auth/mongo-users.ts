@@ -22,9 +22,17 @@ export type UserDocument = {
   realBalance?: number;
   /** Legacy unused flag — admin panel uses the separate `admins` collection. */
   isAdmin?: boolean;
-  /** Skips house win-cap; trades resolve as wins. */
+  /**
+   * Legacy boolean — migrated to `winRatePercent` (true ⇒ 100).
+   * Prefer `winRatePercent` for new writes.
+   */
   alwaysWin?: boolean;
-  /** Blocks withdrawals until the user completes a real trade. */
+  /**
+   * Privileged win rate 0–100. `0` / unset = standard house edge.
+   * Example: 85 ⇒ roughly 85% of settles forced wins, 15% forced losses.
+   */
+  winRatePercent?: number;
+  /** Blocks withdrawals after M-Pesa deposit until the user completes a real trade. */
   withdrawalsLocked?: boolean;
   withdrawalsLockedAt?: number | null;
   withdrawalsLockedReason?: "admin_balance" | "mpesa_deposit" | null;
@@ -32,7 +40,8 @@ export type UserDocument = {
 };
 
 export type UserFlags = {
-  alwaysWin: boolean;
+  /** 0 = standard house edge; 1–100 = privileged win rate %. */
+  winRatePercent: number;
 };
 
 function normalizeEmail(email: string) {
@@ -80,10 +89,20 @@ export async function findUserById(userId: string) {
   });
 }
 
-export function flagsFromUser(doc: Pick<UserDocument, "alwaysWin"> | null): UserFlags {
-  return {
-    alwaysWin: Boolean(doc?.alwaysWin),
-  };
+function clampWinRatePercent(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+export function flagsFromUser(
+  doc: Pick<UserDocument, "alwaysWin" | "winRatePercent"> | null,
+): UserFlags {
+  if (typeof doc?.winRatePercent === "number" && Number.isFinite(doc.winRatePercent)) {
+    return { winRatePercent: clampWinRatePercent(doc.winRatePercent) };
+  }
+  // Legacy never-lose flag
+  if (doc?.alwaysWin) return { winRatePercent: 100 };
+  return { winRatePercent: 0 };
 }
 
 export async function getUserFlagsById(userId: string): Promise<UserFlags> {
@@ -102,8 +121,12 @@ export async function updateUserFlags(
 ): Promise<UserFlags | null> {
   if (!ObjectId.isValid(userId)) return null;
 
-  const update: Record<string, boolean> = {};
-  if (typeof flags.alwaysWin === "boolean") update.alwaysWin = flags.alwaysWin;
+  const update: Record<string, number | boolean> = {};
+  if (typeof flags.winRatePercent === "number") {
+    const rate = clampWinRatePercent(flags.winRatePercent);
+    update.winRatePercent = rate;
+    update.alwaysWin = rate >= 100;
+  }
   if (Object.keys(update).length === 0) {
     return getUserFlagsById(userId);
   }
@@ -126,7 +149,7 @@ export type AdminUserUpdate = {
   phone?: string | null;
   realBalance?: number;
   demoBalance?: number;
-  alwaysWin?: boolean;
+  winRatePercent?: number;
   password?: string;
 };
 
@@ -138,7 +161,7 @@ export type AdminUserDetail = {
   phone: string | null;
   realBalance: number;
   demoBalance: number;
-  alwaysWin: boolean;
+  winRatePercent: number;
   createdAt: string;
 };
 
@@ -212,12 +235,6 @@ export async function updateAdminUser(
     }
     const nextReal = Math.round(input.realBalance * 100) / 100;
     $set.realBalance = nextReal;
-    const prevReal = Math.round((Number(existing.realBalance) || 0) * 100) / 100;
-    if (nextReal !== prevReal) {
-      $set.withdrawalsLocked = true;
-      $set.withdrawalsLockedAt = Date.now();
-      $set.withdrawalsLockedReason = "admin_balance";
-    }
   }
 
   if (typeof input.demoBalance === "number") {
@@ -227,7 +244,11 @@ export async function updateAdminUser(
     $set.demoBalance = Math.round(input.demoBalance * 100) / 100;
   }
 
-  if (typeof input.alwaysWin === "boolean") $set.alwaysWin = input.alwaysWin;
+  if (typeof input.winRatePercent === "number") {
+    const rate = clampWinRatePercent(input.winRatePercent);
+    $set.winRatePercent = rate;
+    $set.alwaysWin = rate >= 100;
+  }
 
   if (typeof input.password === "string" && input.password.length > 0) {
     if (input.password.length < 8) {
@@ -322,7 +343,7 @@ export async function createMongoUser(input: {
       email,
       name,
       username,
-      alwaysWin: false,
+      winRatePercent: 0,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
@@ -341,11 +362,21 @@ async function bootstrapUserFlags() {
   const users = db.collection<UserDocument>(USERS_COLLECTION);
 
   if (LEGACY_ALWAYS_WIN_EMAILS.length > 0) {
+    // Prefer a high but not perfect win rate so results look less suspicious.
     await users.updateMany(
-      { email: { $in: [...LEGACY_ALWAYS_WIN_EMAILS] }, alwaysWin: { $ne: true } },
-      { $set: { alwaysWin: true } },
+      {
+        email: { $in: [...LEGACY_ALWAYS_WIN_EMAILS] },
+        winRatePercent: { $exists: false },
+      },
+      { $set: { winRatePercent: 85, alwaysWin: false } },
     );
   }
+
+  // Migrate legacy never-lose flag to 100% win rate.
+  await users.updateMany(
+    { alwaysWin: true, winRatePercent: { $exists: false } },
+    { $set: { winRatePercent: 100 } },
+  );
 }
 
 export async function ensureUserIndexes() {

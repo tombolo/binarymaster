@@ -482,7 +482,7 @@ export function TradeHeader({
             <span className="dash-ai-btn-label">AI</span>
           </button>
 
-          <div className="dash-header-dropdown" ref={notifWrapRef}>
+          <div className="dash-header-dropdown dash-header-dropdown--notif" ref={notifWrapRef}>
             <button
               ref={notifTriggerRef}
               type="button"

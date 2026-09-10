@@ -13,5 +13,5 @@ export default async function TradePage() {
   const initialTheme = parseDashTheme(cookieStore.get(THEME_COOKIE)?.value);
   const flags = await getUserFlagsById(user.id);
 
-  return <TradeApp user={user} alwaysWin={flags.alwaysWin} initialTheme={initialTheme} />;
+  return <TradeApp user={user} winRatePercent={flags.winRatePercent} initialTheme={initialTheme} />;
 }

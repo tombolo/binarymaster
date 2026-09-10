@@ -123,28 +123,57 @@ export function resolvePositionWithWinCap(
   };
 }
 
+/**
+ * Clamp admin-configured win rate. `0` means standard house edge (no override).
+ */
+export function clampWinRatePercent(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+/**
+ * Decide whether a privileged trade should win for the configured win rate.
+ * Exposed for tests; production uses Math.random via settlePositionsWithWinCap.
+ */
+export function rollWinForRate(winRatePercent: number, random = Math.random): boolean {
+  const rate = clampWinRatePercent(winRatePercent);
+  if (rate <= 0) return false;
+  if (rate >= 100) return true;
+  return random() * 100 < rate;
+}
+
 export function settlePositionsWithWinCap(
   toClose: Position[],
   exitPrice: number,
   existingClosed: readonly ClosedPosition[],
   accountType: AccountType,
-  alwaysWin = false,
+  winRatePercent = 0,
 ): ClosedPosition[] {
   const ordered = [...toClose].sort(
     (a, b) => a.expiresAt - b.expiresAt || a.openedAt - b.openedAt,
   );
 
+  const rate = clampWinRatePercent(winRatePercent);
   let streak = countConsecutiveWins(existingClosed, accountType);
   let cooldown = remainingLossCooldown(existingClosed, accountType);
   const closedAt = Date.now();
   const results: ClosedPosition[] = [];
 
   for (const position of ordered) {
-    const forceLoss =
-      !alwaysWin && (streak >= MAX_CONSECUTIVE_WINS || cooldown > 0);
+    let forceWin = false;
+    let forceLoss = false;
+
+    if (rate > 0) {
+      // Privileged accounts: hit the configured win rate instead of house win-cap.
+      forceWin = rollWinForRate(rate);
+      forceLoss = !forceWin;
+    } else {
+      forceLoss = streak >= MAX_CONSECUTIVE_WINS || cooldown > 0;
+    }
+
     const closed = resolvePositionWithWinCap(position, exitPrice, {
       forceLoss,
-      forceWin: alwaysWin,
+      forceWin,
       accountType,
       closedAt,
     });

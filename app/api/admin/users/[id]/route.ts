@@ -20,7 +20,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       phone?: string | null;
       realBalance?: number;
       demoBalance?: number;
-      alwaysWin?: boolean;
+      winRatePercent?: number;
       password?: string;
     };
 
@@ -31,7 +31,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       phone?: string | null;
       realBalance?: number;
       demoBalance?: number;
-      alwaysWin?: boolean;
+      winRatePercent?: number;
       password?: string;
     } = {};
 
@@ -41,7 +41,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (body.phone === null || typeof body.phone === "string") patch.phone = body.phone;
     if (typeof body.realBalance === "number") patch.realBalance = body.realBalance;
     if (typeof body.demoBalance === "number") patch.demoBalance = body.demoBalance;
-    if (typeof body.alwaysWin === "boolean") patch.alwaysWin = body.alwaysWin;
+    if (typeof body.winRatePercent === "number") patch.winRatePercent = body.winRatePercent;
     if (typeof body.password === "string") patch.password = body.password;
 
     if (Object.keys(patch).length === 0) {
@@ -73,7 +73,8 @@ export async function PATCH(request: Request, context: RouteContext) {
       message.includes("Password") ||
       message.includes("Username") ||
       message.includes("taken") ||
-      message.includes("reserved")
+      message.includes("reserved") ||
+      message.includes("Win rate")
         ? 400
         : 500;
     return NextResponse.json({ error: message }, { status });

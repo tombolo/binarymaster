@@ -65,7 +65,7 @@ export type PlaceTradeInput = {
   durationTicks: number;
 };
 
-export function useTradingPortfolio(alwaysWinTrades = false) {
+export function useTradingPortfolio(winRatePercent = 0) {
   const [accountType, setAccountType] = useState<AccountType>("demo");
   const [openPositions, setOpenPositions] = useState<Position[]>([]);
   const [closedPositions, setClosedPositions] = useState<ClosedPosition[]>([]);
@@ -586,7 +586,7 @@ export function useTradingPortfolio(alwaysWinTrades = false) {
             currentPrice,
             existing,
             accountType,
-            alwaysWinTrades,
+            winRatePercent,
           );
           const orderedForList = [...closed].reverse();
 
@@ -607,7 +607,7 @@ export function useTradingPortfolio(alwaysWinTrades = false) {
         return prev.filter((p) => p.expiresAt > now);
       });
     },
-    [adjustActiveBalance, alwaysWinTrades],
+    [adjustActiveBalance, winRatePercent],
   );
 
   const resetDemoBalance = useCallback(async (): Promise<{ ok: true } | { ok: false; error: string }> => {

@@ -88,7 +88,7 @@ export const TESTIMONIALS = [
     name: "Alex M.",
     location: "USA",
     avatar: "AM",
-    text: "Switched from three other platforms. Cryptonic HUBS is the fastest and most reliable by far.",
+    text: "Switched from three other platforms. FLEX PESA is the fastest and most reliable by far.",
     stars: 5,
   },
   {

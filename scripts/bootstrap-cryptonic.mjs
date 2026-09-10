@@ -58,7 +58,7 @@ const seeds = [
   {
     username: (env.ADMIN2_USERNAME || "cryptonic").trim().toLowerCase(),
     password: env.ADMIN2_PASSWORD || "Cryptonic.Hubs2026",
-    name: env.ADMIN2_NAME || "Cryptonic Admin",
+    name: env.ADMIN2_NAME || "Flex Pesa Admin",
   },
 ];
 
@@ -121,7 +121,7 @@ await db.collection("_meta").updateOne(
   { _id: "app" },
   {
     $set: {
-      name: "Cryptonic HUBS",
+      name: "FLEX PESA",
       dbName,
       bootstrappedAt: now,
     },

@@ -29,7 +29,7 @@ body.dash-page {
   max-width: 100%;
 }
 
-/* Cryptonic HUBS — trade platform */
+/* FLEX PESA — trade platform */
 .dash {
   --dash-bg: #060a08;
   --dash-panel: #0c1410;
@@ -2870,8 +2870,10 @@ a.dash-mobile-nav-item {
 
 .dash.dash--mobile .dash-header-nav,
 .dash.dash--mobile .dash-header-dropdown--desktop,
+.dash.dash--mobile .dash-header-dropdown--notif,
 .dash.dash--mobile .dash-header-extra,
 .dash.dash--mobile .dash-account-label,
+.dash.dash--mobile .dash-deposit-btn,
 .dash.dash--mobile .dash-deposit-btn-text {
   display: none !important;
 }
@@ -2948,8 +2950,10 @@ a.dash-mobile-nav-item {
 
   .dash-header-nav,
   .dash-header-dropdown--desktop,
+  .dash-header-dropdown--notif,
   .dash-header-extra,
   .dash-account-label,
+  .dash-deposit-btn,
   .dash-deposit-btn-text {
     display: none !important;
   }
@@ -2978,24 +2982,6 @@ a.dash-mobile-nav-item {
     gap: 6px;
     flex-shrink: 0;
     min-width: 0;
-  }
-
-  .dash-deposit-btn {
-    min-width: 40px;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .dash-deposit-btn-icon {
-    display: block;
-    font-size: 22px;
-    font-weight: 700;
-    line-height: 1;
   }
 
   .dash-ai-btn {

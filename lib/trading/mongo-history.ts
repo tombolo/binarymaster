@@ -131,7 +131,7 @@ export async function saveClosedTrades(
     ),
   );
 
-  // Completing a real trade clears withdrawal locks from admin credits / M-Pesa deposits.
+  // Completing a real trade clears withdrawal locks (e.g. after M-Pesa deposits).
   if (accountType === "real") {
     await unlockWithdrawals(userId);
   }

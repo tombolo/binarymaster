@@ -582,7 +582,7 @@ export function AdminDashboard() {
     phone: string;
     realBalance: number;
     demoBalance: number;
-    alwaysWin: boolean;
+    winRatePercent: number;
     password?: string;
   }) {
     if (!selectedUser) return;
@@ -1080,8 +1080,10 @@ export function AdminDashboard() {
                             <td data-label="Demo balance">{formatUsd(user.demoBalance)}</td>
                             <td data-label="Access">
                               <div className="admin-access-tags">
-                                {user.alwaysWin ? (
-                                  <span className="admin-tag admin-tag--win">Never lose</span>
+                                {user.winRatePercent > 0 ? (
+                                  <span className="admin-tag admin-tag--win">
+                                    Win {user.winRatePercent}%
+                                  </span>
                                 ) : (
                                   <span className="admin-muted">Standard</span>
                                 )}

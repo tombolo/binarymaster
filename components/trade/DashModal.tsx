@@ -43,7 +43,7 @@ type DashModalProps = {
   kesPerUsd?: number;
   /** M-Pesa number from account registration (254XXXXXXXXX) */
   mpesaPhone?: string | null;
-  /** When true, withdrawals are blocked until the user completes a real trade. */
+  /** When true, withdrawals are blocked until the user completes a real trade (e.g. after M-Pesa deposit). */
   withdrawalsLocked?: boolean;
   withdrawalsLockedMessage?: string;
 };

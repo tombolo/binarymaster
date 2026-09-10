@@ -15,7 +15,7 @@ type AdminUserDrawerProps = {
     phone: string;
     realBalance: number;
     demoBalance: number;
-    alwaysWin: boolean;
+    winRatePercent: number;
     password?: string;
   }) => Promise<void>;
 };
@@ -40,7 +40,7 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
   const [phone, setPhone] = useState(user.phone ?? "");
   const [realBalance, setRealBalance] = useState(String(user.realBalance));
   const [demoBalance, setDemoBalance] = useState(String(user.demoBalance));
-  const [alwaysWin, setAlwaysWin] = useState(user.alwaysWin);
+  const [winRatePercent, setWinRatePercent] = useState(String(user.winRatePercent ?? 0));
   const [password, setPassword] = useState("");
 
   const initials = useMemo(() => initialsFromName(user.name), [user.name]);
@@ -52,7 +52,7 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
     setPhone(user.phone ?? "");
     setRealBalance(String(user.realBalance));
     setDemoBalance(String(user.demoBalance));
-    setAlwaysWin(user.alwaysWin);
+    setWinRatePercent(String(user.winRatePercent ?? 0));
     setPassword("");
   }, [user]);
 
@@ -68,7 +68,8 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
     event.preventDefault();
     const real = Number(realBalance);
     const demo = Number(demoBalance);
-    if (!Number.isFinite(real) || !Number.isFinite(demo)) return;
+    const winRate = Number(winRatePercent);
+    if (!Number.isFinite(real) || !Number.isFinite(demo) || !Number.isFinite(winRate)) return;
 
     await onSave({
       name: name.trim(),
@@ -77,7 +78,7 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
       phone: phone.trim(),
       realBalance: real,
       demoBalance: demo,
-      alwaysWin,
+      winRatePercent: Math.min(100, Math.max(0, Math.round(winRate))),
       ...(password.trim() ? { password: password.trim() } : {}),
     });
   }
@@ -126,8 +127,10 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
               <span className="admin-drawer-chip admin-drawer-chip--muted">No username</span>
             )}
             <span className="admin-drawer-chip">Joined {formatJoined(user.createdAt)}</span>
-            {user.alwaysWin ? (
-              <span className="admin-drawer-chip admin-drawer-chip--win">Never lose</span>
+            {user.winRatePercent > 0 ? (
+              <span className="admin-drawer-chip admin-drawer-chip--win">
+                Win rate {user.winRatePercent}%
+              </span>
             ) : null}
           </div>
           <div className="admin-drawer-balance-strip">
@@ -231,17 +234,20 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
 
           <section className="admin-drawer-section">
             <h3>Trading flags</h3>
-            <label className="admin-flag admin-flag--block">
+            <label className="admin-field">
+              <span>Win rate (%)</span>
               <input
-                type="checkbox"
-                checked={alwaysWin}
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                value={winRatePercent}
+                onChange={(e) => setWinRatePercent(e.target.value)}
                 disabled={busy}
-                onChange={(e) => setAlwaysWin(e.target.checked)}
               />
-              <span>
-                <strong>Never lose</strong>
-                <em>Trades resolve as wins (no house win-cap)</em>
-              </span>
+              <small className="admin-field-hint">
+                0 = standard house edge. Example: 85 ≈ wins 85% of trades (loses ~15%).
+              </small>
             </label>
           </section>
 
