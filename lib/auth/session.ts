@@ -27,4 +27,5 @@ export async function clearSessionCookie() {
   cookieStore.delete(SESSION_COOKIE);
   cookieStore.delete("passtrades_session");
   cookieStore.delete("naopro_session");
+  cookieStore.delete("cryptonic_session");
 }

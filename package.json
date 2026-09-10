@@ -1,5 +1,5 @@
 {
-  "name": "flex-pesa",
+  "name": "binary-prince",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "bootstrap:db": "node scripts/bootstrap-flexpesa.mjs"
+    "bootstrap:db": "node scripts/bootstrap-binaryprince.mjs"
   },
   "dependencies": {
     "lightweight-charts": "^5.2.0",

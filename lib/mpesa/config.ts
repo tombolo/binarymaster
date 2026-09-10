@@ -292,7 +292,11 @@ export function getMpesaB2cConfig(): MpesaB2cConfig {
   // Safaricom does not follow HTTP redirects. Apex → www 308 breaks ResultURL delivery.
   try {
     const host = new URL(resultUrl).hostname.toLowerCase();
-    if (host === "passtrades.pro" || host === "flexpesa.pro") {
+    if (
+      host === "passtrades.pro" ||
+      host === "flexpesa.pro" ||
+      host === "thebinaryprince.site"
+    ) {
       console.warn(
         `[mpesa] MPESA callback/ResultURL uses apex host ${host} which may 308-redirect to www. ` +
           `Use https://www.${host}/... or Safaricom will never deliver B2C results.`,

@@ -32,4 +32,5 @@ export async function clearAdminSessionCookie() {
   // Invalidate legacy cookie names from older deployments / shared projects
   cookieStore.delete("passtrades_admin_session");
   cookieStore.delete("naopro_admin_session");
+  cookieStore.delete("cryptonic_admin_session");
 }

@@ -14,7 +14,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: `${BRAND_NAME} — ${BRAND_TAGLINE}`,
   description:
-    "Your crypto trading command center. Lightning execution, M-Pesa deposits, and up to 95% returns — start from $5.",
+    "Your binary trading command center. Lightning execution, M-Pesa deposits, and up to 95% returns — start from $5.",
 };
 
 export const viewport: Viewport = {

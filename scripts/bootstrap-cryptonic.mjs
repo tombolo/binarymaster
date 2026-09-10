@@ -1,5 +1,4 @@
 /**
- * @deprecated Use `node scripts/bootstrap-flexpesa.mjs` (or `npm run bootstrap:db`).
- * Kept as a thin alias so old docs/commands still work.
+ * @deprecated Use `node scripts/bootstrap-binaryprince.mjs` (or `npm run bootstrap:db`).
  */
-import "./bootstrap-flexpesa.mjs";
+import "./bootstrap-binaryprince.mjs";

@@ -29,21 +29,21 @@ body.dash-page {
   max-width: 100%;
 }
 
-/* FLEX PESA — trade platform */
+/* BINARY PRINCE — trade platform */
 .dash {
-  --dash-bg: #060a08;
-  --dash-panel: #0c1410;
-  --dash-panel2: #121c16;
-  --dash-border: rgba(148, 163, 160, 0.14);
-  --dash-gold: #10b981;
-  --dash-gold2: #059669;
-  --dash-blue: #10b981;
-  --dash-blue-dim: rgba(16, 185, 129, 0.15);
+  --dash-bg: #07070f;
+  --dash-panel: #0c0c18;
+  --dash-panel2: #141422;
+  --dash-border: rgba(148, 163, 184, 0.14);
+  --dash-gold: #e8c547;
+  --dash-gold2: #ca8a04;
+  --dash-blue: #6366f1;
+  --dash-blue-dim: rgba(99, 102, 241, 0.16);
   --dash-green: #22c55e;
   --dash-red: #ef4444;
-  --dash-purple: #0d9488;
-  --dash-text: #f0fdf4;
-  --dash-muted: #94a3a0;
+  --dash-purple: #7c3aed;
+  --dash-text: #f5f3ff;
+  --dash-muted: #94a3b8;
   --dash-font: var(--font-inter, var(--app-font-sans));
   --dash-header-h: 52px;
   --dash-side-open-w: 300px;
@@ -297,7 +297,7 @@ body.dash-page {
 .dash-ai-btn.is-active {
   border-color: var(--dash-blue);
   color: #fff;
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: linear-gradient(135deg, #818cf8, #4f46e5);
   box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
 }
 
@@ -470,36 +470,36 @@ body.dash-page {
 
 /* Portal menu carries theme tokens (rendered on document.body) */
 .dash-profile-menu-surface {
-  --dash-bg: #060a08;
-  --dash-panel: #0c1410;
-  --dash-panel2: #121c16;
-  --dash-border: rgba(148, 163, 160, 0.14);
-  --dash-gold: #10b981;
-  --dash-gold2: #059669;
-  --dash-blue: #10b981;
-  --dash-blue-dim: rgba(16, 185, 129, 0.15);
+  --dash-bg: #07070f;
+  --dash-panel: #0c0c18;
+  --dash-panel2: #141422;
+  --dash-border: rgba(148, 163, 184, 0.14);
+  --dash-gold: #e8c547;
+  --dash-gold2: #ca8a04;
+  --dash-blue: #6366f1;
+  --dash-blue-dim: rgba(99, 102, 241, 0.16);
   --dash-green: #22c55e;
   --dash-red: #ef4444;
-  --dash-text: #f0fdf4;
-  --dash-muted: #94a3a0;
+  --dash-text: #f5f3ff;
+  --dash-muted: #94a3b8;
   --dash-font: var(--app-font-sans);
   color: var(--dash-text);
   font-family: var(--dash-font);
 }
 
 .dash-profile-menu-surface.dash--light {
-  --dash-bg: #eef7f2;
+  --dash-bg: #f4f4fb;
   --dash-panel: #ffffff;
-  --dash-panel2: #f7fdf9;
-  --dash-border: rgba(16, 185, 129, 0.2);
-  --dash-gold: #059669;
-  --dash-gold2: #047857;
-  --dash-blue: #059669;
-  --dash-blue-dim: rgba(16, 185, 129, 0.12);
+  --dash-panel2: #f8f8ff;
+  --dash-border: rgba(99, 102, 241, 0.2);
+  --dash-gold: #ca8a04;
+  --dash-gold2: #a16207;
+  --dash-blue: #4f46e5;
+  --dash-blue-dim: rgba(99, 102, 241, 0.12);
   --dash-green: #16a34a;
   --dash-red: #dc2626;
-  --dash-text: #0a1f16;
-  --dash-muted: #5b7268;
+  --dash-text: #0f0f1a;
+  --dash-muted: #64748b;
 }
 
 .dash-profile-menu.dash-profile-menu--portal {
@@ -1465,7 +1465,7 @@ body.dash-page {
 .dash-chart-wrap {
   --chart-grid-cell: 44px;
   --chart-grid-line: rgba(16, 185, 129, 0.04);
-  --chart-grid-bg: #060a08;
+  --chart-grid-bg: #07070f;
   --dash-chart-float-inset: 8px;
   --dash-chart-toolbar-slot: 52px;
   --dash-chart-float-gap: 12px;
@@ -2343,8 +2343,8 @@ body.dash-page {
   --mob-nav-text: #e8f8f0;
   --mob-nav-muted: #6b7a72;
   --mob-nav-active-bg: rgba(16, 185, 129, 0.1);
-  --mob-nav-active-text: #10b981;
-  --mob-nav-avatar: #10b981;
+  --mob-nav-active-text: #a5b4fc;
+  --mob-nav-avatar: #6366f1;
   --mob-nav-font: var(--font-inter, var(--app-font-sans));
 
   position: fixed;
@@ -4159,16 +4159,16 @@ a.dash-mobile-nav-item {
 }
 
 .dash-account-menu-surface {
-  --dash-bg: #060a08;
-  --dash-panel: #0c1410;
-  --dash-panel2: #121c16;
+  --dash-bg: #07070f;
+  --dash-panel: #0c0c18;
+  --dash-panel2: #141422;
   --dash-border: rgba(148, 163, 184, 0.14);
-  --dash-gold: #10b981;
-  --dash-gold2: #059669;
-  --dash-blue: #10b981;
-  --dash-blue-dim: rgba(16, 185, 129, 0.15);
+  --dash-gold: #e8c547;
+  --dash-gold2: #ca8a04;
+  --dash-blue: #6366f1;
+  --dash-blue-dim: rgba(99, 102, 241, 0.16);
   --dash-green: #22c55e;
-  --dash-text: #f1f5f9;
+  --dash-text: #f5f3ff;
   --dash-muted: #94a3b8;
   --dash-font: var(--app-font-sans);
   color: var(--dash-text);
@@ -4177,11 +4177,11 @@ a.dash-mobile-nav-item {
 
 .dash-account-menu-surface.dash--light {
   --dash-panel: #ffffff;
-  --dash-panel2: #f8fafc;
-  --dash-border: rgba(16, 185, 129, 0.2);
-  --dash-gold: #059669;
-  --dash-gold2: #047857;
-  --dash-blue: #059669;
+  --dash-panel2: #f8f8ff;
+  --dash-border: rgba(99, 102, 241, 0.2);
+  --dash-gold: #ca8a04;
+  --dash-gold2: #a16207;
+  --dash-blue: #4f46e5;
   --dash-blue-dim: rgba(16, 185, 129, 0.14);
   --dash-green: #16a34a;
   --dash-text: #0f172a;
@@ -5134,19 +5134,19 @@ a.dash-mobile-nav-item {
 
 /* Light theme */
 .dash--light {
-  --dash-bg: #eef7f2;
+  --dash-bg: #f4f4fb;
   --dash-panel: #ffffff;
-  --dash-panel2: #f7fdf9;
-  --dash-border: rgba(16, 185, 129, 0.22);
-  --dash-gold: #059669;
-  --dash-gold2: #047857;
-  --dash-blue: #059669;
-  --dash-blue-dim: rgba(16, 185, 129, 0.14);
-  --dash-green: #00b37a;
+  --dash-panel2: #f8f8ff;
+  --dash-border: rgba(99, 102, 241, 0.22);
+  --dash-gold: #ca8a04;
+  --dash-gold2: #a16207;
+  --dash-blue: #4f46e5;
+  --dash-blue-dim: rgba(99, 102, 241, 0.14);
+  --dash-green: #16a34a;
   --dash-red: #e11d48;
-  --dash-purple: #0d9488;
-  --dash-text: #0a1f16;
-  --dash-muted: #5b7268;
+  --dash-purple: #7c3aed;
+  --dash-text: #0f0f1a;
+  --dash-muted: #64748b;
 }
 
 .dash--light .dash-chart-wrap {
@@ -5793,18 +5793,18 @@ a.dash-mobile-nav-item {
 }
 
 .dash-settings-page {
-  --dash-bg: #030806;
-  --dash-panel: #06110c;
-  --dash-panel2: #0d1528;
-  --dash-border: rgba(16, 185, 129, 0.15);
-  --dash-gold: #10b981;
-  --dash-gold2: #059669;
-  --dash-blue: #10b981;
-  --dash-blue-dim: rgba(16, 185, 129, 0.15);
-  --dash-green: #00e5a0;
+  --dash-bg: #07070f;
+  --dash-panel: #0c0c18;
+  --dash-panel2: #141422;
+  --dash-border: rgba(99, 102, 241, 0.18);
+  --dash-gold: #e8c547;
+  --dash-gold2: #ca8a04;
+  --dash-blue: #6366f1;
+  --dash-blue-dim: rgba(99, 102, 241, 0.16);
+  --dash-green: #22c55e;
   --dash-red: #ff4d6d;
-  --dash-text: #e8f8f0;
-  --dash-muted: #6b7a72;
+  --dash-text: #f5f3ff;
+  --dash-muted: #94a3b8;
   --dash-font: var(--font-inter, var(--app-font-sans));
 
   display: flex;
@@ -5813,8 +5813,8 @@ a.dash-mobile-nav-item {
   max-height: var(--dash-vh, 100dvh);
   overflow: hidden;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16, 185, 129, 0.08), transparent),
-    linear-gradient(180deg, rgba(8, 14, 30, 0.4) 0%, transparent 28%),
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(99, 102, 241, 0.12), transparent),
+    linear-gradient(180deg, rgba(99, 102, 241, 0.08) 0%, transparent 28%),
     var(--dash-bg);
   color: var(--dash-text);
   font-family: var(--dash-font);
