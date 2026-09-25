@@ -54,12 +54,14 @@ body:has(.home-page) {
 .logo-text {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.4em;
-  font-size: 0.92rem;
+  gap: 0.32em;
+  font-size: clamp(0.68rem, 3.05vw, 0.84rem);
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.045em;
   text-transform: uppercase;
   color: var(--text);
+  white-space: nowrap;
+  line-height: 1;
 }
 
 .logo-text-primary {
@@ -229,7 +231,7 @@ body:has(.home-page) {
 }
 
 .nav-drawer-brand .logo-text {
-  font-size: 0.82rem;
+  font-size: 0.78rem;
 }
 
 .nav-drawer-close {
@@ -329,6 +331,11 @@ body:has(.home-page) {
 }
 
 @media (min-width: 901px) {
+  .nav-brand .logo-text {
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+  }
+
   .nav-actions--desktop,
   .nav-links--desktop {
     display: flex;
@@ -485,9 +492,24 @@ body:has(.home-page) {
 }
 
 .hero-title-brand {
-  font-size: clamp(2.5rem, 8.5vw, 4.25rem);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.08em 0.18em;
+  max-width: 100%;
+  font-size: clamp(2.05rem, 8.4vw, 4.35rem);
   font-weight: 900;
-  letter-spacing: 0.04em;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.hero-brand-word {
+  color: #f8fafc;
+}
+
+.hero-brand-accent {
   background: linear-gradient(
     110deg,
     #eef2ff 0%,
@@ -1369,6 +1391,18 @@ body:has(.home-page) {
   color: #fff;
 }
 
+.phone-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
 .phone-download-badge {
   position: absolute;
   bottom: -8px;
@@ -1462,8 +1496,15 @@ body:has(.home-page) {
 }
 
 .logo-wordmark {
-  font-size: 1.1rem;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.32em;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  line-height: 1;
 }
 
 .footer-nav {
@@ -1514,6 +1555,7 @@ body:has(.home-page) {
   .live-trade-row,
   .hero-anim,
   .hero-title-brand,
+  .hero-brand-accent,
   .btn-hero--shine::after,
   .hero-pill,
   .step-num,

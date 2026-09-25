@@ -19,21 +19,27 @@ export function LogoMark({ size = 40, className = "logo-mark" }: LogoProps) {
         fill={`url(#${glowId})`}
         opacity="0.55"
       />
-      <path
-        d="M20 8 L28.5 13 V23 L20 28 L11.5 23 V13 Z"
+      <rect
+        x="1.4"
+        y="1.4"
+        width="37.2"
+        height="37.2"
+        rx="10"
         stroke="white"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-        opacity="0.95"
+        strokeOpacity="0.28"
       />
-      <circle cx="20" cy="18" r="3.2" fill="white" />
-      <path
-        d="M20 14.8 V11.5 M24.8 16.2 L27.5 14.8 M24.8 19.8 L27.5 21.2 M20 24.2 V27.5 M15.2 19.8 L12.5 21.2 M15.2 16.2 L12.5 14.8"
-        stroke="white"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        opacity="0.85"
-      />
+      <text
+        x="20"
+        y="25.6"
+        textAnchor="middle"
+        fill="white"
+        fontSize="13.5"
+        fontWeight="800"
+        fontFamily="Inter, ui-sans-serif, system-ui, sans-serif"
+        letterSpacing="-0.04em"
+      >
+        CH
+      </text>
       <defs>
         <linearGradient id={gradId} x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
           <stop stopColor="#a5b4fc" />
@@ -61,7 +67,7 @@ export function LogoText() {
 export function LogoWordmark({ className = "logo-wordmark" }: { className?: string }) {
   return (
     <span className={className}>
-      <span className="logo-text-primary">{BRAND_PRIMARY}</span>{" "}
+      <span className="logo-text-primary">{BRAND_PRIMARY}</span>
       <span className="logo-text-accent">{BRAND_ACCENT}</span>
     </span>
   );

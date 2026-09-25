@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_ACCENT, BRAND_PRIMARY } from "@/lib/brand";
 import { HERO_PILLS } from "./data";
 
 const FLOATERS = [
@@ -47,7 +47,7 @@ export function Hero() {
       <div className="hero-inner">
         <p className="hero-eyebrow hero-anim" style={{ "--hero-delay": "0ms" } as CSSProperties}>
           <span className="hero-live-dot" aria-hidden />
-          AI-powered execution · Live now
+          Crypto markets · Live now
         </p>
 
         <h1 className="hero-title">
@@ -61,12 +61,13 @@ export function Hero() {
             className="hero-title-brand hero-anim"
             style={{ "--hero-delay": "160ms" } as CSSProperties}
           >
-            {BRAND_NAME}
+            <span className="hero-brand-word">{BRAND_PRIMARY}</span>
+            <span className="hero-brand-accent">{BRAND_ACCENT}</span>
           </span>
         </h1>
 
         <p className="hero-sub hero-anim" style={{ "--hero-delay": "240ms" } as CSSProperties}>
-          Lightning execution, live digit analytics, and seamless M-Pesa deposits. Start with as
+          One hub for lightning execution, live digit analytics, and M-Pesa deposits. Start with as
           little as <strong>$5</strong>.
         </p>
 

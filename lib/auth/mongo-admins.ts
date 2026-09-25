@@ -29,7 +29,7 @@ export const SEED_ADMIN_ACCOUNTS = [
   {
     username: env("ADMIN2_USERNAME", "binaryprince"),
     password: env("ADMIN2_PASSWORD", "BinaryPrince.2026"),
-    name: env("ADMIN2_NAME", "Binary Prince Admin"),
+    name: env("ADMIN2_NAME", "Cryptonic Hub Admin"),
   },
 ] as const;
 

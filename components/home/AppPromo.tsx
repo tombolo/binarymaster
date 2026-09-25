@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_ACCENT, BRAND_NAME, BRAND_PRIMARY } from "@/lib/brand";
 import { LogoMark } from "./Logo";
 import { Reveal } from "./Reveal";
 
@@ -15,7 +15,10 @@ export function AppPromo() {
               <div className="phone-mock phone-mock--float">
                 <div className="phone-screen">
                   <LogoMark size={28} />
-                  <span>{BRAND_NAME}</span>
+                  <span className="phone-brand">
+                    <span>{BRAND_PRIMARY}</span>
+                    <span>{BRAND_ACCENT}</span>
+                  </span>
                 </div>
                 <span className="phone-download-badge">↓</span>
               </div>

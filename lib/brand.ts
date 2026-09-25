@@ -1,6 +1,6 @@
 /** Display brand — use these for UI copy and metadata. */
-export const BRAND_NAME = "BINARY PRINCE";
-export const BRAND_PRIMARY = "BINARY";
-export const BRAND_ACCENT = "PRINCE";
-export const BRAND_TAGLINE = "Trade Like Royalty";
-export const BRAND_DOMAIN = "thebinaryprince.site";
+export const BRAND_NAME = "CRYPTONIC HUB";
+export const BRAND_PRIMARY = "CRYPTONIC";
+export const BRAND_ACCENT = "HUB";
+export const BRAND_TAGLINE = "Your crypto trading hub";
+export const BRAND_DOMAIN = "cryptonichubs.site";

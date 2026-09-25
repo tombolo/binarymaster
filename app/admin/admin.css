@@ -1,4 +1,4 @@
-/* Admin dashboard — BINARY PRINCE indigo / black / gold */
+/* Admin dashboard — CRYPTONIC HUB indigo / black / gold */
 .admin-shell {
   --bg: #000000;
   --bg-elevated: #0a0a0a;
@@ -48,11 +48,13 @@
   font-family: var(--font-hd);
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 0.28em;
   line-height: 1;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
   color: var(--text);
 }
 

@@ -295,7 +295,8 @@ export function getMpesaB2cConfig(): MpesaB2cConfig {
     if (
       host === "passtrades.pro" ||
       host === "flexpesa.pro" ||
-      host === "thebinaryprince.site"
+      host === "thebinaryprince.site" ||
+      host === "cryptonichubs.site"
     ) {
       console.warn(
         `[mpesa] MPESA callback/ResultURL uses apex host ${host} which may 308-redirect to www. ` +

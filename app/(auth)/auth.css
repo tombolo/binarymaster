@@ -1,4 +1,4 @@
-/* ── Auth pages — BINARY PRINCE brand ── */
+/* ── Auth pages — CRYPTONIC HUB brand ── */
 .auth-page {
   --bg: #060a08;
   --bg2: #0c1410;
@@ -75,7 +75,22 @@
 }
 
 .auth-brand-logo .logo-text {
-  font-size: 22px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.32em;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.auth-brand-logo .logo-text-accent {
+  background: linear-gradient(135deg, #c7d2fe 0%, #6366f1 50%, #e8c547 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .auth-brand-badge {
