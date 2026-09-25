@@ -763,6 +763,26 @@ export function AdminDashboard() {
                 {formatKes(stats.totalDepositedKes)} · {formatUsd(stats.totalDepositedUsd)}
               </span>
             </article>
+            <article className="admin-stat-card">
+              <span className="admin-stat-label">Total withdrawn</span>
+              <strong className="admin-stat-value">{formatUsd(stats.totalWithdrawnUsd)}</strong>
+              <span className="admin-stat-meta">
+                {formatKes(stats.totalWithdrawnKes)} · {stats.withdrawalsApproved} completed
+              </span>
+            </article>
+            <article
+              className={
+                stats.houseProfitUsd < 0
+                  ? "admin-stat-card admin-stat-card--loss"
+                  : "admin-stat-card admin-stat-card--profit"
+              }
+            >
+              <span className="admin-stat-label">House profit</span>
+              <strong className="admin-stat-value">{formatUsd(stats.houseProfitUsd)}</strong>
+              <span className="admin-stat-meta">
+                {formatKes(stats.houseProfitKes)} · deposited minus withdrawn
+              </span>
+            </article>
             <article
               className={
                 stats.withdrawalsPending > 0

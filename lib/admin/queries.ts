@@ -64,6 +64,10 @@ export type AdminStats = {
   depositsFailed: number;
   totalDepositedKes: number;
   totalDepositedUsd: number;
+  totalWithdrawnKes: number;
+  totalWithdrawnUsd: number;
+  houseProfitKes: number;
+  houseProfitUsd: number;
   withdrawalsPending: number;
   withdrawalsApproved: number;
   withdrawalsRejected: number;
@@ -387,16 +391,27 @@ export async function getAdminStats(): Promise<AdminStats> {
       .toArray(),
     db
       .collection(WITHDRAWALS_COLLECTION)
-      .aggregate<{ _id: WithdrawalStatus; count: number }>([
-        { $group: { _id: "$status", count: { $sum: 1 } } },
+      .aggregate<{ _id: WithdrawalStatus; count: number; usd: number; kes: number }>([
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
+            usd: { $sum: { $ifNull: ["$amount", 0] } },
+            kes: { $sum: { $ifNull: ["$amountKes", 0] } },
+          },
+        },
       ])
       .toArray(),
   ]);
 
   const byStatus = new Map(depositStats.map((row) => [row._id, row]));
   const completed = byStatus.get("completed");
+  const totalDepositedKes = completed?.kes ?? 0;
   const totalDepositedUsd = completed?.usd ?? 0;
-  const byWithdrawalStatus = new Map(withdrawalStats.map((row) => [row._id, row.count]));
+  const byWithdrawalStatus = new Map(withdrawalStats.map((row) => [row._id, row]));
+  const approved = byWithdrawalStatus.get("approved");
+  const totalWithdrawnKes = approved?.kes ?? 0;
+  const totalWithdrawnUsd = approved?.usd ?? 0;
 
   return {
     totalUsers,
@@ -404,10 +419,14 @@ export async function getAdminStats(): Promise<AdminStats> {
     depositsCompleted: byStatus.get("completed")?.count ?? 0,
     depositsPending: byStatus.get("pending")?.count ?? 0,
     depositsFailed: byStatus.get("failed")?.count ?? 0,
-    totalDepositedKes: completed?.kes ?? 0,
-    totalDepositedUsd: completed?.usd ?? 0,
-    withdrawalsPending: byWithdrawalStatus.get("pending") ?? 0,
-    withdrawalsApproved: byWithdrawalStatus.get("approved") ?? 0,
-    withdrawalsRejected: byWithdrawalStatus.get("rejected") ?? 0,
+    totalDepositedKes,
+    totalDepositedUsd,
+    totalWithdrawnKes,
+    totalWithdrawnUsd,
+    houseProfitKes: totalDepositedKes - totalWithdrawnKes,
+    houseProfitUsd: totalDepositedUsd - totalWithdrawnUsd,
+    withdrawalsPending: byWithdrawalStatus.get("pending")?.count ?? 0,
+    withdrawalsApproved: approved?.count ?? 0,
+    withdrawalsRejected: byWithdrawalStatus.get("rejected")?.count ?? 0,
   };
 }
