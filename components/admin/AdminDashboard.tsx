@@ -20,9 +20,16 @@ const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 400;
 const POLL_MS = 4000;
 
-function formatDate(ms: number | null) {
+function formatDate(ms: number | string | null) {
   if (!ms) return "—";
-  return new Date(ms).toLocaleString();
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 function formatUsd(value: number) {
@@ -139,18 +146,54 @@ function StatusReason({
   detail: string;
   meta?: string[];
 }) {
+  const [open, setOpen] = useState(false);
+  const extra = meta?.filter(Boolean) ?? [];
+
   return (
-    <div className={`admin-reason admin-reason--${reasonTone(status)}`}>
+    <button
+      type="button"
+      className={`admin-reason admin-reason--${reasonTone(status)}${open ? " is-open" : ""}`}
+      onClick={() => setOpen((value) => !value)}
+      aria-expanded={open}
+      title={open ? "Hide details" : detail}
+    >
       <span className="admin-reason-title">{title}</span>
-      <p className="admin-reason-detail">{detail}</p>
-      {meta && meta.length > 0 ? (
-        <div className="admin-reason-meta">
-          {meta.map((item) => (
+      <span className="admin-reason-detail">{detail}</span>
+      {open && extra.length > 0 ? (
+        <span className="admin-reason-meta">
+          {extra.map((item) => (
             <span key={item}>{item}</span>
           ))}
-        </div>
+        </span>
       ) : null}
-    </div>
+    </button>
+  );
+}
+
+function CopyText({ value, label }: { value: string | null | undefined; label: string }) {
+  const [copied, setCopied] = useState(false);
+  const text = value?.trim() ?? "";
+  if (!text) return <span className="admin-muted">—</span>;
+
+  return (
+    <button
+      type="button"
+      className="admin-copy"
+      title={copied ? "Copied" : `Copy ${label}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        void navigator.clipboard.writeText(text).then(
+          () => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1200);
+          },
+          () => undefined,
+        );
+      }}
+    >
+      <span className="admin-copy-value">{text}</span>
+      <span className="admin-copy-hint">{copied ? "Copied" : "Copy"}</span>
+    </button>
   );
 }
 
@@ -827,8 +870,10 @@ export function AdminDashboard() {
                           ].filter(Boolean) as string[];
                           return (
                           <tr key={deposit.id}>
-                            <td data-label="Date">{formatDate(deposit.createdAt)}</td>
-                            <td data-label="User">
+                            <td className="admin-col admin-col--date" data-label="Date">
+                              {formatDate(deposit.createdAt)}
+                            </td>
+                            <td className="admin-col admin-col--user" data-label="User">
                               <div className="admin-cell-stack">
                                 <span>{deposit.userName ?? "Unknown"}</span>
                                 <span className="admin-muted">
@@ -836,20 +881,24 @@ export function AdminDashboard() {
                                 </span>
                               </div>
                             </td>
-                            <td data-label="Phone">{deposit.phone}</td>
-                            <td data-label="Amount">
-                              <div className="admin-cell-stack">
+                            <td className="admin-col admin-col--phone" data-label="Phone">
+                              <CopyText value={deposit.phone} label="phone" />
+                            </td>
+                            <td className="admin-col admin-col--amount" data-label="Amount">
+                              <span className="admin-amount">
                                 <span>{formatKes(deposit.amountKes)}</span>
                                 <span className="admin-muted">{formatUsd(deposit.amountUsd)}</span>
-                              </div>
+                              </span>
                             </td>
-                            <td data-label="Status">
+                            <td className="admin-col admin-col--status" data-label="Status">
                               <span className={statusClass(deposit.status)}>
                                 {depositStatusLabel(deposit.status)}
                               </span>
                             </td>
-                            <td data-label="Receipt">{deposit.mpesaReceiptNumber ?? "—"}</td>
-                            <td data-label="Reason">
+                            <td className="admin-col admin-col--receipt" data-label="Receipt">
+                              <CopyText value={deposit.mpesaReceiptNumber} label="receipt" />
+                            </td>
+                            <td className="admin-col admin-col--reason" data-label="Reason">
                               <StatusReason
                                 status={deposit.status}
                                 title={reason.title}
@@ -943,8 +992,10 @@ export function AdminDashboard() {
                           ].filter(Boolean) as string[];
                           return (
                           <tr key={withdrawal.id}>
-                            <td data-label="Date">{formatDate(withdrawal.createdAt)}</td>
-                            <td data-label="User">
+                            <td className="admin-col admin-col--date" data-label="Date">
+                              {formatDate(withdrawal.createdAt)}
+                            </td>
+                            <td className="admin-col admin-col--user" data-label="User">
                               <div className="admin-cell-stack">
                                 <span>{withdrawal.userName ?? "Unknown"}</span>
                                 <span className="admin-muted">
@@ -952,19 +1003,21 @@ export function AdminDashboard() {
                                 </span>
                               </div>
                             </td>
-                            <td data-label="Phone">{withdrawal.phone ?? "—"}</td>
-                            <td data-label="Amount">
-                              <div className="admin-cell-stack">
+                            <td className="admin-col admin-col--phone" data-label="Phone">
+                              <CopyText value={withdrawal.phone} label="phone" />
+                            </td>
+                            <td className="admin-col admin-col--amount" data-label="Amount">
+                              <span className="admin-amount">
                                 <span>{formatKes(withdrawal.amountKes)}</span>
                                 <span className="admin-muted">{formatUsd(withdrawal.amountUsd)}</span>
-                              </div>
+                              </span>
                             </td>
-                            <td data-label="Status">
+                            <td className="admin-col admin-col--status" data-label="Status">
                               <span className={statusClass(withdrawal.status)}>
                                 {withdrawalStatusLabel(withdrawal.status)}
                               </span>
                             </td>
-                            <td data-label="Reason">
+                            <td className="admin-col admin-col--reason" data-label="Reason">
                               <StatusReason
                                 status={withdrawal.status}
                                 title={reason.title}
@@ -972,18 +1025,19 @@ export function AdminDashboard() {
                                 meta={meta}
                               />
                             </td>
-                            <td data-label="Actions">
+                            <td className="admin-col admin-col--actions" data-label="Actions">
                               {withdrawal.status === "pending" ? (
                                 <div className="admin-row-actions">
                                   <button
                                     type="button"
                                     className="admin-btn admin-btn--approve"
                                     disabled={actionId === withdrawal.id}
+                                    title="Approve and send via M-Pesa"
                                     onClick={() =>
                                       void handleWithdrawalAction(withdrawal.id, "approve")
                                     }
                                   >
-                                    {actionId === withdrawal.id ? "Waiting for M-Pesa…" : "Approve & send"}
+                                    {actionId === withdrawal.id ? "Waiting…" : "Approve"}
                                   </button>
                                   <button
                                     type="button"
@@ -1038,7 +1092,7 @@ export function AdminDashboard() {
             ) : (
               <>
                 <div className="admin-table-wrap">
-                  <table className="admin-table admin-table--responsive">
+                  <table className="admin-table admin-table--responsive admin-table--users">
                     <thead>
                       <tr>
                         <th>Name</th>
@@ -1072,13 +1126,15 @@ export function AdminDashboard() {
                               }
                             }}
                           >
-                            <td data-label="Name">{user.name}</td>
-                            <td data-label="Username">{user.username ? `@${user.username}` : "—"}</td>
-                            <td data-label="Email">{user.email}</td>
-                            <td data-label="Phone">{user.phone ?? "—"}</td>
-                            <td data-label="Real balance">{formatUsd(user.realBalance)}</td>
-                            <td data-label="Demo balance">{formatUsd(user.demoBalance)}</td>
-                            <td data-label="Access">
+                            <td className="admin-col admin-col--name" data-label="Name">{user.name}</td>
+                            <td className="admin-col admin-col--username" data-label="Username">{user.username ? `@${user.username}` : "—"}</td>
+                            <td className="admin-col admin-col--email" data-label="Email">{user.email}</td>
+                            <td className="admin-col admin-col--phone" data-label="Phone">
+                              <CopyText value={user.phone} label="phone" />
+                            </td>
+                            <td className="admin-col admin-col--real" data-label="Real">{formatUsd(user.realBalance)}</td>
+                            <td className="admin-col admin-col--demo" data-label="Demo">{formatUsd(user.demoBalance)}</td>
+                            <td className="admin-col admin-col--access" data-label="Access">
                               <div className="admin-access-tags">
                                 {user.winRatePercent > 0 ? (
                                   <span className="admin-tag admin-tag--win">
@@ -1089,8 +1145,8 @@ export function AdminDashboard() {
                                 )}
                               </div>
                             </td>
-                            <td data-label="Joined">
-                              {new Date(user.createdAt).toLocaleString()}
+                            <td className="admin-col admin-col--joined" data-label="Joined">
+                              {formatDate(user.createdAt)}
                             </td>
                           </tr>
                         ))
