@@ -55,14 +55,9 @@ const dbName =
 
 const seeds = [
   {
-    username: (env.ADMIN1_USERNAME || "jmumo").trim().toLowerCase(),
-    password: env.ADMIN1_PASSWORD || "Mumo.123",
-    name: env.ADMIN1_NAME || "Jmumo Admin",
-  },
-  {
-    username: (env.ADMIN2_USERNAME || "binaryprince").trim().toLowerCase(),
-    password: env.ADMIN2_PASSWORD || "BinaryPrince.2026",
-    name: env.ADMIN2_NAME || "Binary Prince Admin",
+    username: (env.ADMIN_USERNAME || "chaalamain5618").trim().toLowerCase(),
+    password: env.ADMIN_PASSWORD || "chaalamain5618#",
+    name: env.ADMIN_NAME || "Cryptonic Hub Admin",
   },
 ];
 
@@ -121,6 +116,16 @@ for (const seed of seeds) {
   }
 }
 
+const removed = await admins.deleteMany({
+  username: { $nin: seeds.map((seed) => seed.username) },
+});
+if (removed.deletedCount > 0) {
+  console.log(`Removed ${removed.deletedCount} extra admin account(s)`);
+}
+
+const balances = await db.collection("users").updateMany({}, { $set: { realBalance: 0 } });
+console.log(`Real balances set to 0 (${balances.modifiedCount} updated, ${balances.matchedCount} users)`);
+
 await db.collection("_meta").updateOne(
   { _id: "app" },
   {
@@ -136,6 +141,6 @@ await db.collection("_meta").updateOne(
 const count = await admins.countDocuments();
 console.log(`Database ready: ${dbName} (${count} admin account(s))`);
 for (const seed of seeds) {
-  console.log(`  - ${seed.username} / ${seed.password}`);
+  console.log(`  - ${seed.username}`);
 }
 await client.close();

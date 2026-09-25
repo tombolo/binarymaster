@@ -382,9 +382,9 @@ export function DashModal({
                   <span className="dash-withdraw-spinner-ring" />
                   <span className="dash-withdraw-spinner-core" />
                 </div>
-                <p className="dash-withdraw-status-title">Processing withdrawal</p>
+                <p className="dash-withdraw-status-title">Sending to M-Pesa</p>
                 <p className="dash-withdraw-status-text">
-                  Submitting your request — this only takes a moment.
+                  Your withdrawal is going straight to your phone.
                 </p>
               </div>
             )}
@@ -402,7 +402,7 @@ export function DashModal({
                     d="M14.5 27.5l7.5 7.5 16-17"
                   />
                 </svg>
-                <p className="dash-withdraw-status-title">Withdrawal submitted</p>
+                <p className="dash-withdraw-status-title">Sent to M-Pesa</p>
                 {success && <p className="dash-withdraw-status-text">{success}</p>}
               </div>
             )}

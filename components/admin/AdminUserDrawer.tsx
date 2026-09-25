@@ -105,20 +105,20 @@ export function AdminUserDrawer({ user, busy, onClose, onSave }: AdminUserDrawer
             <div className="admin-drawer-avatar" aria-hidden>
               {initials}
             </div>
+            <div className="admin-drawer-banner-copy">
+              <p className="admin-drawer-eyebrow">Edit account</p>
+              <h2 id="admin-user-drawer-title">{user.name}</h2>
+              <p className="admin-drawer-email">{user.email}</p>
+            </div>
             <button
               type="button"
               className="admin-drawer-close"
               onClick={onClose}
               disabled={busy}
-              aria-label="Close drawer"
+              aria-label="Close"
             >
               <span aria-hidden>×</span>
             </button>
-          </div>
-          <div className="admin-drawer-banner-copy">
-            <p className="admin-drawer-eyebrow">Edit account</p>
-            <h2 id="admin-user-drawer-title">{user.name}</h2>
-            <p className="admin-drawer-email">{user.email}</p>
           </div>
           <div className="admin-drawer-meta">
             {user.username ? (

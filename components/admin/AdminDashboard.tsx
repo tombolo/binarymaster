@@ -95,7 +95,7 @@ function withdrawalReason(row: AdminWithdrawalRow): { title: string; detail: str
   if (row.status === "pending") {
     return {
       title: "Pending reason",
-      detail: "Awaiting admin review — funds held until approved or rejected.",
+      detail: "Payout is queued to M-Pesa and waiting for Safaricom to confirm.",
     };
   }
 

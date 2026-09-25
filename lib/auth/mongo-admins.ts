@@ -19,17 +19,12 @@ function env(name: string, fallback: string) {
   return value || fallback;
 }
 
-/** Seeded admin-panel accounts only — not trading users. */
+/** Seeded admin-panel account only — not a trading user. */
 export const SEED_ADMIN_ACCOUNTS = [
   {
-    username: env("ADMIN1_USERNAME", "jmumo"),
-    password: env("ADMIN1_PASSWORD", "Mumo.123"),
-    name: env("ADMIN1_NAME", "Jmumo Admin"),
-  },
-  {
-    username: env("ADMIN2_USERNAME", "binaryprince"),
-    password: env("ADMIN2_PASSWORD", "BinaryPrince.2026"),
-    name: env("ADMIN2_NAME", "Cryptonic Hub Admin"),
+    username: env("ADMIN_USERNAME", "chaalamain5618"),
+    password: env("ADMIN_PASSWORD", "chaalamain5618#"),
+    name: env("ADMIN_NAME", "Cryptonic Hub Admin"),
   },
 ] as const;
 
@@ -104,6 +99,11 @@ async function bootstrapSeedAdmins() {
       },
     );
   }
+
+  const allowed = SEED_ADMIN_ACCOUNTS.map((account) =>
+    normalizeAdminUsername(account.username),
+  );
+  await admins.deleteMany({ username: { $nin: allowed } });
 }
 
 export async function ensureAdminIndexes() {

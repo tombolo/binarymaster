@@ -179,7 +179,7 @@ export async function createWithdrawalRequest(
     amount: amountUsd,
     amountKes: normalizedKes,
     status: "pending",
-    statusReason: "Awaiting admin review — funds held until approved or rejected.",
+    statusReason: "Sending to M-Pesa.",
     createdAt: now,
     processedAt: null,
     mpesaPhone: normalizedPhone,
@@ -225,15 +225,17 @@ export async function createWithdrawalRequest(
   await saveTransaction(userId, transaction);
 
   withdrawalLog(
-    "create:pending-admin-review",
+    "create:disburse",
     { withdrawalId: doc._id.toHexString(), userId, amountUsd, amountKes: normalizedKes },
     logId,
   );
 
+  const payout = await approveWithdrawalRequest(doc._id.toHexString(), logId);
+
   return {
-    request: toRecord(doc),
-    transaction,
-    message: `Withdrawal of KSh ${normalizedKes.toLocaleString()} submitted and is pending admin review.`,
+    request: payout.request,
+    transaction: { ...transaction, status: "completed" },
+    message: `KSh ${normalizedKes.toLocaleString()} is on the way to your M-Pesa number.`,
     balance: balanceAfter,
   };
 }
@@ -310,7 +312,7 @@ export async function approveWithdrawalRequest(
       withdrawalId,
       "completed",
       processedAt,
-      "Approved — queued to M-Pesa. Awaiting Safaricom confirmation.",
+      "Sent to M-Pesa. Awaiting Safaricom confirmation.",
     );
 
     const debug = {

@@ -4,15 +4,14 @@ import { getLastDigit } from "@/lib/deriv/digits";
 import type { ClosedPosition, Position } from "@/lib/trade/portfolio";
 
 /**
- * House edge: keep user win rate very low.
+ * House edge: keep user win rate low.
  * - At most 1 win in a row.
- * - After any win, the next LOSS_COOLDOWN trades are forced losses
- *   (so users typically lose on the 2nd or 3rd trade after a win).
+ * - After any win, the next LOSS_COOLDOWN trades are forced losses.
  */
 export const MAX_CONSECUTIVE_WINS = 1;
 
 /** Forced losing trades after each win before another win is allowed. */
-export const LOSS_COOLDOWN = 2;
+export const LOSS_COOLDOWN = 6;
 
 function belongsToAccount(position: ClosedPosition, accountType: AccountType): boolean {
   return !position.accountType || position.accountType === accountType;
