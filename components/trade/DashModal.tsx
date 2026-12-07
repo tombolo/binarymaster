@@ -382,9 +382,9 @@ export function DashModal({
                   <span className="dash-withdraw-spinner-ring" />
                   <span className="dash-withdraw-spinner-core" />
                 </div>
-                <p className="dash-withdraw-status-title">Sending to M-Pesa</p>
+                <p className="dash-withdraw-status-title">Submitting withdrawal</p>
                 <p className="dash-withdraw-status-text">
-                  Your withdrawal is going straight to your phone.
+                  Creating your pending withdrawal request…
                 </p>
               </div>
             )}
@@ -402,7 +402,7 @@ export function DashModal({
                     d="M14.5 27.5l7.5 7.5 16-17"
                   />
                 </svg>
-                <p className="dash-withdraw-status-title">Sent to M-Pesa</p>
+                <p className="dash-withdraw-status-title">Withdrawal pending</p>
                 {success && <p className="dash-withdraw-status-text">{success}</p>}
               </div>
             )}
@@ -427,7 +427,7 @@ export function DashModal({
                     aria-readonly="true"
                   />
                   <small className="dash-modal-field-hint">
-                    Withdrawal will be sent to this M-Pesa number.
+                    Withdrawal will be sent to this M-Pesa number once processed.
                   </small>
                 </label>
                 <label className="dash-field">
@@ -457,8 +457,8 @@ export function DashModal({
                   </p>
                 )}
                 <p className="dash-modal-note">
-                  Funds are sent to your M-Pesa number automatically. The equivalent USD amount is
-                  deducted from your Real balance when you submit.
+                  Withdrawals stay pending until processed. The equivalent USD amount is deducted
+                  from your Real balance when you submit, then sent to this M-Pesa number.
                 </p>
                 {error && <p className="dash-modal-error">{error}</p>}
                 <div className="dash-modal-actions">

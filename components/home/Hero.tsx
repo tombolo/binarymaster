@@ -62,7 +62,7 @@ export function Hero() {
             style={{ "--hero-delay": "160ms" } as CSSProperties}
           >
             <span className="hero-brand-word">{BRAND_PRIMARY}</span>
-            <span className="hero-brand-accent">{BRAND_ACCENT}</span>
+            {BRAND_ACCENT ? <span className="hero-brand-accent">{BRAND_ACCENT}</span> : null}
           </span>
         </h1>
 

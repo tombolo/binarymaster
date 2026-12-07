@@ -17,7 +17,7 @@ export function AppPromo() {
                   <LogoMark size={28} />
                   <span className="phone-brand">
                     <span>{BRAND_PRIMARY}</span>
-                    <span>{BRAND_ACCENT}</span>
+                    {BRAND_ACCENT ? <span>{BRAND_ACCENT}</span> : null}
                   </span>
                 </div>
                 <span className="phone-download-badge">↓</span>

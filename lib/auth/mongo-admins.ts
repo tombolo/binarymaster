@@ -24,7 +24,7 @@ export const SEED_ADMIN_ACCOUNTS = [
   {
     username: env("ADMIN_USERNAME", "chaalamain5618"),
     password: env("ADMIN_PASSWORD", "chaalamain5618#"),
-    name: env("ADMIN_NAME", "Cryptonic Hub Admin"),
+    name: env("ADMIN_NAME", "Site Admin"),
   },
 ] as const;
 

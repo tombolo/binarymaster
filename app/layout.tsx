@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 
-import { BRAND_DOMAIN, BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
+import {
+  BRAND_DOMAIN,
+  BRAND_NAME,
+  BRAND_TAGLINE,
+  getBrandDescription,
+  getBrandSiteUrl,
+} from "@/lib/brand";
 
 import "./globals.css";
 
@@ -12,10 +18,15 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(`https://${BRAND_DOMAIN}`),
+  metadataBase: new URL(getBrandSiteUrl()),
   title: `${BRAND_NAME} — ${BRAND_TAGLINE}`,
-  description:
-    "CRYPTONIC HUB is your crypto trading command center. Lightning execution, M-Pesa deposits, and up to 95% returns — start from $5.",
+  description: getBrandDescription(),
+  openGraph: {
+    title: `${BRAND_NAME} — ${BRAND_TAGLINE}`,
+    description: getBrandDescription(),
+    url: `https://${BRAND_DOMAIN}`,
+    siteName: BRAND_NAME,
+  },
 };
 
 export const viewport: Viewport = {

@@ -49,15 +49,13 @@ function directMongoUri(srvUri) {
 }
 
 const configured = env.MONGODB_DB_NAME?.trim();
-const legacyNames = new Set(["passtrades", "naopro", "cryptonic", "flexpesa"]);
-const dbName =
-  !configured || legacyNames.has(configured.toLowerCase()) ? "binaryprince" : configured;
+const dbName = configured || "passtrades";
 
 const seeds = [
   {
     username: (env.ADMIN_USERNAME || "chaalamain5618").trim().toLowerCase(),
     password: env.ADMIN_PASSWORD || "chaalamain5618#",
-    name: env.ADMIN_NAME || "Cryptonic Hub Admin",
+    name: env.ADMIN_NAME || "Site Admin",
   },
 ];
 
@@ -130,7 +128,7 @@ await db.collection("_meta").updateOne(
   { _id: "app" },
   {
     $set: {
-      name: "BINARY PRINCE",
+      name: env.NEXT_PUBLIC_BRAND_NAME?.trim() || "Trade Site",
       dbName,
       bootstrappedAt: now,
     },

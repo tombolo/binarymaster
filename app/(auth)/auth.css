@@ -1,15 +1,15 @@
-/* ── Auth pages — CRYPTONIC HUB brand ── */
+/* ── Auth pages — Binary Master brand ── */
 .auth-page {
-  --bg: #060a08;
-  --bg2: #0c1410;
-  --bg3: #121c16;
-  --gold: #10b981;
-  --gold2: #059669;
-  --green: #22c55e;
-  --text: #f0fdf4;
-  --muted: #94a3a0;
-  --border: rgba(148, 163, 160, 0.14);
-  --glow: rgba(16, 185, 129, 0.35);
+  --bg: #060914;
+  --bg2: #0a1020;
+  --bg3: #10182a;
+  --gold: #2563eb;
+  --gold2: #1d4ed8;
+  --green: #38bdf8;
+  --text: #f7fbff;
+  --muted: #94a3b8;
+  --border: rgba(148, 163, 184, 0.14);
+  --glow: rgba(37, 99, 235, 0.35);
   --font-hd: var(--app-font-sans);
 
   min-height: 100vh;
@@ -26,8 +26,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(16, 185, 129, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(16, 185, 129, 0.045) 1px, transparent 1px);
+    linear-gradient(rgba(37, 99, 235, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.045) 1px, transparent 1px);
   background-size: 56px 56px;
   pointer-events: none;
 }
@@ -44,7 +44,7 @@
   height: 480px;
   top: -120px;
   left: -80px;
-  background: rgba(16, 185, 129, 0.14);
+  background: rgba(37, 99, 235, 0.14);
 }
 
 .auth-glow--right {
@@ -63,7 +63,7 @@
   flex-direction: column;
   padding: 48px 56px 40px;
   border-right: 1px solid var(--border);
-  background: linear-gradient(165deg, rgba(12, 28, 20, 0.7) 0%, rgba(4, 8, 6, 0.95) 100%);
+  background: linear-gradient(165deg, rgba(10, 16, 32, 0.7) 0%, rgba(4, 8, 14, 0.95) 100%);
 }
 
 .auth-brand-logo {
@@ -87,7 +87,7 @@
 }
 
 .auth-brand-logo .logo-text-accent {
-  background: linear-gradient(135deg, #c7d2fe 0%, #6366f1 50%, #e8c547 100%);
+  background: linear-gradient(135deg, #bae6fd 0%, #2563eb 50%, #f4b84a 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;

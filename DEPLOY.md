@@ -42,6 +42,21 @@ vercel --prod
 | `package.json` `engines` | Node version requirement |
 | `next.config.ts` | Next.js + Turbopack root for reliable builds |
 
+## White-label / multi-tenant deploy
+
+Each customer site should be its **own Vercel project** (own domain + env), not shared env across tenants.
+
+On every project set at least:
+
+| Area | Env vars |
+|------|----------|
+| Brand | `NEXT_PUBLIC_BRAND_NAME`, `NEXT_PUBLIC_BRAND_TAGLINE`, `NEXT_PUBLIC_BRAND_DOMAIN` (optional: `PRIMARY`, `ACCENT`, `LOGO_URL`, support email/WhatsApp) |
+| Data / auth | `MONGODB_URI`, **unique** `MONGODB_DB_NAME`, **unique** `AUTH_SECRET` |
+| M-Pesa | `MPESA_*` for that customer's Daraja app; `MPESA_CALLBACK_URL` must use **this** site's canonical `www` host |
+| Admin | `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_NAME` (optional seed) |
+
+Do **not** reuse one Mongo DB name or `AUTH_SECRET` across customer sites. M-Pesa callbacks must match that project's domain (Safaricom does not follow apex→www redirects).
+
 ## Troubleshooting
 
 - **Build fails:** Run `npm run build` locally first and fix any errors.

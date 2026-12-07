@@ -154,13 +154,6 @@ export async function createWithdrawalRequest(
     logId,
   );
 
-  if (!isMpesaB2cConfigured()) {
-    withdrawalLog("create:rejected-b2c-not-configured", {}, logId);
-    throw new Error(
-      "M-Pesa payouts are not configured. Set MPESA_B2C_INITIATOR_NAME and MPESA_B2C_SECURITY_CREDENTIAL, and enable B2C on your Daraja till/paybill.",
-    );
-  }
-
   if (!userDoc?.phone) {
     withdrawalLog("create:rejected-no-phone", { userId }, logId);
     throw new Error("Add an M-Pesa phone number to your account before withdrawing.");
@@ -179,7 +172,7 @@ export async function createWithdrawalRequest(
     amount: amountUsd,
     amountKes: normalizedKes,
     status: "pending",
-    statusReason: "Sending to M-Pesa.",
+    statusReason: "Pending payout. Awaiting processing.",
     createdAt: now,
     processedAt: null,
     mpesaPhone: normalizedPhone,
@@ -225,17 +218,23 @@ export async function createWithdrawalRequest(
   await saveTransaction(userId, transaction);
 
   withdrawalLog(
-    "create:disburse",
-    { withdrawalId: doc._id.toHexString(), userId, amountUsd, amountKes: normalizedKes },
+    "create:pending",
+    {
+      withdrawalId: doc._id.toHexString(),
+      userId,
+      amountUsd,
+      amountKes: normalizedKes,
+      b2cConfigured: isMpesaB2cConfigured(),
+    },
     logId,
   );
 
-  const payout = await approveWithdrawalRequest(doc._id.toHexString(), logId);
-
+  // Keep withdrawals pending for manual/admin payout while B2C is unreliable.
+  // Admins can still approve from the dashboard once M-Pesa B2C works.
   return {
-    request: payout.request,
-    transaction: { ...transaction, status: "completed" },
-    message: `KSh ${normalizedKes.toLocaleString()} is on the way to your M-Pesa number.`,
+    request: toRecord(doc),
+    transaction,
+    message: `KSh ${normalizedKes.toLocaleString()} withdrawal submitted. It is pending and will be sent to your M-Pesa number shortly.`,
     balance: balanceAfter,
   };
 }

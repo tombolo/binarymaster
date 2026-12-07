@@ -55,10 +55,8 @@ export async function getMongoClient(): Promise<MongoClient> {
 
 export async function getDb(): Promise<Db> {
   const client = await getMongoClient();
+  // Per-tenant: set a unique MONGODB_DB_NAME on each Vercel project.
   const configured = process.env.MONGODB_DB_NAME?.trim();
-  // Prefer BINARY PRINCE DB; never reuse legacy brand DB names by accident.
-  const legacyNames = new Set(["passtrades", "naopro", "cryptonic", "flexpesa"]);
-  const dbName =
-    !configured || legacyNames.has(configured.toLowerCase()) ? "binaryprince" : configured;
+  const dbName = configured || "passtrades";
   return client.db(dbName);
 }
