@@ -25,3 +25,4 @@ See `DEPLOY.md` for Vercel steps. Do not share one Mongo DB name or auth secret 
 - `npm run build` — production build
 - `npm run bootstrap:db` — seed admin account into the configured Mongo DB
 # binarymaster
+# binarymaster
